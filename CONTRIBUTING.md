@@ -22,6 +22,13 @@ For current build/test prerequisites and commands, use the
 contain workstation-specific paths and require local dependency preparation.
 Do not assume a fresh clone can launch the accepted integration immediately.
 
+## Agent assignments
+
+Use the [engineering agent workflow](docs/AGENT_WORKFLOW.md) for bounded
+specialists, exclusive file ownership and serialized shared resources.
+OpenSpec stays authoritative; lead owns integration/documentation. Role briefs
+do not grant Git, release or budget exceptions.
+
 ## Git conventions
 
 - **Integration line:** GitHub `master` is the verified primary line as of

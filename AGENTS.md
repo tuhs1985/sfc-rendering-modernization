@@ -18,6 +18,32 @@ These instructions apply to the entire repository.
 - Before merging a risky interface change, review resource ownership, frame and session identity, failure behavior, and cleanup with the focused diff and verification results. Distinguish observed results from behavior still needing qualification.
 - Run live integration checks serially when they share the copied game, launcher state, GPU or evidence outputs. Use a separate Git worktree when source isolation is useful and verify runtime paths independently. Parallel read-only reviews can use the same source snapshot when delegation is authorized.
 
+## Agent coordination
+
+- Follow the [engineering agent workflow](docs/AGENT_WORKFLOW.md): one
+  accountable lead with temporary interface, UE and independent verification
+  specialists. Delegate bounded independent work when useful; normally one or
+  two active agents, maximum four including the lead.
+- The lead does most implementation. Default helpers to gpt-6.1-sol medium.
+  High needs a concrete difficult/risky issue or substantive final review;
+  role titles alone do not justify it. No Astra/6.2, silent inheritance or
+  automatic escalation. xhigh requires separate sponsor approval.
+- Delegate a complete independent outcome only when it earns context and
+  coordination overhead. Normally at most one helper; compare representative
+  elapsed time, available usage and rework against inline work without
+  inventing savings or treating aggregate usage as exact per-agent cost.
+- Before dispatch record task, exact checkout/dirty baseline, exclusive writable
+  paths and resource reservations in the current run record. Read/include the
+  selected role brief linked from the workflow. No overlapping writers or
+  unapproved nested teams.
+- Lead owns OpenSpec decisions, integration, scheduling, task completion,
+  documentation and communication. Specialists return evidence/gaps, not
+  competing plans or independent commits/pushes/merges.
+- Serialize shared GPU/game/build/cook/receipt/recovery work; freeze hashed
+  inputs during build/qualification. Permissions are not resource locks.
+- Apply latest user budget to the whole team; task-only credit exceptions
+  do not carry to unrelated work. Drain helpers and preserve handoff at stop.
+
 ## Obsidian project continuity
 
 - At the start of a new SFC engineering session, read the existing Status Tracker and latest Project Parking Note, if present, through the official Obsidian CLI. Reconcile them with Git status and the repository handoff before engineering work.

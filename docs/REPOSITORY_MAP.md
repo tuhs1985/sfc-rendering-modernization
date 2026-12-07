@@ -292,3 +292,10 @@ native pixel-layout version is described in docs/contracts/UE_OUTPUT.md.
 Development launch/orchestration, qualification hashes and GPU fixtures remain
 in tools/ue_wrapper and tests. None is added to the public Remix alpha package.
 See docs/runs/2026-11-23-codex-ue-additive-insertion.md for the verified boundary.
+
+## Engineering role briefs
+
+[AGENT_WORKFLOW](AGENT_WORKFLOW.md) owns the coordination procedure and
+assignment/result format. The three project-owned briefs under .agents/roles/
+are separate from generated OpenSpec skills and excluded from the alpha.
+They are dispatch instructions, not runtime modules or permanent processes.

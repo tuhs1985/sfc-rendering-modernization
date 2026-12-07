@@ -46,6 +46,12 @@ $openspec-propose "Describe the change"
    update the OpenSpec artifacts after approval. Investigate routine failures
    within scope and keep blocked or unverified tasks open. Stage, commit and push
    only when requested.
+   The sponsor-approved [agent workflow](AGENT_WORKFLOW.md) permits temporary
+   specialists for independent bounded work, superseding blanket inline-only
+   execution for those assignments. Coupled/small work remains inline. Do not
+   create a team/reviewer for each checkbox. Role briefs are execution inputs,
+   not another requirements system; lead owns integrated task/evidence decisions
+   and one independent final review.
 3. **Record evidence and close in OpenSpec.** Link the actual checks and results
    in a run record or handoff before checking off the corresponding task. A local
    execution ledger may track working details. OpenSpec owns durable task status.
