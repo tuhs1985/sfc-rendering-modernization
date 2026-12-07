@@ -115,3 +115,87 @@ packaged UE, while tests/ue_native_gate_fixture.cpp supplies synthetic source
 cadence and native targets. Neither launches SFC. The generated qualification
 hashes are required by the additive development launcher and never enter normal
 shipping gameplay. See the [run record](../../docs/runs/2026-11-23-codex-ue-additive-insertion.md).
+
+## One-player replacement checkout — default off
+
+Read-only preflight: python tools/ue_wrapper/run_replacement_session.py.
+Gameplay command from Administrator CMD:
+
+```cmd
+cmd.exe /d /c call "C:\Project\SFC-Modernize Engine\tools\ue_wrapper\start_replacement_session.cmd"
+```
+
+Use the usual unique F-CA. One player stays at its original position; other
+ships remain native. Check camera/zoom/movement, shields and pause text, then
+exit normally at the cue. Existing 90-second cue, 285-second workflow and
+recording/resource limits apply. Originals draw whenever no matching commit
+is available. This proof uses base materials and is not the public Remix alpha.
+qualify_native_gate.py --replacement adds phased motion/camera checks;
+--disconnect intentionally terminates only its standalone owned receiver.
+qualify_native_modes.py tests conflicting startup policy/offset rejection.
+
+### Retained player lifetime checkout
+
+Replacement accepts same-owner revisions or a new unique configured player
+after positive retirement/recycled-slot evidence. Visibility does not reselect.
+Use the existing command above; return to menus/start another short unique
+F-CA skirmish within its bounded workflow, then exit normally/relaunch once.
+
+qualify_native_gate.py --replacement --lifetimes provides three source bindings
+across two epochs with shared captured geometry/images. It never launches SFC
+or replaces real mission verification. Source-backed activation now uses
+(owner_epoch<<32)|revision: rebuild UE and receiver together.
+
+## Multi-ship additive checkout - default off
+
+Read-only preflight: python tools/ue_wrapper/run_cohort_additive_session.py.
+The new start_cohort_additive_session.cmd reuses the verified copied game,
+90-second tactical cue and285-second prepared ceiling. Supported UE ships share
+one camera at the existing world-X diagnostic offset; all original meshes and
+native effects stay enabled. Current package/cohort receipt checks are required.
+Mixed/shared models, camera movement and a late shuttle/fighter need sponsor
+observation before zero-offset multi-ship replacement is accepted.
+
+This is development proof with base materials, not the public Remix alpha.
+See docs/runs/2026-12-06-codex-ue-first-output-readiness.md for current qualification
+and intermittent startup limitation. Do not confuse synthetic full-set loading
+with frame output age.
+
+### Live additive admission diagnosis
+
+The December6 first gameplay rendered the UE preview but not SFC copies. The
+same cohort additive command now enables bounded native admission counters and
+UE Shipping readiness metadata. Use the same two ships, wait briefly after UE
+shows both, then exit SFC normally; early exit is supported. This is diagnostic
+observation, not a behavioral fix or clean performance run. Normal services and
+the public alpha leave these probes off. Read the latest HANDOFF before checkout.
+
+### Background preparation qualification
+
+`test_preparation.ps1` builds/runs the focused parent and actual UE NullRHI
+scheduler/file tests; `-SkipBuild` reuses a built editor module. No SFC or GPU.
+Normal source services enable background preparation themselves, including the
+standalone qualification path. Four bounded transfer jobs plus one definition
+writer keep file/decoding work off live polling; UE loads up to four distinct
+contents with public Async/TFuture. Object/resource creation stays game-thread
+owned. Temporary job memory and pure-Python GIL limits are documented in the
+December6 background-preparation run record. Optional diagnostic summaries
+separate worker preparation from game-thread admission, not full GPU duration.
+
+## Multi-ship replacement checkout — default off
+
+Read-only preflight: `python tools/ue_wrapper/run_cohort_replacement_session.py`.
+Gameplay command:
+
+```cmd
+cmd.exe /d /c call "C:\Project\SFC-Modernize Engine\tools\ue_wrapper\start_cohort_replacement_session.cmd"
+```
+
+Uses zero offset, exact completed cohort membership and commit-qualified original
+mesh suppression. Other/unready meshes and effects remain native. Start with two
+ships, then six mixed/shared models; exercise camera/menu/UI, shields/pause text
+and a late shuttle/fighter. Same90-second tactical cue/285-second total bound.
+Early normal exit is supported. Existing player-only and additive launchers remain.
+Requires standalone cohort replacement receipt; normal service does not enable
+checkout-only admission/readiness diagnostics. This development checkout enables
+those bounded counters; no continuous images or normal-play policy changes.

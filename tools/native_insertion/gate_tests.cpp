@@ -1,4 +1,5 @@
 #include "gate_wait.h"
+#include "gate_diagnostics.h"
 #include <iostream>
 #include <thread>
 #include <atomic>
@@ -14,6 +15,16 @@ int main(){
  auto s=std::make_unique<Store>();DWORD session[]{1,2,3,4};initialize(*s,session,GetCurrentProcessId(),Policy::Strict);
  Events e;e.create(session);HANDLE process=CreateEventW(nullptr,TRUE,FALSE,nullptr);test(process!=nullptr);
  test(valid(s->header,session,GetCurrentProcessId()));auto t=ticket(*s,1);test(valid(t,s->header));
+ native_gate_diagnostics::record(*s,native_gate_diagnostics::Dispatch,1,7);
+ native_gate_diagnostics::record(*s,native_gate_diagnostics::Receiver,1,7);
+ native_gate_diagnostics::record(*s,native_gate_diagnostics::NoPeer,1,7);
+ auto& diagnostic=*reinterpret_cast<native_gate_diagnostics::Data*>(s->header.recovery.reserved);
+ test(diagnostic.magic==native_gate_diagnostics::Magic&&diagnostic.dispatches==1&&diagnostic.receiverCalls==1&&diagnostic.peerRejected==1&&!s->header.requests);
+ test(!(diagnostic.guard&1)&&diagnostic.lastStage==native_gate_diagnostics::NoPeer&&diagnostic.owner==7);
+ native_gate_diagnostics::record(*s,native_gate_diagnostics::Unselected,2,0);
+ test(diagnostic.lastStage==native_gate_diagnostics::NoPeer&&diagnostic.frame==1&&(diagnostic.rejectMask&(1u<<native_gate_diagnostics::Unselected)));
+ const auto calls=diagnostic.dispatches;diagnostic.guard|=1;
+ native_gate_diagnostics::record(*s,native_gate_diagnostics::Dispatch,1,7);test(diagnostic.dispatches==calls);++diagnostic.guard;
  test(t.deadline==t.frameStart+(s->header.frequency+59)/60);
  auto result=acquire(t,*s,e,process,[]{return true;});test(result==Result::Acquired&&s->header.active==0&&s->header.maxActive==1);
  auto bad=t;++bad.revision;bad.hash=0;test(acquire(bad,*s,e,process,[]{return true;})==Result::Invalid);

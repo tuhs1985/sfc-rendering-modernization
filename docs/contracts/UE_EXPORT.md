@@ -1,4 +1,4 @@
-# UE raw paired-output transport v1
+# UE raw paired-output transport v3
 
 Experimental, private to the UE backend. This does not change the neutral source
 DLL wire, ordinary D3D9 submission or Remix output. It precedes the native-format
@@ -6,12 +6,24 @@ DLL wire, ordinary D3D9 submission or Remix output. It precedes the native-forma
 
 ## Payload and ownership
 
-`src/rendering/ue/ue_export_channel.h` defines a 280-byte packet with full source
+`src/rendering/ue/ue_export_channel.h` defines a 320-byte packet (checksum offset312) with full source
 identity, producer/consumer PIDs, actual adapter LUID, tactical extent/offset,
-full native target extent, resource and slot epochs, two 64-bit NT texture
-handles, shared ready/acknowledgement fence handles/values, and original P22/P23.
-The textures are B8G8R8A8_UNORM colour and R32_FLOAT linear scene depth. The
-single qualified owner is explicit; multi-owner coverage is not established.
+full native target extent, resource and slot epochs, three64-bit NT image
+handle fields, shared ready/ack fence handles/values, original P22/P23 and a
+256-bit source-row membership set. The mapped two-slot state is1280bytes
+inside the existing4096-byte mapping. Version1/2 or mixed endpoints reject before
+claim/import; update both endpoint binaries together.
+
+Player mode uses B8G8R8A8_UNORM colour and R32_FLOAT linear depth, zero third
+handle and empty membership. Explicit cohort mode requires the third R32_FLOAT
+source-row-index image and nonempty membership bounded by the exact sealed
+source frame. The completed receipt also binds the packet checksum; changing
+membership or image handles cannot reuse a receipt. Rows0..255 map through
+an independently derived current source-owner table to full32-bit owner IDs.
+Physical depth distinguishes row0 from empty background. Omitted indices
+produce no native owner coverage. The normal native triplet and source wires
+are unchanged. Packaged UE stencil pixel exactness is still under qualification;
+this metadata extension alone is not proof of cohort rendering.
 
 The producer owns two persistent sets of raw resources and both GPU fences.
 The receiver duplicates handles from the held producer process, matches its
@@ -33,7 +45,7 @@ The diagnostic session is separate from its recorded source-session label.
 ## Slot and GPU ordering
 
 Two slots progress Idle → Writing → Published → Reading → Complete → Idle.
-The producer reserves only Idle storage. It copies both UE targets through
+The producer reserves only Idle storage. It copies the two player targets or three cohort targets through
 public RHI, restores shader-resource access, then queues a shared-fence signal
 on the RHI execution path. Only afterward does it publish the immutable packet.
 Publication means the descriptor is available, not that the GPU has finished.
@@ -47,13 +59,16 @@ published timeline value first; processing slots by numeric index could rewind
 the shared acknowledgement timeline.
 
 The UE submit path does not wait or flush RHI per frame. A busy pair skips
-publication; it does not pause SFC. Source capture and native insertion are not
-connected to this path yet. No additional source refresh-rate limit is added.
+publication; it does not pause SFC. Generic replay is independent; explicit player/cohort native-output modes
+connect retained source capture through the same GPU export path. No additional source refresh-rate limit is added.
 Target resizing uses an explicit retirement exchange. All slots drain, the
 receiver drops old imports and normalized outputs, and only then acknowledges
 retirement. UE releases the old exports before creating the next generation.
 Fence timelines persist and old-generation publication is rejected. Device
-change retires the renderer rather than silently reopening incompatible imports.
+change in generic replay retires the renderer. In native game-pool mode,
+a strictly forward native-consumer device label with the same source session
+and advancing target/resource epoch uses that same drain/retirement exchange.
+It is not permission to recover a removed UE RHI device or change adapter.
 Injected device loss and failed generation allocation are tested; an actual
 driver reset remains unqualified.
 
@@ -103,9 +118,41 @@ an existing pool slot, normalizes directly into it and publishes only after its
 GPU fence completes. It does not allocate standalone normalized triplets in
 this mode. Busy native slots skip output while completing the raw UE lease;
 they never hold up SFC or get overwritten. Native-consumer read completion is
-separate from UE raw-export completion. Retire both domains before recreation.
+separate from UE raw-export completion. See the current independent-lifetime rule below.
 
 The option is not enabled by normal inspection. The explicit SFCGamePoolFixture
 diagnostic mode additionally needs a precreated native-read event and paces test
 frames until that consumer releases each GPU read lease. This event is not part
 of live scheduling. See [qualification](../runs/2026-11-23-codex-ue-native-game-pool.md).
+
+## Busy export backpressure (December4)
+
+GameOutput checks initialized export capacity on its sole game-thread producer
+before queuing colour/depth/owner captures. A busy pair skips capture work, not
+only the later copy. This check reserves nothing; Submit retains authoritative
+slot reservation, generation checks and receipt identity. Poll/reconfiguration
+runs before the hint so retirement still progresses. No wait or queue-depth
+change. This removes waste; current128mixed timing is still an open limitation.
+
+## December6 - Independent capture layout and native target lifetime
+
+Current UE-private transport version3 keeps packet320/state1280 sizes but changes
+the resource-epoch meaning; update producer and receiver together. Version1/2 peers
+reject. Packet.resource_epoch identifies a monotonic raw capture allocation/layout;
+Packet.identity.target remains the independently observed native target generation.
+The converted native output packet uses identity.target as its resource epoch.
+Viewport shrink/expansion/origin changes can advance the former without the latter.
+
+Raw lease retirement uses the existing fences/receipts. Preserve native READY/READING
+resources only when a fresh, valid source-target notice matches the allocated pool's
+session/PID/native extent/device/generation snapshot; torn notices retry. Real native
+target changes, stop and error retain full drain behavior. Immutable allocation
+snapshots and latest-layout coalescing prevent asynchronous description races.
+Exact source-frame/camera/viewport/member coverage matching still gates insertion.
+Geometry and texture identity do not change on UI layout changes. No queue-depth,
+ExtraFrame deadline, source/native wire or Remix behavior changes.
+
+Shipping/Development menu/UI fixtures and combined native-resize qualification are
+recorded in [dynamic viewport evidence](../runs/2026-12-06-codex-ue-dynamic-viewport.md).
+These are standalone GPU/native insertion results; live SFC menu/HUD acceptance
+remains open. Earlier dated version2 observations above are historical.

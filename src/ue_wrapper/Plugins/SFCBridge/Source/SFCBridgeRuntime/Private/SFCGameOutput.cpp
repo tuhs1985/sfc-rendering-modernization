@@ -1,7 +1,24 @@
 #include "SFCGameOutput.h"
 #include "SFCSessionSubsystem.h"
 #include "SFCWorldSubsystem.h"
-bool FSFCGameOutput::Start(const FString& Receiver,const FString& SourceMap,const SFCSource::Point& WorldOffset,FString& Error){
+#include "ue_source_identity.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+void FSFCGameOutput::TraceReadiness(const TCHAR* Stage){
+    if(ReadinessProbe&&LastReadiness!=Stage&&ReadinessRecords<128){
+        LastReadiness=Stage;++ReadinessRecords;
+        UE_LOG(LogTemp,Display,TEXT("SFC_OUTPUT_READINESS stage=%s owner=%u revision=%u submitted=%llu completed=%llu"),
+            Stage,BoundOwner,BoundRevision,Producer.Submitted,Producer.Completed);
+        // Shipping omits UE_LOG. Keep the bounded transition history so a final
+        // stop/target-unavailable notice cannot hide the original blocked stage.
+        if(!ReadinessFile.IsEmpty()){
+            ReadinessHistory+=FString::Printf(TEXT("stage=%s owner=%u revision=%u submitted=%llu completed=%llu records=%u\n"),
+                Stage,BoundOwner,BoundRevision,Producer.Submitted,Producer.Completed,ReadinessRecords);
+            FFileHelper::SaveStringToFile(ReadinessHistory,*ReadinessFile);
+        }
+    }
+}
+bool FSFCGameOutput::Start(const FString& Receiver,const FString& SourceMap,const SFCSource::Point& WorldOffset,FString& Error,bool Cohort){
     const FString Prefix=TEXT("Local\\SFCBridge_");
     if(Started||Receiver.IsEmpty()||!SourceMap.StartsWith(Prefix)||SourceMap.Len()!=Prefix.Len()+32||WorldOffset[3]!=0){
         Error=TEXT("Incomplete additive output startup");return false;
@@ -17,7 +34,11 @@ bool FSFCGameOutput::Start(const FString& Receiver,const FString& SourceMap,cons
     // Passive start: no asset, camera or target dependency. The receiver binds
     // only after it independently recovers the first exact native transaction.
     if(!Producer.Start(Receiver,FString(),Session,Error,false,0,true))return false;
-    SessionName=SourceMap;Offset=WorldOffset;Started=true;return true;
+    ReadinessProbe=FParse::Param(FCommandLine::Get(),TEXT("SFCDiagnostics"))&&FParse::Param(FCommandLine::Get(),TEXT("SFCReadinessProbe"));
+    FString DiagnosticDirectory;
+    if(ReadinessProbe&&FParse::Value(FCommandLine::Get(),TEXT("SFCOutput="),DiagnosticDirectory)&&!DiagnosticDirectory.IsEmpty())
+        ReadinessFile=DiagnosticDirectory/TEXT("output-readiness.txt");
+    SessionName=SourceMap;Offset=WorldOffset;CohortMode=Cohort;Started=true;return true;
 }
 bool FSFCGameOutput::BeforeCapture(USFCWorldSubsystem* World,USFCSessionSubsystem* Retained,const FSFCLiveSource& Source,bool& Capture,FString& Error){
     Capture=false;Prepared=false;
@@ -25,47 +46,64 @@ bool FSFCGameOutput::BeforeCapture(USFCWorldSubsystem* World,USFCSessionSubsyste
     if(!Producer.Poll(Error))return false;
     sfc_source_view::NativeTarget Target{};
     const auto State=Source.Target(Target);using S=sfc_source_view::Status;
-    if(State==S::Empty||State==S::Retry||State==S::Stopped)return true;
+    if(State==S::Empty||State==S::Retry||State==S::Stopped){TraceReadiness(TEXT("target-unavailable"));return true;}
     if(State!=S::Ready){Error=TEXT("Native output target identity changed");return false;}
     const auto& Snapshot=Source.Snapshot();
-    if(!World||!Retained||!Snapshot.Sequence||Snapshot.Sequence==LastSequence||!Snapshot.FrameHash)return true;
+    if(!World||!Retained||!Snapshot.Sequence||Snapshot.Sequence==LastSequence||!Snapshot.FrameHash){TraceReadiness(TEXT("no-new-source"));return true;}
     const FSFCSourceInstance* Selected=Snapshot.Instances.FindByPredicate([&](const FSFCSourceInstance& Item){
         return Item.Owner==Snapshot.Anchor&&Item.Revision==Snapshot.AnchorRevision;
     });
-    if(!Selected||!Selected->PoseQualified||Selected->Sequence!=Snapshot.Sequence||!Selected->CameraPoseHash)return true;
+    if(!Selected||!Selected->PoseQualified||Selected->Sequence!=Snapshot.Sequence||!Selected->CameraPoseHash){TraceReadiness(TEXT("anchor-pose"));return true;}
     const auto* Binding=Retained->Binding(Selected->Owner,Selected->Revision,Selected->Model,Selected->Source);
-    if(!Binding)return true;
-    if(BoundOwner&&(BoundOwner!=Selected->Owner||BoundRevision!=Selected->Revision||BoundModel!=Selected->Model||
-                    BoundSource!=Selected->Source||BoundContent!=Binding->Content)){
-        Error=TEXT("Additive player binding changed; fresh activation required");return false;
-    }
+    if(!Binding){TraceReadiness(TEXT("anchor-binding"));return true;}
+    const bool BindingChanged=BoundOwner&&(BoundOwner!=Selected->Owner||BoundRevision!=Selected->Revision||
+        BoundModel!=Selected->Model||BoundSource!=Selected->Source||BoundContent!=Binding->Content);
+    // A camera/selection change is not lifetime evidence.
+    if(!CohortMode&&BindingChanged&&BoundOwner!=Selected->Owner&&!Retained->IsRetired(BoundOwner))return true;
     auto Packet=sfc_ue_export::Packet{};
-    Packet.flags=sfc_ue_output::SourceFrame|sfc_ue_output::SourceSequence;
+    Packet.flags=sfc_ue_output::SourceFrame|sfc_ue_output::SourceSequence|(CohortMode?sfc_ue_export::Cohort:0);
     Packet.identity.session=Session;Packet.identity.owner_epoch=Selected->Owner;Packet.identity.revision=Selected->Revision;
     if(Binding->Content.Len()!=64){Error=TEXT("Invalid retained asset identity");return false;}
     for(int32 I=0;I<32;++I)Packet.identity.asset[I]=uint8(FCString::Strtoi(*Binding->Content.Mid(I*2,2),nullptr,16));
     Packet.identity.frame=Snapshot.Frame;Packet.identity.sequence=Snapshot.Sequence;
     Packet.identity.camera_pose=Selected->CameraPoseHash;Packet.identity.cohort=Snapshot.FrameHash;
     Packet.identity.output=Producer.Submitted+1;
-    Packet.identity.activation=1;Packet.identity.device=Target.device;Packet.identity.target=Packet.resource_epoch=Target.generation;
+    Packet.identity.activation=sfc_ue_game::activation_tag(Selected->Owner,Selected->Revision);Packet.identity.device=Target.device;Packet.identity.target=Target.generation;
     const auto& Camera=Snapshot.Camera;
     Packet.viewport_x=uint32(Camera.Viewport[0]);Packet.viewport_y=uint32(Camera.Viewport[1]);
     Packet.width=uint32(Camera.Viewport[2]);Packet.height=uint32(Camera.Viewport[3]);
     Packet.target_width=Target.width;Packet.target_height=Target.height;
     Packet.p22=Camera.Projection[2][2];Packet.p23=Camera.Projection[2][3];
+    if(!CaptureGeneration.describe(Packet)){Error=TEXT("UE capture resource epoch exhausted");return false;}
     if(!BoundOwner){
         if(!Producer.Prepare(Packet,Error))return false;
         BoundOwner=Selected->Owner;BoundRevision=Selected->Revision;BoundModel=Selected->Model;BoundSource=Selected->Source;BoundContent=Binding->Content;
-    }else if(!Producer.Reconfigure(Packet,Error))return Error.IsEmpty();
-    if(!Producer.Ready())return true;
-    if(!World->PrepareDiagnosticOwner(*Selected,Offset,Error))return Error.IsEmpty();
-    Pending=Packet;Prepared=true;Capture=true;return true;
+    }else{
+        if(!Producer.Reactivate(Packet,Error)){TraceReadiness(TEXT("reactivation-drain"));return Error.IsEmpty();}
+        if(BindingChanged){
+            BoundOwner=Selected->Owner;BoundRevision=Selected->Revision;BoundModel=Selected->Model;
+            BoundSource=Selected->Source;BoundContent=Binding->Content;
+        }
+    }
+    if(!Producer.CanSubmit()){TraceReadiness(Producer.Ready()?TEXT("export-busy"):TEXT("producer-initialization"));return true;}
+    if(CohortMode){
+        Packet.flags|=sfc_ue_export::Cohort;
+        if(!World->PrepareDiagnosticCohort(Snapshot,Offset,Packet.members,Error)){
+            if(ReadinessProbe&&ReadinessRecords<128&&LastReadiness!=TEXT("cohort-draw-readiness")){
+                UE_LOG(LogTemp,Display,TEXT("SFC_OUTPUT_WORLD_READY ready=%d"),World->RenderReady());
+            }
+            TraceReadiness(TEXT("cohort-draw-readiness"));return Error.IsEmpty();
+        }
+    }else if(!World->PrepareDiagnosticOwner(*Selected,Offset,Error))return Error.IsEmpty();
+    TraceReadiness(TEXT("capture"));Pending=Packet;Prepared=true;Capture=true;return true;
 }
 bool FSFCGameOutput::AfterCapture(USFCWorldSubsystem* World,FString& Error){
     if(!Prepared||!World)return true;
     Prepared=false;
-    auto* Depth=World->CapturePersistentDepth();if(!Depth)return true;
-    const bool Sent=Producer.Submit(Pending,World->Target(),Depth,Error);
+    auto* Depth=World->CapturePersistentDepth();if(!Depth){TraceReadiness(TEXT("depth-allocation"));return true;}
+    auto* Owners=CohortMode?World->CaptureOwnerIndices(Error):nullptr;
+    if(CohortMode&&!Owners){TraceReadiness(TEXT("owner-image-allocation"));return Error.IsEmpty();}
+    const bool Sent=Producer.Submit(Pending,World->Target(),Depth,Error,0,Owners);
     if(Sent)LastSequence=Pending.identity.sequence;
     return Error.IsEmpty();
 }

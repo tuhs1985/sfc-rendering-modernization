@@ -16,6 +16,18 @@ struct GameOutputWriter {
  bool nativePixels=false,enabled=false,retainReady=false,replacementMode=false,prepared=false;uint64_t session=0;
  BYTE activatedAsset[32]{};float activatedOffset=0;bool identityBound=false;
  void bind(const BYTE (&asset)[32],float offset){check(!identityBound&&std::isfinite(offset),"one late output identity");memcpy(activatedAsset,asset,32);activatedOffset=offset;identityBound=true;}
+ // Receiver-worker only. An idle slot has no outstanding native GPU lease.
+ // Keep target resources/imports alive when only the retained source changes.
+ bool try_rebind(const BYTE (&asset)[32]){
+  check(identityBound,"Reactivation needs an initial output identity");
+  if(pool){
+   check(!pool->header.error&&!pool->header.stopped,"Reactivation needs a live game pool");
+   for(auto& slot:pool->slots)if(InterlockedCompareExchange(&slot.state,0,0)!=output_wire::idle)return false;
+  }
+  memcpy(activatedAsset,asset,32);
+  if(pool){memcpy(pool->asset,asset,32);MemoryBarrier();}
+  return true;
+ }
  ~GameOutputWriter(){if(pool){InterlockedExchange(&pool->header.stopped,1);InterlockedExchange(&pool->header.ready,0);}source.close();}
  void start(){wchar_t mode[2]{};enabled=GetEnvironmentVariableW(L"SFC_D3D9_GAME_OUTPUT",mode,2)==1&&mode[0]==L'1';replacementMode=replacement::requested();
   retainReady=GetEnvironmentVariableW(L"SFC_D3D9_SYNC_BUFFER",mode,2)==1&&mode[0]==L'1';}

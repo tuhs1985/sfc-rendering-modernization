@@ -217,7 +217,7 @@ void USFCWorldSubsystem::Stop() {
     for(auto Owner:Owners) if(IsValid(Owner.Get())) Owner->Destroy(); Owners.Empty();
     OwnerSlots.Empty();Instances.Empty();FreeSlots.Empty();
     for(auto Actor:FixtureActors) if(IsValid(Actor.Get())) Actor->Destroy(); FixtureActors.Empty(); FixtureLight=nullptr;
-    if(IsValid(CameraOwner)) CameraOwner->Destroy(); CameraOwner=nullptr; Camera=nullptr; Output=nullptr; DiagnosticDepth=nullptr; Source=nullptr;
+    if(IsValid(CameraOwner)) CameraOwner->Destroy(); CameraOwner=nullptr; Camera=nullptr; Output=nullptr; DiagnosticDepth=nullptr; OwnerIndices=nullptr;OwnerIndexMaterial=nullptr;Source=nullptr;
 }
 void USFCWorldSubsystem::Deinitialize() { Stop(); Super::Deinitialize(); }
 
@@ -278,6 +278,9 @@ int32 USFCWorldSubsystem::ActualMeshCount()const{
 
 bool USFCWorldSubsystem::PrepareDiagnosticOwner(const FSFCSourceInstance& Input,const SFCSource::Point& Offset,FString& Error){
     if(!Camera||!Source||!Input.PoseQualified)return false;
+    // CaptureScene performs this before rendering. Readiness must see those
+    // deferred proxy recreations even when the primary viewport is disabled.
+    GetWorld()->SendAllEndOfFrameUpdates();
     const FSFCOwnerKey Key{Source->SessionName(),int64(Input.Owner)};
     const int32* Slot=OwnerSlots.Find(Key);
     if(!Slot||!Instances.IsValidIndex(*Slot)||!Instances[*Slot].Eligible||Instances[*Slot].Applied!=Input.Revision)return false;
@@ -290,4 +293,52 @@ bool USFCWorldSubsystem::PrepareDiagnosticOwner(const FSFCSourceInstance& Input,
     Camera->ClearShowOnlyComponents();Camera->ShowOnlyComponent(Component);
     Actor->SetActorTransform(Pose,false,nullptr,ETeleportType::TeleportPhysics);
     return true;
+}
+
+
+bool USFCWorldSubsystem::PrepareDiagnosticCohort(const FSFCSourceSnapshot& Snapshot,const SFCSource::Point& Offset,sfc_ue_export::Membership& Members,FString& Error){
+    Members={};
+    if(!Camera||!Source||!Snapshot.SourceCount||Snapshot.SourceCount>sfc_source_view::Owners)return false;
+    // CaptureScene performs this before rendering. Readiness must see those
+    // deferred proxy recreations even when the primary viewport is disabled.
+    GetWorld()->SendAllEndOfFrameUpdates();
+    if(!OwnerIndexMaterial)OwnerIndexMaterial=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Bridge/OwnerIndex.OwnerIndex"));
+    if(!OwnerIndexMaterial){Error=TEXT("Missing cooked owner-index capture material");return false;}
+    if(!OwnerIndexMaterial->IsComplete())return false;
+    Camera->ClearShowOnlyComponents();
+    for(const auto& Input:Snapshot.Instances){
+        const FSFCOwnerKey Key{Source->SessionName(),int64(Input.Owner)};const int32* Slot=OwnerSlots.Find(Key);
+        if(!Input.PoseQualified||Input.SourceRow>=Snapshot.SourceCount||!Slot||!Instances.IsValidIndex(*Slot)||
+           !Instances[*Slot].Eligible||Instances[*Slot].Applied!=Input.Revision)continue;
+        auto* Actor=Owners[*Slot].Get();auto* Component=Actor?Cast<UStaticMeshComponent>(Actor->GetRootComponent()):nullptr;
+        if(!Component||!Component->IsRenderStateCreated()||!Component->SceneProxy||Component->IsPSOPrecaching())continue;
+        SFCSource::Matrix Shifted;
+        if(!SFCSource::DiagnosticWorldOffset(Input.Pose,Offset,Shifted)){Error=TEXT("Invalid cohort diagnostic offset");return false;}
+        const FMatrix Model=Matrix(SFCSource::ToUERow(Shifted));const FTransform Pose(Model);
+        if(!Pose.ToMatrixWithScale().Equals(Model,1e-4))continue;
+        if(!sfc_ue_export::include(Members,Input.SourceRow)){Error=TEXT("Duplicate source cohort row");return false;}
+        Component->SetRenderCustomDepth(true);Component->SetCustomDepthStencilValue(int32(Input.SourceRow));
+        Actor->SetActorTransform(Pose,false,nullptr,ETeleportType::TeleportPhysics);Camera->ShowOnlyComponent(Component);
+    }
+    return sfc_ue_export::membership_valid(Members,Snapshot.SourceCount);
+}
+UTextureRenderTarget2D* USFCWorldSubsystem::CaptureOwnerIndices(FString& Error){
+    if(!Camera||!Output||!OwnerIndexMaterial)return nullptr;
+    if(!OwnerIndices||OwnerIndices->SizeX!=Output->SizeX||OwnerIndices->SizeY!=Output->SizeY){
+        OwnerIndices=NewObject<UTextureRenderTarget2D>(this);OwnerIndices->ClearColor=FLinearColor::Black;
+        OwnerIndices->InitCustomFormat(Output->SizeX,Output->SizeY,PF_R32_FLOAT,true);OwnerIndices->UpdateResourceImmediate(true);
+        return nullptr; // Same asynchronous first-allocation contract as physical depth.
+    }
+    if(!OwnerIndices->GameThread_GetRenderTargetResource()->GetRenderTargetTexture().IsValid())return nullptr;
+    auto Previous=MoveTemp(Camera->PostProcessSettings.WeightedBlendables.Array);
+    const auto CaptureSource=Camera->CaptureSource;
+    const bool PostProcessing=Camera->ShowFlags.PostProcessing;
+    Camera->PostProcessSettings.AddBlendable(OwnerIndexMaterial,1);
+    Camera->TextureTarget=OwnerIndices;Camera->CaptureSource=SCS_FinalColorHDR;
+    Camera->ShowFlags.SetPostProcessing(true);
+    Camera->CaptureScene(); // Public engine path flushes pending primitive updates before capture.
+    Camera->ShowFlags.SetPostProcessing(PostProcessing);
+    Camera->PostProcessSettings.WeightedBlendables.Array=MoveTemp(Previous);
+    Camera->CaptureSource=CaptureSource;Camera->TextureTarget=Output;
+    return OwnerIndices;
 }

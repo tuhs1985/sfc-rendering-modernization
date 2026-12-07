@@ -52,11 +52,11 @@ bool FSFCLiveSource::PollScene(bool& Changed,bool& Stopped,FString& Error){
         Copy(Common.view,Scene.Camera.View);Copy(Common.projection,Scene.Camera.Projection);
         if(!SFCSource::ValidAffine(Scene.Camera.View)){Error=TEXT("Invalid source camera affine transform");return false;}
         for(int32 I=0;I<4;++I)Scene.Camera.Viewport[I]=Common.viewport[I];
-        Scene.Frame=Packet->frame;Scene.Sequence=Packet->sequence;Scene.Offered=Packet->offered;
+        Scene.SourceCount=Packet->count;Scene.Frame=Packet->frame;Scene.Sequence=Packet->sequence;Scene.Offered=Packet->offered;
         Scene.FrameHash=Packet->checksum;Scene.Anchor=Packet->anchor;Scene.AnchorRevision=Packet->revision;Scene.Instances.Reset(Packet->count);
         for(uint32 I=0;I<Packet->count;++I){
             const auto& Row=Packet->rows[I];if(Retired.Contains(Row[1]))continue;
-            FSFCSourceInstance Instance;Instance.Owner=Row[1];Instance.Revision=Row[7];Instance.Model=Row[5];Instance.Source=Row[6];
+            FSFCSourceInstance Instance;Instance.SourceRow=I;Instance.Owner=Row[1];Instance.Revision=Row[7];Instance.Model=Row[5];Instance.Source=Row[6];
             Instance.Sequence=sfc_source_view::sequence(Row);Instance.CameraPoseHash=sfc_ue_game::camera_hash(Row);
             sfc_source_view::Pose SourcePose;
             if(sfc_source_view::pose(Row,SourcePose)){

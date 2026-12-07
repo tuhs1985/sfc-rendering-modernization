@@ -9,7 +9,7 @@ RECEIVER=ROOT/'artifacts/ue-foundation/gpu-exchange/ue_output_receiver.exe'
 
 class AdditiveSession(ReadOnlySession):
     def _prepare(self):
-        self.preflight_message='UE additive preflight PASS. No game or renderer started.'
+        self.preflight_message=getattr(self,'preflight_message','UE additive preflight PASS. No game or renderer started.')
         if not RECEIVER.is_file():raise ValueError('Build the qualified UE output receiver first')
         from qualify_native_gate import require_native_qualification
         qualification=require_native_qualification()

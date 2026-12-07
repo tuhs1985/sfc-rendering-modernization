@@ -6,6 +6,7 @@
 #include "Materials/Material.h"
 #include "Materials/MaterialExpressionTextureSampleParameter2D.h"
 #include "Materials/MaterialExpressionConstant3Vector.h"
+#include "Materials/MaterialExpressionSceneTexture.h"
 #include "Misc/PackageName.h"
 #include "UObject/SavePackage.h"
 #endif
@@ -51,6 +52,15 @@ int32 UBuildBridgeCommandlet::Main(const FString& Params)
     Lit->PostEditChange();
     const FString LitFile = FPackageName::LongPackageNameToFilename(TEXT("/Game/Bridge/FixtureLit"),FPackageName::GetAssetPackageExtension());
     if(!UPackage::SavePackage(LitPackage,Lit,*LitFile,SaveArgs)) return 3;
+    UPackage* OwnerPackage=CreatePackage(TEXT("/Game/Bridge/OwnerIndex"));OwnerPackage->FullyLoad();
+    UMaterial* OwnerMaterial=NewObject<UMaterial>(OwnerPackage,TEXT("OwnerIndex"),RF_Public|RF_Standalone);
+    OwnerMaterial->MaterialDomain=MD_PostProcess;OwnerMaterial->BlendableLocation=BL_SceneColorAfterTonemapping;
+    OwnerMaterial->bDisablePreExposureScale=true;
+    auto* Stencil=NewObject<UMaterialExpressionSceneTexture>(OwnerMaterial);Stencil->SceneTextureId=PPI_CustomStencil;
+    OwnerMaterial->GetExpressionCollection().AddExpression(Stencil);
+    OwnerMaterial->GetEditorOnlyData()->EmissiveColor.Connect(0,Stencil);OwnerMaterial->PostEditChange();
+    const FString OwnerFile=FPackageName::LongPackageNameToFilename(TEXT("/Game/Bridge/OwnerIndex"),FPackageName::GetAssetPackageExtension());
+    if(!UPackage::SavePackage(OwnerPackage,OwnerMaterial,*OwnerFile,SaveArgs))return 4;
     UPackage* MapPackage = CreatePackage(TEXT("/Game/BridgeMap"));
     MapPackage->FullyLoad();
     UWorld* World = FindObject<UWorld>(MapPackage, TEXT("BridgeMap"));

@@ -185,3 +185,171 @@ This prevents a failed controller startup from leaving the UE reader waiting
 until the parent forcibly terminates it. Actual packaged additive lifetime tests
 cover both pre-attachment states, ordinary passive cancel, parent death and
 fresh-session relaunch with no source assets.
+
+## Retirement independent of sealed frames — November 24
+
+The parent samples guarded owner states before anchor selection. Explicit
+retirement and epoch reuse of an observed native slot retire the old owner
+without waiting for a new frame. Absence/offscreen visibility does not.
+Retirement receipts survive unavailable/old frames; a frame anchored on an
+already retired owner is not returned as an empty current scene. Replacement
+can select the next unique player only after retirement; a same-owner revision
+preserves identity. [Qualification](../runs/2026-11-24-codex-ue-session-reactivation.md).
+
+### Live repeated mission qualification
+
+November24 run20261124-212521-650876-in-game and sponsor report confirm three
+mission epochs in one SFC process. Six bindings reuse three content assets;
+FCA epochs2,5,6 reference the same retained geometry/images. Fresh identity is
+preserved for each owner/revision; no offscreen retirement rule is introduced.
+Source capture follows enabled controller/session lifetime, not an optional
+90-second recording window. [Evidence](../runs/2026-11-24-codex-ue-session-reactivation.md#three-live-missions-passed--november-24).
+
+## November27 packaged cohort evidence
+
+Mixed captured FCA/KFF inputs now qualify in one synthetic session/common
+camera at6and128independent owner poses;128bindings share2geometry/material
+assets. A delayed different-model transfer follows20existing insertion commits,
+then joins without postponing ready output. Fourteen common registry/reference
+stages verify offscreen retention, pending revisions, retirement and world
+recreation. These are standalone evidence, not integrated native-cohort
+lifecycle acceptance. See November27 cohort run record for scope/gaps.
+
+## December4 integrated cohort lifetime qualification
+
+Explicit standalone five-stage fixture holds two active source slots across
+same-owner revision reuse, same-owner changed model/content, then recycled
+anchor/non-anchor epochs. Both packages complete12full frames per asserted
+immutable phase,10native pixel comparisons,six definitions/two shared geometry
+and material builds, unchanged output generation1; old epochs retire. The
+Development independent source oracle additionally verifies changed-content
+colour98.99% (initial99.53%), depth/owner100%, and rejects substituted old pixels.
+Registry world-recreation/late-completion fixtures remain separate evidence;
+live multi-ship mission transitions are still the sponsor checkout task.
+
+Draw readiness means exact binding/revision, representable pose, eligible
+instance, existing render state/SceneProxy and completed PSO precaching. Missing
+readiness omits that member while its native mesh remains. A source scheduling
+anchor alone does not authorize suppression of other members. See December4
+cohort run record; current128mixed complete-frame timing remains unqualified.
+
+## December6 retained render-state readiness
+
+Cached CPU geometry/bindings are not themselves proof of a UE scene proxy. Native
+output preparation first flushes deferred end-of-frame render-state updates via
+the existing public UWorld API, then checks eligibility, applied revision, proxy
+and PSO readiness. Exact frame/epoch/content membership remains unchanged.
+No source coordinates, assets, neutral packets or lifetime policy changed.
+
+### December6 startup follow-up
+
+The separate zero-admission block was observed before definition loading: game
+frame sync waits on rendering, RHI is inside NVIDIA driver and PSO precompile
+workers contend. Public UE pool maximum4 now applies via SystemSettings before
+startup. Eight bounded overrides and ten config-only cases pass; PSO readiness
+and exact image proofs remain. This is a local mitigation, not a universal driver
+fix. No source/native ABI, render/asset-worker count, queue depth or refresh cap
+changed. Final current128mixed output age14.54ms median; cold full-set setup and
+live cohort performance remain separately reported. See December6 run record.
+
+### December 6 — owner-table slot publication
+
+Word 45 in each 96-word source row identifies its persistent owner-table slot;
+it is not the compacted cohort row index. Stamp it before preparing the direct
+anchor or sealing any cohort, including intact, fallback and debris rows. Slot
+reuse still requires the current owner epoch. The receiver retains its existing
+slot/epoch/resource checks; a completed UE export is not proof of game-pool admission.
+
+The real producer previously stamped this field only in a by-value diagnostic
+copy. Multi-ship functional rows therefore all named slot zero. The actual
+producer-to-receiver regression now covers nonzero anchors, retirement,
+compaction and recycled slots. See the December 6 live-gate admission run record.
+
+### December6 background preparation and live ownership
+
+SourceService enables bounded background preparation at construction, so normal
+and standalone starts use the same path. Four jobs match the existing transfer
+slots; copied raw bytes are decoded/prepared off the poller. Shared image loading
+is single-flight. Only the parent revalidates source session/PID/stopped state,
+installs bindings and acknowledges the generation. One bounded background writer
+publishes complete immutable definition files; only the parent publishes their
+catalogue entries, discarding retired owner completions. Live pose/camera data
+stays on the existing shared-memory path. No source/native/export ABI changed.
+
+UE uses the public Async ThreadPool/TFuture APIs for LoadSFCScene, with up to four
+distinct-content preparations, retained pending descriptors and ready-only,
+out-of-order result collection. Identical-content jobs reuse existing cached
+assets after first admission. Workers own values only. The game thread rechecks
+session/PID/owner/revision/content/model/source and retirement before existing
+Admit, UObject/resource creation, component and PSO/GPU readiness. Preparation
+completion is not permission to insert or suppress anything.
+
+Retirement cancels pending/active UE preparations; EndPlay stops output then
+cancels/drains preparation before reader/world/module lifetime ends. Parent closes
+its preparation/writer pools before releasing IPC. No frame poll or render
+callback waits on these futures. Cooperative cancellation does not interrupt an
+already-running synchronous OS file read. Temporary decoded job memory is bounded
+by concurrency and per-file limits, separately from retained source/output limits;
+retired-only images may remain in the bounded session cache for reuse. Pure Python
+work remains subject to the GIL; no process-worker or CPU scaling promise is made.
+
+Qualification: seven Python controlled-job cases, three actual UE NullRHI task/
+file cases, packaged player/shared/mixed/late-member/replacement/lifecycle paths.
+Live improvement remains a sponsor checkout. See the December6 background
+preparation run record; resource creation can still occupy the UE game thread.
+
+## December6 - Independent capture layout and native target lifetime
+
+Current UE-private transport version3 keeps packet320/state1280 sizes but changes
+the resource-epoch meaning; update producer and receiver together. Version1/2 peers
+reject. Packet.resource_epoch identifies a monotonic raw capture allocation/layout;
+Packet.identity.target remains the independently observed native target generation.
+The converted native output packet uses identity.target as its resource epoch.
+Viewport shrink/expansion/origin changes can advance the former without the latter.
+
+Raw lease retirement uses the existing fences/receipts. Preserve native READY/READING
+resources only when a fresh, valid source-target notice matches the allocated pool's
+session/PID/native extent/device/generation snapshot; torn notices retry. Real native
+target changes, stop and error retain full drain behavior. Immutable allocation
+snapshots and latest-layout coalescing prevent asynchronous description races.
+Exact source-frame/camera/viewport/member coverage matching still gates insertion.
+Geometry and texture identity do not change on UI layout changes. No queue-depth,
+ExtraFrame deadline, source/native wire or Remix behavior changes.
+
+Shipping/Development menu/UI fixtures and combined native-resize qualification are
+recorded in [dynamic viewport evidence](../runs/2026-12-06-codex-ue-dynamic-viewport.md).
+These are standalone GPU/native insertion results; live SFC menu/HUD acceptance
+remains open. Earlier dated version2 observations above are historical.
+
+## Bounded original-image read implementation
+
+Original image preparation binds its read size to the opened file using fstat,
+reads that size plus one byte, and rejects changed/truncated/oversized input.
+Path restrictions, image byte/dimension budgets, source hashes, neutral arrays
+and resource associations are unchanged. This is an implementation optimization,
+not a source protocol extension or preconverted-asset mode. Timing instrumentation
+lives only in the explicit saved-data development profiler.
+
+## December 7 — Effective secondary bindings and isolated base-resource admission
+
+Secondary words are effective texture references only when source group flag 0x20
+is set. Preserve raw nonzero inactive values as evidence; do not require a resource
+entry or dereference them. Geometry and valid primary/base images remain usable.
+An active but unresolved optional secondary is reported explicitly; it is not
+silently invented or claimed as applied emission.
+
+The private neutral-source definition JSON may include secondary_evidence entries:
+group, resource_id, name_offset, filename, status (inactive/unresolved), reason.
+Evidence is per owner/revision origin, including shared asset references. Native
+IDs remain outside portable content identity. No C/source/native/D3D9 wire change
+or private GPU export version change. Existing source units/UVs and adapter rules
+are unchanged.
+
+A validated transfer with unavailable required base resources is consumed and ACKed
+only under its matching session/generation/identity. Its revision receives no live
+asset binding/catalogue membership; original drawing stays native. Other ready
+members and later slot generations continue. Invalid packet/checksum, stale identity
+or session, unexpected code, publication and device failures remain distinct errors.
+Budgets and source-before-suppression/GPU lease rules are preserved.
+
+[Implementation and qualification](../runs/2026-12-07-codex-ue-asset-isolation.md).

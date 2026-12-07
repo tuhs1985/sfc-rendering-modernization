@@ -8,9 +8,12 @@ from dataclasses import dataclass
 import hashlib
 import json
 import math
+import os
 from pathlib import Path
 import struct
 import sys
+from threading import Lock
+from background_preparation import PreparationPool,ImageCache
 
 ROOT = Path(__file__).resolve().parents[3]
 for part in ('src/assets', 'src/transport', 'tools/remix_ingest', 'tools/m1_component'):
@@ -40,6 +43,11 @@ class Asset:
     polygons: tuple
     groups: tuple
     geometry_content: str = ''
+    secondary_evidence: tuple = ()
+
+
+class AssetUnavailable(ValueError):
+    """Validated transfer whose required base resources cannot be prepared."""
 
 
 class SourceReader:
@@ -61,58 +69,156 @@ class SourceReader:
         self.asset_bytes = 0
         self.last_sequence = 0
         self.retired_epochs = {}
+        self.owner_slots = {}
+        self.pending_retirements = []
+        self.unavailable_assets = {}
+        self.preparation = None
+        self._image_cache = ImageCache()
+        self._budget_lock = Lock()
 
     def _image(self, filename):
-        if filename in self.images:
-            return self.images[filename]
+        return self._image_cache.get(filename,lambda:self._load_image(filename))
+
+    def _load_image(self, filename):
         path = resolve_image(self.game_root, filename)
         with path.open('rb') as stream:
-            raw = stream.read(128 * 1024 * 1024 + 1)
-        if len(raw) > 128 * 1024 * 1024:
-            raise ValueError('Original image byte budget')
+            # BufferedReader allocates its requested buffer even for small BMPs.
+            # Bind the bounded read to the opened file, preserving change detection.
+            size = os.fstat(stream.fileno()).st_size
+            if not 0 < size <= 128 * 1024 * 1024:
+                raise ValueError('Original image byte budget')
+            raw = stream.read(size + 1)
+        if len(raw) != size:
+            raise ValueError('Original image changed while reading')
         description, decoded = texture(raw)
-        if self.image_bytes + len(decoded) > 128 * 1024 * 1024:
-            raise ValueError('Decoded image byte budget')
-        if self.asset_bytes + self.image_bytes + len(decoded) > 256 * 1024 * 1024:
-            raise ValueError('Retained source memory budget')
         image = Image(filename, hashlib.sha256(raw).hexdigest(),
                       hashlib.sha256(decoded).hexdigest(),
                       description['width'], description['height'], decoded)
-        self.images[filename] = image
-        self.image_bytes += len(decoded)
+        with self._budget_lock:
+            if self.image_bytes + len(decoded) > 128 * 1024 * 1024:
+                raise ValueError('Decoded image byte budget')
+            if self.asset_bytes + self.image_bytes + len(decoded) > 256 * 1024 * 1024:
+                raise ValueError('Retained source memory budget')
+            self.images[filename] = image
+            self.image_bytes += len(decoded)
         return image
 
-    def admit(self):
-        for revision, mesh in self.receiver.drain(collect=True):
-            if revision in self.revisions:
-                continue
-            resources = {item['id']: item['filename'] for item in mesh['refs']['resources']}
-            groups = []
-            for group in mesh['groups']:
-                primary = resources.get(group['primary'])
-                secondary = resources.get(group['secondary']) if group['secondary'] else None
-                if primary is None or (group['secondary'] and secondary is None):
-                    raise ValueError('Unresolved fresh image association')
-                first = self._image(primary)
-                second = self._image(secondary) if secondary else None
-                groups.append((group['group'], group['flags'], first.filename,
-                               first.original_sha256, second.filename if second else None,
-                               second.original_sha256 if second else None,
-                               mesh['refs'].get('secondary_role')))
-            binding = json.dumps(groups, separators=(',', ':')).encode()
-            identity = hashlib.sha256(bytes.fromhex(mesh['geometry_sha256']) + binding).hexdigest()
-            if identity not in self.assets:
-                if self.asset_bytes + mesh['memory_bytes'] + self.image_bytes > 256 * 1024 * 1024:
-                    raise ValueError('Retained source asset budget')
-                self.assets[identity] = Asset(identity, mesh['refs']['model_filename'],
-                    tuple(mesh['points']), tuple(mesh['corners']),
-                    tuple(mesh['polygons']), tuple(groups), mesh['geometry_sha256'])
-                self.asset_bytes += mesh['memory_bytes']
-            self.revisions[revision] = (identity, mesh['header'][4],
-                                        mesh['header'][10], mesh['header'][12])
-            self.origins[revision] = dict(packet_sha256=mesh['packet_sha256'],packet_bytes=mesh['header'][2],fragment=None)
+    def _prepare_decoded(self, mesh):
+        resources = {item['id']: item['filename'] for item in mesh['refs']['resources']}
+        # Primary images are the current base renderer's required resources.
+        # Prepare them before spending retained memory on optional secondary data.
+        primaries = {}
+        for group in mesh['groups']:
+            primary = resources.get(group['primary'])
+            if primary is None:
+                raise AssetUnavailable(f"Unresolved primary image for group {group['group']}")
+            if primary not in primaries:
+                try: primaries[primary] = self._image(primary)
+                except (OSError, ValueError) as error:
+                    raise AssetUnavailable(f'Primary image {primary}: {error}') from error
+        groups = []
+        unresolved = []
+        for group in mesh['groups']:
+            primary = resources.get(group['primary'])
+            active_secondary = bool(group['flags'] & 0x20)
+            secondary = resources.get(group['secondary']) if active_secondary and group['secondary'] else None
+            first = primaries[primary]
+            second = None
+            reason = None
+            status = 'unresolved'
+            if not active_secondary:
+                if group['secondary']:
+                    status = 'inactive'
+                    reason = 'Secondary texture flag 0x20 is clear; raw fields are inactive'
+            elif group['secondary']:
+                if secondary is None:
+                    reason = 'Resource absent from captured reference table'
+                else:
+                    try: second = self._image(secondary)
+                    except (OSError, ValueError) as error: reason = str(error)
+            if reason is not None:
+                unresolved.append(dict(group=group['group'],resource_id=group['secondary'],
+                    name_offset=group.get('secondary_name_offset'),filename=secondary,status=status,reason=reason[:512]))
+            groups.append((group['group'], group['flags'], first.filename,
+                           first.original_sha256, second.filename if second else secondary,
+                           second.original_sha256 if second else None,
+                           mesh['refs'].get('secondary_role')))
+        # Native unresolved IDs belong to each binding, not portable content identity.
+        binding = json.dumps(groups, separators=(',', ':')).encode()
+        identity = hashlib.sha256(bytes.fromhex(mesh['geometry_sha256']) + binding).hexdigest()
+        return Asset(identity, mesh['refs']['model_filename'],tuple(mesh['points']),
+                     tuple(mesh['corners']),tuple(mesh['polygons']),tuple(groups),mesh['geometry_sha256'],tuple(unresolved))
 
-    def snapshot(self):
+    def _admit_prepared(self, revision, mesh, asset):
+        if mesh['header'][4] in self.retired_epochs:return
+        if not isinstance(asset, AssetUnavailable):
+            try:self._install_prepared(revision,mesh,asset)
+            except AssetUnavailable as error:asset=error
+        if isinstance(asset, AssetUnavailable):
+            self.unavailable_assets[revision] = dict(owner_epoch=mesh['header'][4],
+                model=mesh['refs']['model_filename'],reason=str(asset)[:512])
+
+    def _install_prepared(self, revision, mesh, asset):
+        # Only the parent poller publishes live bindings and acknowledges IPC.
+        if mesh['header'][4] in self.retired_epochs:return
+        with self._budget_lock:
+            if asset.content not in self.assets:
+                if self.asset_bytes + mesh['memory_bytes'] + self.image_bytes > 256 * 1024 * 1024:
+                    raise AssetUnavailable('Retained source asset budget')
+                self.assets[asset.content] = asset
+                self.asset_bytes += mesh['memory_bytes']
+        self.revisions[revision] = (asset.content, mesh['header'][4],mesh['header'][10],mesh['header'][12])
+        self.origins[revision] = dict(packet_sha256=mesh['packet_sha256'],packet_bytes=mesh['header'][2],fragment=None)
+        if asset.secondary_evidence:
+            self.origins[revision]['secondary_evidence'] = asset.secondary_evidence
+
+    def _prepare_transfer(self, owner, mesh, refs):
+        if self.receiver.break_models:
+            from break_scene import decode_runtime_mesh
+            data=decode_runtime_mesh(mesh,refs,allow_break=True)
+        else:
+            from live_scene import decode_mesh
+            data=decode_mesh(mesh,refs)
+        if data['header'][4]!=owner:raise ValueError('Asset transfer owner mismatch')
+        digest=hashlib.sha256();digest.update(mesh);digest.update(refs)
+        try: prepared = self._prepare_decoded(data)
+        except AssetUnavailable as error: prepared = AssetUnavailable(str(error))
+        return digest.hexdigest(),data,prepared
+
+    def enable_background(self):
+        if self.preparation is None:self.preparation=PreparationPool(4)
+
+    def close(self):
+        if self.preparation is not None:self.preparation.close()
+
+    def admit(self):
+        if self.preparation is None:
+            for revision,mesh in self.receiver.drain(collect=True):
+                if revision not in self.revisions and revision not in self.unavailable_assets:
+                    try: prepared = self._prepare_decoded(mesh)
+                    except AssetUnavailable as error: prepared = error
+                    self._admit_prepared(revision,mesh,prepared)
+            return
+        if self.source_header() is None:return
+        for (slot,generation,revision),(identity,mesh,prepared) in self.preparation.ready():
+            if self.source_header() is None:return
+            previous=self.receiver.revisions.get(revision)
+            if previous is not None and previous!=identity:raise ValueError('Reused asset revision')
+            if revision not in self.revisions and revision not in self.unavailable_assets:
+                self._admit_prepared(revision,mesh,prepared)
+            self.receiver.revisions[revision]=identity
+            self.receiver.channel.acknowledge(slot,generation)
+        occupied={key[0] for key in self.preparation.pending}
+        for slot in range(4):
+            if slot in occupied:continue
+            transfer=self.receiver.channel.asset_transfer(slot)
+            if transfer is None:continue
+            generation,revision,owner,mesh,refs=transfer
+            # Bytes copied from a stable transport slot; workers never read IPC.
+            self.preparation.submit((slot,generation,revision),
+                lambda owner=owner,mesh=mesh,refs=refs:self._prepare_transfer(owner,mesh,refs))
+
+    def source_header(self):
         if self.receiver.name != self.session:
             raise ValueError('Source session changed')
         header = struct.unpack('<16I', self.receiver.channel.read(OFFSET,64))
@@ -125,6 +231,28 @@ class SourceReader:
         if not header[3]:return None # Parent may start UE before the native source attaches.
         if header[3] != self.source_pid or header[8]:
             raise ValueError('Source process stopped or changed')
+        return header
+
+    def observe_owners(self):
+        if self.source_header() is None:return []
+        rows=[]
+        def retire(owner,revision,frame):
+            if owner in self.retired_epochs:return
+            self.retired_epochs[owner]=frame
+            self.pending_retirements.append(dict(session=self.session,owner_epoch=owner,revision=revision,source_frame=frame))
+        for index in self.receiver.channel.owner_indices():
+            row=self.receiver.channel.sample_owner(index)
+            if not row or row[45]!=index or not row[1] or not row[2] or row[4] not in (1,2):continue
+            previous=self.owner_slots.get(index)
+            if previous and previous[0]!=row[1]:retire(*previous,row[2])
+            self.owner_slots[index]=(row[1],row[7])
+            if row[4]==2:retire(row[1],row[7],row[2])
+            rows.append(row)
+        return rows
+
+    def snapshot(self,*,owners_observed=False):
+        if self.source_header() is None:return None
+        if not owners_observed:self.observe_owners()
         # The existing transport validates the sealed frame and checksum.
         snapshot = frame_snapshot(self.receiver.channel)
         if snapshot is None:
@@ -135,14 +263,12 @@ class SourceReader:
         sequence, offered, frame, anchor, revision, count = struct.unpack_from('<QQ4I', raw)
         if sequence <= self.last_sequence:
             return None
+        # Retirement may be newer than the last sealed frame. Keep its receipt
+        # queued while the independent owner scan selects a live next anchor.
+        if anchor in self.retired_epochs and frame <= self.retired_epochs[anchor]:
+            return None
         instances = []
-        retirements = []
-        for index in self.receiver.channel.owner_indices():
-            row = self.receiver.channel.sample_owner(index)
-            if row and row[4] == 2 and row[1] and row[2] <= frame and row[1] not in self.retired_epochs:
-                self.retired_epochs[row[1]] = row[2]
-                retirements.append(dict(session=self.session, owner_epoch=row[1], revision=row[7],
-                                        source_frame=row[2]))
+        retirements = list(self.pending_retirements)
         camera = None
         seen = set()
         anchor_seen = False
@@ -181,6 +307,7 @@ class SourceReader:
                                   owner_sequence=row[94] | (row[95] << 32)))
         if not anchor_seen:
             raise ValueError('Source anchor missing')
+        self.pending_retirements.clear()
         self.last_sequence = sequence
         return dict(session=self.session, source_pid=self.source_pid, frame=number,
                     sequence=sequence, offered=offered, camera=camera, instances=instances,

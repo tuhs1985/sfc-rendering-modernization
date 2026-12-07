@@ -50,7 +50,11 @@ def publish_state(channel,row,index):
 
 def run(exe,scene,output):
     output=output.resolve();output.mkdir(parents=True,exist_ok=False)
-    source=json.loads(scene.read_text());directory=output/'definitions';directory.mkdir()
+    source=json.loads(scene.read_text())
+    # This fixture authors its own poses/bindings from the first input pose.
+    # Do not retain unrelated owner/revision frames from a multi-frame replay.
+    source['frames']=source['frames'][:1]
+    directory=output/'definitions';directory.mkdir()
     channel=SceneChannel(create=True);process=None
     try:
         wire.initialize(channel);channel.write(12,struct.pack('<I',1));channel.write(wire.OFFSET+12,struct.pack('<I',os.getpid()))

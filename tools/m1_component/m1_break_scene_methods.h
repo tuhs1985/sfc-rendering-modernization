@@ -94,7 +94,7 @@ template<class Read>void appendBreakRows(const std::array<DWORD,40>& camera,DWOR
         if(!sfc_break::simulation_pose(o.identity.ship,world,read)||
            !breaks.pose(o.identity.ship,o.breakEpoch,frame,world)){++persistentFailures;continue;}
         std::array<DWORD,96> r{};r[1]=o.identity.owner;r[2]=frame;r[3]=elapsed;r[4]=1;
-        r[5]=o.identity.model;r[6]=o.identity.source;r[7]=o.revision;
+        r[5]=o.identity.model;r[6]=o.identity.source;r[7]=o.revision;r[45]=slot;
         memcpy(r.data()+8,world.data(),64);r[24]=0x100;memcpy(r.data()+49,camera.data(),160);
         sfc_scene::Matrix v{},p{};memcpy(v.data(),camera.data(),64);memcpy(p.data(),camera.data()+17,64);
         auto viewport=sfc_scene::identity();float values[6]{};memcpy(values,camera.data()+34,24);

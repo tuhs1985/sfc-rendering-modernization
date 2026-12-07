@@ -1,5 +1,6 @@
 #include "SFCInspectionMode.h"
 #include "SFCGameOutput.h"
+#include "SFCAssetPreparation.h"
 #include "SFCGpuExchangeCheck.h"
 #include "SFCStreamCheck.h"
 #include "SFCLiveSource.h"
@@ -84,17 +85,43 @@ void ASFCInspectionMode::BeginPlay() {
                 RegistryTiming=MakeShared<FSFCSceneTiming>();
                 if(!RegistryTiming->Start(TimingFrames,TimingOwners,OutputDirectory,Error)){Fail(Error);return;}
             }
-            if(FParse::Param(FCommandLine::Get(),TEXT("SFCNativeAdditive"))){
+            const bool NativeAdditive=FParse::Param(FCommandLine::Get(),TEXT("SFCNativeAdditive"));
+            const bool NativeReplacement=FParse::Param(FCommandLine::Get(),TEXT("SFCNativeReplacement"));
+            const bool NativeCohort=FParse::Param(FCommandLine::Get(),TEXT("SFCNativeCohort"));
+            if(NativeCohort!=(FPlatformMisc::GetEnvironmentVariable(TEXT("SFC_NATIVE_INSERTION_ALL_SHIPS"))==TEXT("1"))||
+               (NativeCohort&&!NativeAdditive&&!NativeReplacement)){
+                Fail(TEXT("Native cohort arguments disagree with the session mode"));return;
+            }
+            if(NativeAdditive||NativeReplacement){
+                const bool ReplacementEnvironment=FPlatformMisc::GetEnvironmentVariable(TEXT("SFC_D3D9_PLAYER_REPLACEMENT"))==TEXT("1");
+                const bool AdditiveEnvironment=FPlatformMisc::GetEnvironmentVariable(TEXT("SFC_NATIVE_INSERTION_ADDITIVE"))==TEXT("1");
+                if(NativeReplacement!=ReplacementEnvironment||NativeAdditive!=AdditiveEnvironment){
+                    Fail(TEXT("Native output arguments disagree with the session mode"));return;
+                }
                 FString Receiver;SFCSource::Point Offset{};
-                if(RegistryCheck||RegistryTiming||SourceReplayUpdates||
+                if((NativeAdditive&&NativeReplacement)||RegistryCheck||RegistryTiming||SourceReplayUpdates||
                    !FParse::Value(FCommandLine::Get(),TEXT("SFCGpuConsumer="),Receiver)||
                    !FParse::Value(FCommandLine::Get(),TEXT("SFCWorldOffsetX="),Offset[0])||
                    !FParse::Value(FCommandLine::Get(),TEXT("SFCWorldOffsetY="),Offset[1])||
                    !FParse::Value(FCommandLine::Get(),TEXT("SFCWorldOffsetZ="),Offset[2])){
                     Fail(TEXT("Additive output requires its receiver and three explicit world offsets"));return;
                 }
+                if(NativeReplacement&&(Offset[0]!=0||Offset[1]!=0||Offset[2]!=0)){
+                    Fail(TEXT("Native replacement requires zero world offset"));return;
+                }
                 GameOutput=MakeShared<FSFCGameOutput>();
-                if(!GameOutput->Start(Receiver,SourceMap,Offset,Error)){Fail(Error);return;}
+                if(!GameOutput->Start(Receiver,SourceMap,Offset,Error,NativeCohort)){Fail(Error);return;}
+                const bool MainViewBaseline=FParse::Param(FCommandLine::Get(),TEXT("SFCMainViewBaseline"));
+                const bool ExplicitNoMainView=FParse::Param(FCommandLine::Get(),TEXT("SFCNoMainView"));
+                if((MainViewBaseline||ExplicitNoMainView)&&!Diagnostics){Fail(TEXT("Viewport overrides require diagnostics"));return;}
+                // The cohort image is shown by Slate; its hidden primary 3D view
+                // duplicates scene work. Manual captures own their proxy updates.
+                if((NativeCohort||ExplicitNoMainView)&&!MainViewBaseline){
+                    if(!GEngine||!GEngine->GameViewport){Fail(TEXT("Native output viewport unavailable"));return;}
+                    DisabledWorldViewport=GEngine->GameViewport;
+                    PreviousWorldRenderingDisabled=GEngine->GameViewport->bDisableWorldRendering;
+                    GEngine->GameViewport->bDisableWorldRendering=true;
+                }
             }
         }else if(!LiveSource->Start(SourceMap,Pid,SourceOwner,SourceRevision,Model,Source,Error)){Fail(Error);return;}
         SourceInput=Input;
@@ -286,11 +313,14 @@ bool ASFCInspectionMode::TickSource(){
 void ASFCInspectionMode::EndPlay(const EEndPlayReason::Type Reason) {
     if(SourceParent.IsValid())FPlatformProcess::CloseProc(SourceParent);
     if(GameOutput){GameOutput->Stop();GameOutput.Reset();}
+    if(AssetPreparation){AssetPreparation->Stop();AssetPreparation.Reset();}
     if(StreamCheck){StreamCheck->Stop();StreamCheck.Reset();}
     LiveSource.Reset();
     RegistryTiming.Reset();
     if(GEngine&&GEngine->GameViewport&&Overlay.IsValid()) GEngine->GameViewport->RemoveViewportWidgetContent(Overlay.ToSharedRef());
     Overlay.Reset(); Brush.Reset();
     if(SceneWorld) SceneWorld->Stop(); SceneWorld=nullptr;
+    if(auto* Viewport=DisabledWorldViewport.Get())Viewport->bDisableWorldRendering=PreviousWorldRenderingDisabled;
+    DisabledWorldViewport.Reset();
     Super::EndPlay(Reason);
 }

@@ -1,5 +1,6 @@
 #include "SFCStreamCheck.h"
 #include "SFCWorldSubsystem.h"
+#include "ue_source_identity.h"
 #include "Engine/TextureRenderTarget2D.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
@@ -46,7 +47,8 @@ bool FSFCStreamCheck::Start(const FSFCSceneData& Data,const FString& Output,FStr
     }
     Description.flags=sfc_ue_output::Replay;
     Description.identity.owner_epoch=Data.OwnerEpoch;Description.identity.revision=Data.Revision;
-    Description.identity.activation=Description.identity.device=Description.identity.target=1;
+    Description.identity.device=Description.identity.target=1;
+    Description.identity.activation=GamePool?sfc_ue_game::activation_tag(Data.OwnerEpoch,Data.Revision):1;
     Description.resource_epoch=1;
     const auto& F=Data.Frames[0];
     Description.width=uint32(F.Viewport[2]);Description.height=uint32(F.Viewport[3]);

@@ -21,7 +21,11 @@ private:
     TSharedPtr<struct FSlateBrush> Brush;
     TSharedPtr<class FSFCStreamCheck> StreamCheck;
     TSharedPtr<class FSFCGameOutput> GameOutput;
+    TWeakObjectPtr<class UGameViewportClient> DisabledWorldViewport;
+    bool PreviousWorldRenderingDisabled=false;
     TSharedPtr<class FSFCLiveSource> LiveSource;
+    TSharedPtr<class FSFCAssetPreparation> AssetPreparation;
+    double RegistryAdmissionSeconds=0,RegistryAdmissionMaxSeconds=0;
     FString SourceInput,SourceMap;
     FProcHandle SourceParent;
     uint32 SourceOwner=0,SourceRevision=0;
@@ -29,6 +33,7 @@ private:
     FString DefinitionDirectory;
     TSharedPtr<class FSFCRegistryCheck> RegistryCheck;
     uint32 RegistryDiagnosticCounter=MAX_uint32;
+    uint32 RegistryReadinessRecords=0;
     TSharedPtr<class FSFCSceneTiming> RegistryTiming;
     bool RegistryDirty=true,RegistryReadyCapture=false;
     FString OutputDirectory;

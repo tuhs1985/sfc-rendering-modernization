@@ -2,6 +2,7 @@
 // Private UE -> receiver transport. Original source/D3D9/Remix wires unchanged.
 // Two raw planes precede native normalization; this is not an insertion ticket.
 #include "ue_output_contract.h"
+#include "ue_output_membership.h"
 #include <windows.h>
 #include <sddl.h>
 #include <objbase.h>
@@ -13,7 +14,7 @@
 
 namespace sfc_ue_export {
 using sfc_ue_output::Identity;
-constexpr uint32_t Magic=0x31584555,Version=1;
+constexpr uint32_t Magic=0x31584555,Version=3;
 enum Phase:LONG {Idle=0,Writing=1,Published=2,Reading=3,Complete=4,Retired=5};
 inline uint64_t now(){LARGE_INTEGER n{};QueryPerformanceCounter(&n);return uint64_t(n.QuadPart);}
 struct alignas(8) Packet {
@@ -22,20 +23,23 @@ struct alignas(8) Packet {
     uint32_t target_width{},target_height{},viewport_x{},viewport_y{};
     uint64_t adapter_luid{};
     Identity identity{};
-    uint64_t resource_epoch{},slot_epoch{},images[2]{};
+    uint64_t resource_epoch{},slot_epoch{},images[3]{};
     uint64_t ready_fence{},ack_fence{},ready_value{},ack_value{};
     double p22{},p23{};
     uint32_t slot{},reserved{};
+    Membership members{};
     uint64_t checksum{};
 };
-static_assert(sizeof(Packet)==280&&offsetof(Packet,checksum)==272);
+static_assert(sizeof(Packet)==320&&offsetof(Packet,checksum)==312);
 inline void seal(Packet& p){p.checksum=sfc_ue_output::hash(&p,offsetof(Packet,checksum));}
 inline bool valid(const Packet& p,const Identity& expected,uint32_t producer,uint32_t consumer,uint64_t luid,bool diagnostic=false){
     using namespace sfc_ue_output;
     const auto& i=p.identity;
     bool asset=false;for(auto b:i.asset)asset|=b!=0;
     return p.magic==Magic&&p.version==Version&&p.bytes==sizeof(Packet)&&!p.reserved&&
-        !(p.flags&~(Replay|SourceFrame|SourceSequence))&&(!(p.flags&Replay)||diagnostic)&&
+        !(p.flags&~(Replay|SourceFrame|SourceSequence|Cohort))&&(!(p.flags&Replay)||diagnostic)&&
+        ((p.flags&Cohort)?(membership_valid(p.members,sfc_source_view::Owners)&&p.images[2]!=0):
+                            (!any_members(p.members)&&p.images[2]==0))&&
         ((p.flags&Replay)||(p.flags&(SourceFrame|SourceSequence))==(SourceFrame|SourceSequence))&&
         (!(p.flags&SourceFrame)||i.frame)&&(!(p.flags&SourceSequence)||i.sequence)&&
         same(i,expected)&&(i.session[0]||i.session[1])&&asset&&i.owner_epoch&&i.owner_epoch<=UINT32_MAX&&
@@ -54,9 +58,11 @@ struct alignas(64) Slot {
     LONG reserved=0;
     Packet packet{};
     sfc_ue_output::Receipt receipt{};
+    uint64_t receipt_checksum=0; // Completed immutable packet, including rendered subset.
     struct Timing {uint64_t offered=0,published=0,acquired=0,completed=0;} timing;
-    uint64_t padding[4]{};
+    uint64_t padding[6]{};
 };
+static_assert(sizeof(Slot)==576);
 struct alignas(64) State {
     uint32_t magic{},version{},bytes{},producer{};
     std::array<uint64_t,2> session{};
@@ -67,7 +73,7 @@ struct alignas(64) State {
     uint64_t padding[6]{};
     Slot slots[2];
 };
-static_assert(sizeof(State)<=4096);
+static_assert(sizeof(State)==1280&&sizeof(State)<=4096);
 inline LONG load(volatile LONG& v){return _InterlockedCompareExchange(&v,0,0);}
 inline void store(volatile LONG& v,LONG n){_InterlockedExchange(&v,n);}
 inline uint64_t load64(volatile LONG64& v){return uint64_t(_InterlockedCompareExchange64(&v,0,0));}
@@ -166,7 +172,7 @@ public:
         auto& s=state->slots[p.slot];
         if(s.packet.slot_epoch&&p.slot_epoch<=s.packet.slot_epoch)return false;
         if(_InterlockedCompareExchange(&s.phase,Writing,Idle)!=Idle)return false;
-        s.packet=p;s.receipt={};s.timing={};if(state->diagnostics)s.timing.offered=offered?offered:now();return true;
+        s.packet=p;s.receipt={};s.receipt_checksum=0;s.timing={};if(state->diagnostics)s.timing.offered=offered?offered:now();return true;
     }
     // Called after the matching RHI copy and ready-fence signal are queued.
     // Published is an available descriptor, not proof of GPU completion.
@@ -193,6 +199,7 @@ public:
         auto& s=state->slots[p.slot];
         if(load(s.phase)!=Reading||s.packet.checksum!=p.checksum)return false;
         s.receipt={p.identity,p.resource_epoch,p.slot_epoch,p.ack_value,p.consumer,p.slot};
+        s.receipt_checksum=p.checksum;
         if(state->diagnostics)s.timing.completed=now();
         store(s.phase,Complete);_InterlockedIncrement(&state->processed);SetEvent(ackEvent.value);return true;
     }
@@ -201,7 +208,7 @@ public:
         auto& s=state->slots[slot];
         if(load(s.phase)!=Complete||completed<s.packet.ack_value)return false;
         const auto& r=s.receipt;const auto& p=s.packet;
-        if(!sfc_ue_output::same(r.identity,p.identity)||r.resource_epoch!=p.resource_epoch||
+        if(s.receipt_checksum!=p.checksum||!sfc_ue_output::same(r.identity,p.identity)||r.resource_epoch!=p.resource_epoch||
            r.slot_epoch!=p.slot_epoch||r.ack_value!=p.ack_value||r.consumer!=p.consumer||r.slot!=p.slot)return false;
         return _InterlockedCompareExchange(&s.phase,Idle,Complete)==Complete;
     }

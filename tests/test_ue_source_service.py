@@ -5,6 +5,7 @@ import struct
 import sys
 from types import SimpleNamespace as NS
 import unittest
+from unittest.mock import patch
 ROOT=Path(__file__).resolve().parents[1]
 for part in ('src/rendering/ue','src/transport','src/assets','src/runtime','src/session'):
     sys.path.insert(0,str(ROOT/part))
@@ -18,6 +19,43 @@ class SourceServiceTests(unittest.TestCase):
         header=struct.pack('<16I',wire.MAGIC,3,wire.STORE_BYTES,0,*([0xaaaaaaaa]*4),*([0]*8))
         receiver=NS(retain_assets=False,name=session,channel=NS(read=lambda offset,size:header))
         self.assertIsNone(SourceReader(receiver,ROOT,42).snapshot())
+
+    def test_retirement_does_not_wait_for_new_coherent_frame(self):
+        import multi_scene as wire
+        session='Local\\SFCBridge_'+'a'*32
+        header=struct.pack('<16I',wire.MAGIC,3,wire.STORE_BYTES,42,*([0xaaaaaaaa]*4),*([0]*8))
+        state=[0]*96;state[1]=3;state[2]=101;state[4]=2;state[7]=2
+        channel=NS(read=lambda offset,size:header,owner_indices=lambda:[0],sample_owner=lambda index:state)
+        receiver=NS(retain_assets=False,name=session,channel=channel)
+        r=SourceReader(receiver,ROOT,42)
+        with patch('source_reader.frame_snapshot',return_value=None):
+            self.assertIsNone(r.snapshot())
+        self.assertEqual(r.retired_epochs,{3:101})
+    def test_recycled_slot_retires_old_epoch_but_absence_does_not(self):
+        import multi_scene as wire
+        session='Local\\SFCBridge_'+'a'*32
+        header=struct.pack('<16I',wire.MAGIC,3,wire.STORE_BYTES,42,*([0xaaaaaaaa]*4),*([0]*8))
+        state=[0]*96;state[1]=3;state[2]=101;state[4]=1;state[7]=2
+        present=[0]
+        channel=NS(read=lambda offset,size:header,owner_indices=lambda:present,sample_owner=lambda index:state)
+        r=SourceReader(NS(retain_assets=False,name=session,channel=channel),ROOT,42)
+        with patch('source_reader.frame_snapshot',return_value=None):
+            r.snapshot();present.clear();r.snapshot();self.assertEqual(r.retired_epochs,{})
+            present.append(0);state[1]=4;state[2]=102;r.snapshot()
+        self.assertEqual(r.retired_epochs,{3:102})
+    def test_old_sealed_anchor_is_not_returned_as_an_empty_current_scene(self):
+        import multi_scene as wire
+        session='Local\\SFCBridge_'+'a'*32
+        header=struct.pack('<16I',wire.MAGIC,3,wire.STORE_BYTES,42,*([0xaaaaaaaa]*4),*([0]*8))
+        state=[0]*96;state[1]=3;state[2]=101;state[4]=2;state[7]=2
+        channel=NS(read=lambda offset,size:header,owner_indices=lambda:[0],sample_owner=lambda index:state)
+        r=SourceReader(NS(retain_assets=False,name=session,channel=channel),ROOT,42)
+        raw=bytearray(wire.FRAME_BYTES);struct.pack_into('<QQ4I',raw,0,1,1,100,3,2,1)
+        old=list(state);old[2]=100;old[4]=old[48]=1;old[94]=1;struct.pack_into('<96I',raw,32,*old)
+        with patch('source_reader.frame_snapshot',return_value=(100,1,raw)):
+            self.assertIsNone(r.snapshot())
+        self.assertEqual(len(r.pending_retirements),1)
+        self.assertEqual(r.last_sequence,0)
 
     def test_environment_is_explicitly_non_inserting(self):
         from source_service import source_environment

@@ -54,6 +54,7 @@ int wmain(int argc,wchar_t** argv){
     scene.observeBreak(0x18400,x.id.manager,1,0x10004,2,2,read);
     scene.updatePersistent(x.id.manager,2,2,read);
     check_mesh(scene.revisions==2&&scene.cohort.pending.count==2,"two pieces in common-camera publication");
+    check_mesh(scene.cohort.pending.rows[0][45]==0&&scene.cohort.pending.rows[1][45]==1,"fragment rows retain independent owner-table slots before sealing");
     check_mesh(scene.cohort.pending.rows[0][2]==2&&scene.pending[0][2]==1,"functional pose publication is not diagnostic-rate limited");
     DWORD count=0,primary=0,secondary=0;
     auto* submission=scene.breakSubmission(0x18400,scene.owners[1].breakEpoch,x.id.manager,count,primary,secondary,read);
@@ -70,6 +71,7 @@ int wmain(int argc,wchar_t** argv){
     const auto old=scene.owners[0].breakEpoch;
     scene.breakRetire(0x18000,4,140);scene.updatePersistent(x.id.manager,4,140,read);
     check_mesh(scene.cohort.pending.count==1,"retired child omitted independently");
+    check_mesh(scene.cohort.pending.rows[0][45]==1,"compacted fragment row retains nonzero owner-table slot");
     scene.breakBorn(0x18000,8,0x2000,0);
     check_mesh(!scene.breaks.retire(0x18000,old)&&scene.owners[0].identity.owner!=owner&&scene.owners[0].revision==0,"pointer reuse cannot revive old epoch or asset");
     Sleep(300);check_mesh(scene.stop(),"worker drain before storage release");

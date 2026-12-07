@@ -46,6 +46,8 @@ class DefinitionPublisher:
             source_binding=dict(pid=reader.source_pid,model=model,source=source),
             source_scope='Definition assembled from supplied neutral snapshot; caller controls live/replay admission',frames=[frame])
         payloads={}
+        if origin.get('secondary_evidence'):
+            definition['secondary_evidence']=list(origin['secondary_evidence'])
         if content in self.asset_definitions:
             definition['asset_reference']=self.asset_definitions[content]
         else:

@@ -24,6 +24,17 @@ class GateTests(unittest.TestCase):
     def test_policy_and_layout(self):
         for p in (1,2):self.assertEqual(n.header(setup(p).data[:256])['policy'],p)
         with self.assertRaises(ValueError):n.header(setup(3).data[:256])
+    def test_opt_in_admission_diagnostics_do_not_claim_wait_requests(self):
+        c=setup()
+        # Diagnostic extension in the existing 56 reserved recovery bytes.
+        struct.pack_into('<14I',c.data,200,2,0x3144474e,40,30,20,20,0,20,0,8,99,7,0,1<<8)
+        h=n.header(c.data[:256])
+        self.assertEqual(h['requests'],0)
+        d=h['admission_diagnostics']
+        self.assertEqual((d['dispatches'],d['receiver_calls'],d['peer_rejected']),(20,20,20))
+        self.assertEqual(d['last_stage'],'receiver_no_peer')
+        struct.pack_into('<I',c.data,200,3)
+        self.assertNotIn('admission_diagnostics',n.header(c.data[:256]))
     def test_partial_and_recycled_ticket_evidence(self):
         b=bytearray(row(1));struct.pack_into('<Q',b,120,0)
         with self.assertRaisesRegex(ValueError,'identity'):n.record(b)

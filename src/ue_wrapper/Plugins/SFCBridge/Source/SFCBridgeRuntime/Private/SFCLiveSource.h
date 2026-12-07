@@ -8,14 +8,14 @@
 // CPU-only source receipt; all UObject work remains with the world/game thread.
 // A selected owner is supplied by the existing parent selector, never guessed.
 struct FSFCSourceInstance {
-    uint32 Owner=0,Revision=0,Model=0,Source=0;
+    uint32 Owner=0,Revision=0,Model=0,Source=0,SourceRow=UINT32_MAX;
     uint64 Sequence=0,CameraPoseHash=0;
     SFCSource::Matrix Pose{};
     bool PoseQualified=false;
 };
 struct FSFCSourceSnapshot {
     FSFCFrame Camera{};
-    uint32 Frame=0,Anchor=0,AnchorRevision=0;
+    uint32 Frame=0,Anchor=0,AnchorRevision=0,SourceCount=0;
     uint64 Sequence=0;
     uint64 Offered=0,FrameHash=0;
     TArray<FSFCSourceInstance> Instances;

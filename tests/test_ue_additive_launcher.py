@@ -7,6 +7,20 @@ sys.path.insert(0,str(ROOT/'tools/ue_wrapper'))
 from run_additive_session import AdditiveSession
 
 class AdditiveLauncherTests(unittest.TestCase):
+    def test_cohort_admission_probe_is_confined_to_development_service(self):
+        from run_cohort_additive_session import AdmissionCheckoutService
+        from native_output_service import CohortSourceService
+        s=AdmissionCheckoutService.__new__(AdmissionCheckoutService)
+        s.executable=ROOT/'ue.exe';s.reader=NS(session='test',source_pid=42)
+        s.folder=ROOT/'artifacts/diagnostic-only';s.publisher=NS(folder=s.folder/'definitions')
+        s.consumer=ROOT/'receiver.exe';s.world_offset=(-15.897722721099854,0.0,0.0);s.replacement=False
+        normal=CohortSourceService.arguments(s);diagnostic=s.arguments()
+        self.assertNotIn('-SFCDiagnostics',normal)
+        self.assertNotIn('-SFCReadinessProbe',normal)
+        self.assertEqual(diagnostic[:len(normal)],normal)
+        self.assertIn('-SFCDiagnostics',diagnostic)
+        self.assertIn('-SFCReadinessProbe',diagnostic)
+        self.assertIn('-SFCNativeAdditive',normal)
     def test_bounded_diagnostic_controller_uses_supported_duration(self):
         with tempfile.TemporaryDirectory() as folder:
             s=AdditiveSession.__new__(AdditiveSession)

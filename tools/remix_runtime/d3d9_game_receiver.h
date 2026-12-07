@@ -15,6 +15,7 @@
 #include "../native_foreground/shield_controller.h"
 #include "../native_insertion/observer.h"
 #include "../native_insertion/gate_wait.h"
+#include "../native_insertion/gate_diagnostics.h"
 #include "ship_replacement_compositor.h"
 #include "../native_insertion/cohort_contract.h"
 #include <thread>
@@ -39,6 +40,7 @@ class Receiver {
  std::unique_ptr<native_foreground::ShieldController> foreground;
  std::unique_ptr<native_insertion::Observer> insertionProbe;
  bool nativeGateMode=false;native_gate::Store* gateStore=nullptr;native_gate::Events gateEvents;
+ const bool admissionDiagnostics=native_gate_diagnostics::requested();
  replacement::Store* nativePassiveLedger=nullptr;
  std::unique_ptr<ship_replacement::DepthCompositor> nativeCompositor;
  int gateSlot=-1;uint64_t gateToken=0,nextGateToken=0;native_gate::Ticket gateTicket{};live_owner::Row gateRow{};
@@ -339,16 +341,33 @@ public:
  void nativeInsertionFailed(){if(gateStore){native_gate::terminal(*gateStore,native_gate::TerminalReason::DispatchException,gateTicket.owner);SetEvent(gateEvents.stop);}}
  DWORD nativeInsertion(DWORD action,const native_gate::Ticket* ticket,native_gate::Reply* reply){
   using namespace native_gate;
-  if(!reply||reply->bytes!=sizeof(Reply)||reply->version!=Version||!nativeGateMode||!gateStore||GetCurrentThreadId()!=thread)return DWORD(Result::Invalid);
+  const auto diagnostic=[&](native_gate_diagnostics::Stage stage,DWORD detail=0){
+   if(admissionDiagnostics&&gateStore)native_gate_diagnostics::record(*gateStore,stage,ticket?ticket->frame:0,ticket?ticket->owner:0,detail);
+  };
+  diagnostic(native_gate_diagnostics::Receiver);
+  if(!reply||reply->bytes!=sizeof(Reply)||reply->version!=Version||!nativeGateMode||!gateStore||GetCurrentThreadId()!=thread){
+   diagnostic(native_gate_diagnostics::Invalid,GetCurrentThreadId()==thread?1u:0u);return DWORD(Result::Invalid);}
   if(action==DWORD(Action::Cancel)){if(!cohortGate)gateCancel();reply->result=Result::Original;return DWORD(reply->result);}
   if(!ticket||!valid(*ticket,gateStore->header)||ticket->thread!=thread||ticket->frame!=DWORD(gateStore->header.frame)||
-     stopping.load()||gateStore->header.stop||!return_path::read(mapping.state->armed)||!return_path::read(mapping.state->enabled)||return_path::read(mapping.state->stop))return DWORD(Result::Original);
+     stopping.load()||gateStore->header.stop||!return_path::read(mapping.state->armed)||!return_path::read(mapping.state->enabled)||return_path::read(mapping.state->stop)){
+   if(admissionDiagnostics)diagnostic(native_gate_diagnostics::Disabled,(return_path::read(mapping.state->armed)?1u:0u)|(return_path::read(mapping.state->enabled)?2u:0u)|
+    (return_path::read(mapping.state->stop)?4u:0u)|(ticket&&valid(*ticket,gateStore->header)?8u:0u)|
+    (gateStore->header.stop?16u:0u)|(ticket&&ticket->thread==thread?32u:0u)|(ticket&&ticket->frame==DWORD(gateStore->header.frame)?64u:0u));return DWORD(Result::Original);}
   if(action==DWORD(Action::Acquire)){
    if(cohortGate&&gateSlot>=0&&gateTicket.frame!=ticket->frame)finishCohortLease();
-   const auto peer=gatePeer.load(std::memory_order_acquire);if((gateSlot>=0&&!cohortGate)||!peer)return DWORD(Result::Original);
+   const auto peer=gatePeer.load(std::memory_order_acquire);if((gateSlot>=0&&!cohortGate)||!peer){
+    if(admissionDiagnostics)diagnostic(native_gate_diagnostics::NoPeer,(peer?1u:0u)|(pool->header.ready?2u:0u)|
+     (pool->header.game_pid==GetCurrentProcessId()?4u:0u)|(pool->reserved[1]==targetGeneration?8u:0u)|
+     (pool->header.error?16u:0u)|(pool->header.stopped?32u:0u));return DWORD(Result::Original);}
    if(cohortGate&&gateSlot>=0){if(!native_cohort::contains(cohortMembers,*ticket)||!native_cohort::retainedRow(cohortFrame,*ticket,gateRow))return DWORD(Result::Original);gateTicket=*ticket;reply->result=Result::Acquired;reply->token=gateToken;reply->generation=gateStore->header.generation;return DWORD(reply->result);}
-   if(cohortGate&&cohortAttempt==ticket->frame)return DWORD(Result::Original);
-   if(!gateSource(*ticket))return DWORD(Result::Original);
+   if(cohortGate&&cohortAttempt==ticket->frame){diagnostic(native_gate_diagnostics::AlreadyAttempted);return DWORD(Result::Original);}
+   if(!gateSource(*ticket)){
+    if(admissionDiagnostics){DWORD detail=(cohort?1u:0u)|(cohortFrame.frame==ticket->frame?2u:0u)|
+      (cohortFrame.sequence==ticket->sequence?4u:0u)|(cohortFrame.checksum==ticket->hash?8u:0u);
+     for(DWORD i=0;i<cohortFrame.count&&i<multi_scene::Owners;++i){const auto& r=cohortFrame.rows[i];
+      if(r[1]==ticket->owner&&r[7]==ticket->revision&&r[5]==ticket->model&&r[6]==ticket->source){detail|=16u;if(r[47]==ticket->thread)detail|=32u;}}
+     diagnostic(native_gate_diagnostics::SourceMismatch,detail);
+    }return DWORD(Result::Original);}
    if(cohortGate)cohortAttempt=ticket->frame;
    const auto result=acquire(*ticket,*gateStore,gateEvents,peer,[&]{return gateTry(*ticket);});
    if(result!=Result::Acquired)gateCancel();reply->result=result;reply->token=gateToken;reply->generation=gateStore->header.generation;

@@ -107,7 +107,7 @@ def run(exe,scene,receiver,output,*,frames=12,readback=True,fault=None,reject=Fa
             raise ValueError('Changing frame provenance mismatch')
         raw=output/'receiver'
         packet=(raw/f'{index}.packet').read_bytes()
-        if len(packet)!=280 or fnv(packet[:-8])!=struct.unpack_from('<Q',packet,272)[0]:
+        if len(packet)!=320 or struct.unpack_from('<I',packet,4)[0]!=2 or fnv(packet[:-8])!=struct.unpack_from('<Q',packet,312)[0]:
             raise ValueError('Raw export packet checksum/layout')
         words=struct.unpack_from('<2Q',packet,56)
         if ''.join(f'{word:016x}' for word in words)!=report['replay_session']:

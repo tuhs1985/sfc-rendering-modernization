@@ -238,3 +238,227 @@ On shutdown or failure, stop new work, wake pending coordination, then drain cal
 4. Add GPU return only when needed. First qualify a standalone producer/receiver pair with changing frame content and exact colour/depth/coverage provenance. Include device/target generation changes, slot lifetime and disconnect. Verify native insertion and fallback in the copied game before enabling suppression for additional families.
 
 When changing an interface, update the owning producer and consumer together, document field and lifecycle changes here or in the linked wire contract, and record supported versions and fallback behavior. Use focused malformed-input, frame-matching and teardown fixtures before gameplay checkout.
+
+## Explicit one-player UE replacement — November 24
+
+The default-off SFCNativeReplacement mode uses zero offset and must agree with
+session environment. The receiver permits only live single-player native-gate
+replacement, rejecting replay/additive/all-owner authorization. It reuses the
+existing source identity, GPU pool, lease and capture-first insertion contract;
+only after commit may the existing native hook suppress original lists. No new
+wire layout or renderer rate cap. Diagnostics report requested policy separately
+from observed primary/secondary suppression receipts. The qualified recovery
+probe is UE-REPLACEMENT-001. Additive mode remains available and unchanged.
+
+Standalone and actual hook checks pass; live replacement still needs sponsor
+checkout. See the November 24 player-replacement run record in docs/runs.
+
+### Live one-player result — November 24
+
+The sponsor reports successful zero-offset replacement. Native evidence confirms
+2,202 insertion commits paired with 2,202 primary mesh suppressions, no unmatched
+suppression, requested timeout, invalid or partial result. No interior no-request
+gaps appear after first insertion. Native cleanup/restoration passes. Secondary
+submissions were not observed in this live sample; separate actual hook tests
+cover them. This proves one-player UE replacement only; broader scene coverage,
+feature parity and repeated mission/owner activation remain unqualified.
+
+### UE retained-source activation — November 24
+
+Owner epoch/revision remains source truth across camera changes. The UE parent
+observes retirement independently of frame availability. The UE adapter derives
+its private activation tag (owner_epoch<<32)|revision; neutral source layouts
+are unchanged. New player selection requires old-owner retirement; same-owner
+revisions retain identity. Raw-export/native GPU leases drain before rebinding
+matching target resources. This is paired UE endpoint behavior, not a D3D9/
+Remix source conversion or public ABI. Synthetic transitions passed first; the live mission qualification is recorded
+below. [Record](runs/2026-11-24-codex-ue-session-reactivation.md).
+
+### Live UE mission reuse qualification
+
+November24 three-mission checkout verifies new source owner epochs with shared
+asset content through the same native insertion seam: 6,315 matched commits/
+primary suppressions, no unmatched suppression/requested misses/in-mission gaps.
+The prior source observation time cutoff is removed; controller lifetime and
+optional recording limits remain independent. This extends lifetime evidence
+for the current UE consumer, not full-scene support or a stable public ABI.
+[Evidence](runs/2026-11-24-codex-ue-session-reactivation.md#three-live-missions-passed--november-24).
+
+
+### UE cohort work in progress — November24
+
+Sponsor approved openspec/changes/ue-multi-ship-insertion. The upstream neutral
+source ABI, D3D9/Remix path and native cohort v2 format are unchanged. Only the
+private UE export becomes v2 (320bytes, source-row bitset plus optional owner-
+index GPU plane, receipt bound to the full packet seal). A receiver independently
+derives native membership from source/session/frame/catalogue and maps row
+indices to full owner epochs. The player-only path requires empty membership.
+
+CPU x86/x64 packet, process/receipt and independent manifest tests pass;
+the actual GPU lookup rejects omitted/invalid indices and supports row0 and
+full32-bit IDs. These are component results. Packaged common-camera ownership
+capture, cohort native insertion and sponsor additive/replacement checkout
+are not yet qualified. Do not advertise full UE scene support.
+
+### Cohort component evidence update - November24
+
+Private UE v2 now passes packaged two-owner GPU/native insertion in both
+configurations; Shipping member replacement, omitted-first and dead receiver
+also pass. Six synthetic shared-FCA owners pass. Native/source ABI unchanged.
+This is component evidence; live mixed-model qualification remains open.
+See current HANDOFF and November24 multi-ship run record.
+
+### November27 UE consumer qualification update
+
+No ABI or renderer connection change. Existing UE private cohort output now
+has standalone mixed FCA/KFF and128owner evidence, with retained shared
+geometry and delayed newcomer admission. Public D3D9/source formats remain
+unchanged. Integrated cohort lifecycle/provenance/performance and sponsor
+checkout remain open; see November27 cohort run record and current HANDOFF.
+
+### December3 cohort provenance and lifecycle findings
+
+No source/native ABI change. The completed native cohort triplet now passes
+an independent source-space CPU reference, including changed poses and stale
+image rejection. Exact frozen ticket membership remains required even when
+newer mutable observations arrive. Actual native target-notice recreation
+advances device+target; UE restart/retirement compatibility there remains open.
+See December3 lifecycle/provenance run record; no live resize claim.
+
+### December4 native consumer recreation
+
+Actual native receiver recreation advances device+target together and now
+qualifies standalone through UE's existing retirement exchange at1600x900.
+The device label here describes the game-side consumer generation. Same-session
+forward-only labels, complete GPU/native lease drain and exact extent/slot epoch
+checks remain required; physical UE GPU loss remains terminal. Native/source ABI
+unchanged. No claim of live resize. See December4 UE cohort run record.
+
+### December6 UE cohort additive mode
+
+The existing native gate permits explicit additive+cohort mode with the gate on
+and replacement off. M1StartW no longer rejects that combination; conflicting
+additive/replacement or gate-off combinations still reject. Capture/coordinator
+ordering is unchanged; a commit in additive mode never zeroes original polygon
+counts. Actual component startup-boundary and two-owner primary/secondary tests
+pass, but live hook installation remains sponsor checkout. UE capture readiness
+uses public deferred updates independently of the preview viewport. No ABI change.
+
+### December6 diagnostic admission extension (not an authorization interface)
+
+Explicit development checkout may enable SFC_NATIVE_GATE_DIAGNOSTICS. NGD1
+metadata occupies the existing56reserved recovery bytes in the native gate
+Header, offsets200..255. Native gate version1, sizes, tickets, callbacks and
+renderer-neutral source data are unchanged. Old consumers ignore these bytes.
+Counters distinguish hook eligibility, exported Acquire dispatch and receiver
+prefilters from the later wait-request counter. They are guarded/best-effort,
+can drop on contention, and never authorize image insertion or suppression.
+Normal production mode leaves this extension inactive. See live gate admission
+run record and DIAGNOSTICS for exact fields/masks and missing live evidence.
+
+### December 6 — owner-table slot publication
+
+Word 45 in each 96-word source row identifies its persistent owner-table slot;
+it is not the compacted cohort row index. Stamp it before preparing the direct
+anchor or sealing any cohort, including intact, fallback and debris rows. Slot
+reuse still requires the current owner epoch. The receiver retains its existing
+slot/epoch/resource checks; a completed UE export is not proof of game-pool admission.
+
+The real producer previously stamped this field only in a by-value diagnostic
+copy. Multi-ship functional rows therefore all named slot zero. The actual
+producer-to-receiver regression now covers nonzero anchors, retirement,
+compaction and recycled slots. See the December 6 live-gate admission run record.
+
+### December6 background preparation and live ownership
+
+SourceService enables bounded background preparation at construction, so normal
+and standalone starts use the same path. Four jobs match the existing transfer
+slots; copied raw bytes are decoded/prepared off the poller. Shared image loading
+is single-flight. Only the parent revalidates source session/PID/stopped state,
+installs bindings and acknowledges the generation. One bounded background writer
+publishes complete immutable definition files; only the parent publishes their
+catalogue entries, discarding retired owner completions. Live pose/camera data
+stays on the existing shared-memory path. No source/native/export ABI changed.
+
+UE uses the public Async ThreadPool/TFuture APIs for LoadSFCScene, with up to four
+distinct-content preparations, retained pending descriptors and ready-only,
+out-of-order result collection. Identical-content jobs reuse existing cached
+assets after first admission. Workers own values only. The game thread rechecks
+session/PID/owner/revision/content/model/source and retirement before existing
+Admit, UObject/resource creation, component and PSO/GPU readiness. Preparation
+completion is not permission to insert or suppress anything.
+
+Retirement cancels pending/active UE preparations; EndPlay stops output then
+cancels/drains preparation before reader/world/module lifetime ends. Parent closes
+its preparation/writer pools before releasing IPC. No frame poll or render
+callback waits on these futures. Cooperative cancellation does not interrupt an
+already-running synchronous OS file read. Temporary decoded job memory is bounded
+by concurrency and per-file limits, separately from retained source/output limits;
+retired-only images may remain in the bounded session cache for reuse. Pure Python
+work remains subject to the GIL; no process-worker or CPU scaling promise is made.
+
+Qualification: seven Python controlled-job cases, three actual UE NullRHI task/
+file cases, packaged player/shared/mixed/late-member/replacement/lifecycle paths.
+Live improvement remains a sponsor checkout. See the December6 background
+preparation run record; resource creation can still occupy the UE game thread.
+
+## December6 - Independent capture layout and native target lifetime
+
+Current UE-private transport version3 keeps packet320/state1280 sizes but changes
+the resource-epoch meaning; update producer and receiver together. Version1/2 peers
+reject. Packet.resource_epoch identifies a monotonic raw capture allocation/layout;
+Packet.identity.target remains the independently observed native target generation.
+The converted native output packet uses identity.target as its resource epoch.
+Viewport shrink/expansion/origin changes can advance the former without the latter.
+
+Raw lease retirement uses the existing fences/receipts. Preserve native READY/READING
+resources only when a fresh, valid source-target notice matches the allocated pool's
+session/PID/native extent/device/generation snapshot; torn notices retry. Real native
+target changes, stop and error retain full drain behavior. Immutable allocation
+snapshots and latest-layout coalescing prevent asynchronous description races.
+Exact source-frame/camera/viewport/member coverage matching still gates insertion.
+Geometry and texture identity do not change on UI layout changes. No queue-depth,
+ExtraFrame deadline, source/native wire or Remix behavior changes.
+
+Shipping/Development menu/UI fixtures and combined native-resize qualification are
+recorded in [dynamic viewport evidence](runs/2026-12-06-codex-ue-dynamic-viewport.md).
+These are standalone GPU/native insertion results; live SFC menu/HUD acceptance
+remains open. Earlier dated version2 observations above are historical.
+
+## December6 - Explicit multi-ship UE replacement checkout
+
+`tools/ue_wrapper/start_cohort_replacement_session.cmd` explicitly selects the
+existing zero-offset cohort path. The player-only replacement and offset additive
+commands remain separate. Completed rendered membership alone authorizes member
+mesh suppression after native commit; unsupported/unready members stay native.
+The development launcher requires a separate hash/build-bound clean cohort
+replacement receipt and registers its exact qualified recovery transaction.
+
+This adds no source/native/D3D9 wire field, submission API, renderer conversion,
+appearance change, timing policy or output pool. Standalone Shipping six-owner
+GPU/native qualification passes; sponsor live replacement acceptance remains open.
+[Implementation, tests and command](runs/2026-12-06-codex-ue-cohort-replacement-launcher.md).
+
+## December 7 — Effective secondary bindings and isolated base-resource admission
+
+Secondary words are effective texture references only when source group flag 0x20
+is set. Preserve raw nonzero inactive values as evidence; do not require a resource
+entry or dereference them. Geometry and valid primary/base images remain usable.
+An active but unresolved optional secondary is reported explicitly; it is not
+silently invented or claimed as applied emission.
+
+The private neutral-source definition JSON may include secondary_evidence entries:
+group, resource_id, name_offset, filename, status (inactive/unresolved), reason.
+Evidence is per owner/revision origin, including shared asset references. Native
+IDs remain outside portable content identity. No C/source/native/D3D9 wire change
+or private GPU export version change. Existing source units/UVs and adapter rules
+are unchanged.
+
+A validated transfer with unavailable required base resources is consumed and ACKed
+only under its matching session/generation/identity. Its revision receives no live
+asset binding/catalogue membership; original drawing stays native. Other ready
+members and later slot generations continue. Invalid packet/checksum, stale identity
+or session, unexpected code, publication and device failures remain distinct errors.
+Budgets and source-before-suppression/GPU lease rules are preserved.
+
+[Implementation and qualification](runs/2026-12-07-codex-ue-asset-isolation.md).

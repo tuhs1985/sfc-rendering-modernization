@@ -1,6 +1,7 @@
 #include "SFCInspectionMode.h"
 #include "SFCGameOutput.h"
 #include "SFCLiveSource.h"
+#include "SFCAssetPreparation.h"
 #include "SFCRegistryCheck.h"
 #include "SFCSceneTiming.h"
 #include "SFCInspectionView.h"
@@ -33,31 +34,54 @@ bool ASFCInspectionMode::TickRegistry(){
     if(Stopped){FPlatformMisc::RequestExit(false);return true;}
     auto* Session=GetGameInstance()->GetSubsystem<USFCSessionSubsystem>();
     const auto& Snapshot=LiveSource->Snapshot();
-    for(uint32 Epoch:Snapshot.Retirements)Session->Retire(Epoch);
-    bool Admitted=false;
+    if(!AssetPreparation)AssetPreparation=MakeShared<FSFCAssetPreparation>();
+    for(uint32 Epoch:Snapshot.Retirements){Session->Retire(Epoch);AssetPreparation->CancelOwner(Epoch);}
     for(const auto& Descriptor:LiveSource->NewAssets()){
         if(Session->IsRetired(Descriptor.owner)){++Session->RegistryLateDiscards;continue;}
-        FString Content;for(uint8 Byte:Descriptor.content)Content+=FString::Printf(TEXT("%02x"),Byte);
-        const FString Path=DefinitionDirectory/FString::Printf(TEXT("%s-%u-%u.json"),*Content,Descriptor.owner,Descriptor.revision);
-        FSFCSceneData Candidate;
-        if(!LoadSFCScene(Path,Candidate,Error,Session->Asset(Content)!=nullptr)||Candidate.Session!=SourceMap||Candidate.SourcePid!=LiveSource->Pid()||
+        AssetPreparation->Enqueue(Descriptor);
+    }
+    bool Admitted=false;
+    // Completed results may be collected out of order; never wait during Tick.
+    for(auto& Prepared:AssetPreparation->Collect()){
+        const auto& Descriptor=Prepared.Descriptor;
+        auto TraceAdmission=[&](const TCHAR* Stage){
+            const bool AdmissionProbe=Diagnostics&&FParse::Param(FCommandLine::Get(),TEXT("SFCAdmissionProbe"));
+            const bool ReadinessProbe=Diagnostics&&FParse::Param(FCommandLine::Get(),TEXT("SFCReadinessProbe"));
+            if((ReadinessProbe||AdmissionProbe)&&RegistryReadinessRecords<128){
+                ++RegistryReadinessRecords;
+                UE_LOG(LogTemp,Display,TEXT("SFC_ADMISSION_READINESS stage=%s owner=%u revision=%u"),Stage,Descriptor.owner,Descriptor.revision);
+                if(AdmissionProbe)FFileHelper::SaveStringToFile(FString::Printf(TEXT("%s owner=%u revision=%u"),Stage,Descriptor.owner,Descriptor.revision),*(OutputDirectory/TEXT("admission-readiness.txt")));
+            }
+        };
+        TraceAdmission(TEXT("definition-loaded"));
+        if(Session->IsRetired(Descriptor.owner)){++Session->RegistryLateDiscards;continue;}
+        auto& Candidate=Prepared.Data;
+        const FString Content=FSFCAssetPreparation::Content(Descriptor);
+        if(!Prepared.Loaded||Candidate.Session!=SourceMap||Candidate.SourcePid!=LiveSource->Pid()||
            Candidate.OwnerEpoch!=Descriptor.owner||Candidate.Revision!=Descriptor.revision||Candidate.Content!=Content||
            Candidate.ModelIdentity!=Descriptor.model||Candidate.SourceIdentity!=Descriptor.source){
             ++Session->RegistryAssetRejected;
-            if(Diagnostics)FFileHelper::SaveStringToFile(Error.IsEmpty()?TEXT("Source definition/catalog identity mismatch"):Error,*(OutputDirectory/TEXT("registry-admission-error.txt")));
-            Error.Empty();continue;
+            if(Diagnostics)FFileHelper::SaveStringToFile(Prepared.Error.IsEmpty()?TEXT("Source definition/catalog identity mismatch"):Prepared.Error,*(OutputDirectory/TEXT("registry-admission-error.txt")));
+            continue;
         }
-        if(!Session->Admit(MoveTemp(Candidate),Diagnostics,Error)){
+        TraceAdmission(TEXT("asset-build"));
+        const double AdmissionStart=FPlatformTime::Seconds();
+        const bool Accepted=Session->Admit(MoveTemp(Candidate),Diagnostics,Error);
+        const double AdmissionSeconds=FPlatformTime::Seconds()-AdmissionStart;
+        RegistryAdmissionSeconds+=AdmissionSeconds;RegistryAdmissionMaxSeconds=FMath::Max(RegistryAdmissionMaxSeconds,AdmissionSeconds);
+        if(!Accepted){
             ++Session->RegistryAssetRejected;
             if(Diagnostics)FFileHelper::SaveStringToFile(Error,*(OutputDirectory/TEXT("registry-admission-error.txt")));
             Error.Empty();continue;
         }
-        Admitted=true;
+        Admitted=true;TraceAdmission(TEXT("admitted"));
     }
-    if(Diagnostics&&RegistryDiagnosticCounter!=LiveSource->CatalogPublications()){
-        RegistryDiagnosticCounter=LiveSource->CatalogPublications();
-        const FString State=FString::Printf(TEXT("{\"catalog\":%u,\"received\":%d,\"admissions\":%d,\"rejected\":%d,\"geometry_builds\":%d,\"materials\":%d}"),
-            RegistryDiagnosticCounter,LiveSource->NewAssets().Num(),Session->AssetAdmissions,Session->RegistryAssetRejected,Session->AssetBuilds,Session->MaterialBuilds);
+    AssetPreparation->Dispatch(DefinitionDirectory,[&](const FString& Content){return Session->Asset(Content)!=nullptr;});
+    if(Diagnostics&&RegistryDiagnosticCounter!=LiveSource->CatalogPublications()+AssetPreparation->Completed){
+        RegistryDiagnosticCounter=LiveSource->CatalogPublications()+AssetPreparation->Completed;
+        const FString State=FString::Printf(TEXT("{\"catalog\":%u,\"received\":%d,\"admissions\":%d,\"rejected\":%d,\"geometry_builds\":%d,\"materials\":%d,\"preparation_jobs\":%u,\"preparation_total_ms\":%.3f,\"preparation_max_ms\":%.3f,\"admission_total_ms\":%.3f,\"admission_max_ms\":%.3f}"),
+            LiveSource->CatalogPublications(),LiveSource->NewAssets().Num(),Session->AssetAdmissions,Session->RegistryAssetRejected,Session->AssetBuilds,Session->MaterialBuilds,
+            AssetPreparation->Completed,AssetPreparation->TotalSeconds*1000,AssetPreparation->MaximumSeconds*1000,RegistryAdmissionSeconds*1000,RegistryAdmissionMaxSeconds*1000);
         FFileHelper::SaveStringToFile(State,*(OutputDirectory/TEXT("registry-admission.json")));
     }
     if(!SceneWorld&&Session->Mesh()&&Snapshot.Sequence){

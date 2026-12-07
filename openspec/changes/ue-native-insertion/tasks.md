@@ -127,17 +127,19 @@ for a demonstrated missing relationship and keep changes paired/versioned.
 before qualified original primary/secondary lists are suppressed. Existing
 ExtraFrame timing and native recovery remain authoritative.
 
-- [ ] 5.1 Add failing transaction checks for wrong owner/revision/session, stale camera, unavailable output and inconsistent primary/secondary decisions; verify no pre-commit suppression or relaxed identity matching.
-- [ ] 5.2 Enable zero diagnostic offset and reuse commit-qualified suppression for the identified player only; verify continuing source capture/poses and native behavior for unknown/transparent or unsupported submissions.
-- [ ] 5.3 Qualify stationary then moving deterministic native insertion, camera changes, disconnect, missing output, retirement and shutdown; verify no suppressed scene lacks its matching committed replacement and no GPU resources are prematurely reused.
-- [ ] 5.4 Prepare sponsor replacement checkout with shields, pause/unpause, camera-away/return and normal movement; require one aligned solid ship, correct native occlusion and normal HUD/controls, then verify cleanup and unchanged client files.
-- [ ] 5.5 Record ONE-PLAYER UE REPLACEMENT separately from ADDITIVE UE INSERTION, or report the smallest exact unresolved timing/visibility condition; keep all-owner coverage and feature parity unclaimed.
+- [x] 5.1 Add failing transaction checks for wrong owner/revision/session, stale camera, unavailable output and inconsistent primary/secondary decisions; verify no pre-commit suppression or relaxed identity matching.
+- [x] 5.2 Enable zero diagnostic offset and reuse commit-qualified suppression for the identified player only; verify continuing source capture/poses and native behavior for unknown/transparent or unsupported submissions.
+- [x] 5.3 Qualify stationary then moving deterministic native insertion, camera changes, disconnect, missing output, retirement and shutdown; verify no suppressed scene lacks its matching committed replacement and no GPU resources are prematurely reused.
+- [x] 5.4 Prepare sponsor replacement checkout with shields, pause/unpause, camera-away/return and normal movement; require one aligned solid ship, correct native occlusion and normal HUD/controls, then verify cleanup and unchanged client files.
+- [x] 5.5 Record ONE-PLAYER UE REPLACEMENT separately from ADDITIVE UE INSERTION, or report the smallest exact unresolved timing/visibility condition; keep all-owner coverage and feature parity unclaimed.
 
 ## 6. Integrated qualification and handoff
 
-- [ ] 6.1 Run the packaged normal entry point and integrated scene/output/recovery regressions, including early exit and repeated mission/world sessions; verify diagnostics and storage limits do not stop normal play.
-- [ ] 6.2 Compare source-to-display age, admission misses/streaks, resource occupancy and median/p95/p99/max timing with the retained baseline; distinguish asset startup from completed-image/native-presentation timing and report any accumulating delay.
-- [ ] 6.3 Update the neutral-interface and UE output contracts, exact build/dependency receipts, test/run records, handoff, repository status and dated Obsidian entry; refresh the restart brief and read all changed checkpoints back.
+- [x] 6.1 Run the packaged normal entry point and integrated scene/output/recovery regressions, including early exit and repeated mission/world sessions; verify diagnostics and storage limits do not stop normal play.
+  - November24: three live missions now pass after removing the obsolete functional capture cutoff; paired source reactivation, both builds, actual process early-cancel/relaunch and 14-stage world replay pass. Separate immediate live relaunch was not reported. See docs/runs/2026-11-24-codex-ue-session-reactivation.md.
+
+- [x] 6.2 Compare source-to-display age, admission misses/streaks, resource occupancy and median/p95/p99/max timing with the retained baseline; distinguish asset startup from completed-image/native-presentation timing and report any accumulating delay.
+- [x] 6.3 Update the neutral-interface and UE output contracts, exact build/dependency receipts, test/run records, handoff, repository status and dated Obsidian entry; refresh the restart brief and read all changed checkpoints back.
 
 ## Workflow follow-up
 

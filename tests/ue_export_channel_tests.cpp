@@ -39,6 +39,11 @@ int wmain(int count,wchar_t** args){try{
             need(valid(p,expected,std::stoul(args[2]),GetCurrentProcessId(),97),"Imported packet mismatch");
             need(p.images[0]>UINT32_MAX&&p.images[1]>UINT32_MAX,"Raw NT handle truncation");
             need(p.resource_epoch==(frame==5?2u:1u),"Resource generation mismatch");
+            if(frame==2){
+                need((p.flags&Cohort)&&member(p.members,2),"Cohort metadata lost between processes");
+                auto changed=p;include(changed.members,1);seal(changed);
+                need(!channel.complete(changed),"Different completed membership accepted under same image identity");
+            }
             need(channel.complete(p),"Complete read");
         }
         return 0;
@@ -58,7 +63,10 @@ int wmain(int count,wchar_t** args){try{
     bad=p;bad.viewport_x++;seal(bad);need(!channel.publish(bad),"Invalid viewport publication");
     bad=p;bad.flags=sfc_ue_output::Replay;seal(bad);need(!channel.publish(bad),"Replay entered normal mode");
     for(unsigned frame=1;frame<=4;++frame){
-        p.identity.output=frame;p.identity.frame=18+frame;p.ready_value=p.ack_value=p.slot_epoch=frame;seal(p);
+        p.identity.output=frame;p.identity.frame=18+frame;p.ready_value=p.ack_value=p.slot_epoch=frame;
+        p.flags=sfc_ue_output::SourceFrame|sfc_ue_output::SourceSequence;p.members={};p.images[2]=0;
+        if(frame==2){p.flags|=Cohort;p.images[2]=0x500000005ull;include(p.members,0);include(p.members,2);}
+        seal(p);
         need(channel.publish(p),"Publish reused slot");need(!channel.publish(p),"Overwrote occupied slot");
         need(!channel.request_retirement(1),"Retired an outstanding GPU lease");
         const ULONGLONG until=GetTickCount64()+5000;
@@ -67,6 +75,10 @@ int wmain(int count,wchar_t** args){try{
         }
         need(!channel.reclaim(0,frame-1),"Reclaimed before GPU read completion");
         need(!channel.reclaim(0,UINT64_MAX),"Device loss qualified read completion");
+        const auto receiptSeal=channel.state->slots[0].receipt_checksum;
+        channel.state->slots[0].receipt_checksum^=1;
+        need(!channel.reclaim(0,frame),"Unbound completion receipt accepted");
+        channel.state->slots[0].receipt_checksum=receiptSeal;
         need(channel.reclaim(0,frame),"Exact read completion");
         need(!channel.publish(p),"Reused epoch/timeline");
     }
@@ -91,5 +103,8 @@ int wmain(int count,wchar_t** args){try{
     need(WaitForSingleObject(passive.acknowledged(),5000)==WAIT_OBJECT_0,"Passive startup");
     passive.stop();need(WaitForSingleObject(peer.value,5000)==WAIT_OBJECT_0,"Passive cancellation");
     need(GetExitCodeProcess(peer.value,&code)&&code==0,"Passive peer exit");
+    Channel mixed(Session);mixed.state->version=1;Handle old;old.value=start(mixed,L"passive");
+    need(WaitForSingleObject(old.value,5000)==WAIT_OBJECT_0,"Mixed-version peer exit");
+    need(GetExitCodeProcess(old.value,&code)&&code==1&&!load(mixed.state->consumer),"Mixed endpoint version claimed channel");
     std::puts("PASS actual child-process raw export channel, 64-bit handles, reuse, retirement, stale generation rejection, passive stop and GPU completion-qualified reclamation");return 0;
 }catch(const std::exception& e){std::fprintf(stderr,"%s\n",e.what());return 1;}}

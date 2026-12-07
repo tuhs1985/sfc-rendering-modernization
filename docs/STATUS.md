@@ -1,13 +1,234 @@
 ---
 title: SFC Modernization — Status Tracker
-updated: 2026-11-23
-checkpoint: UE insertion 21/30; live additive checkout passed with correct depth; branch backup authorized, no merge.
+updated: 2026-12-07
+checkpoint: UE12/15; FBCH inactive-secondary interpretation fixed; per-asset isolation qualified; live checkout ready; uncommitted.
 tags:
   - sfc-modernization
   - project-status
 ---
 
 # SFC Modernization — Status Tracker
+
+## December 7 — FBCH recovered and asset failures isolated
+
+FBCH secondary flag 0x20 is off in its four problematic groups; Python incorrectly
+required those inactive fields. Valid diffuse textures now load. All 18 saved assets
+admit; actual GPU/native FBCH and six-good-plus-one-unavailable cases pass. A truly
+unusable asset stays native without stopping ready ships. 56 UE tests and preserved
+launcher preflights pass. Same larger scenario is ready for live verification.
+[Current command and evidence](HANDOFF.md). No commit.
+
+## December6 - Larger recheck failed on FBCH resource association
+
+Saved FBCH asset references a secondary resource absent from its capture table.
+The pre-existing check reproduces without texture-file I/O; parent stops the whole
+UE service after one asset exception. Sized reads remain valid. Completed prep max
+0.357s, but full-fleet timing acceptance is blocked by this separate defect.
+Normal exit/restoration; no renderer edits. Next isolate unsupported asset failure
+and investigate the saved association; no new discovery run needed. [Evidence](HANDOFF.md).
+
+## December6 - Carrier asset preparation reduced; gameplay timing check ready
+
+Found128MiB read requests per texture causing~1.3s avoidable overhead. Sized bounded
+reads preserve hashes/budgets and exact output: carrier1.66s->0.34s, initial12mixed
+transfers2.28s->0.65s. All70saved transfers1.06s, carriers by0.90s; live visible swap
+still unmeasured. Keep4workers: highest tested fleet throughput, matches4inputslots.
+44UE tests and four actual GPU/native mode fixtures pass; preflights current.
+Same replacement command for larger-fleet recheck. [Evidence and limits](HANDOFF.md).
+
+## December6 - Large mixed fleet continuous; startup remains uneven
+
+70bindings/18assetsets,11,505consecutive inserted frames,0requested misses/invalid/
+partial;360,042mesh submissions suppressed. Active59.94FPS, normal exit/restoration.
+Sponsor own ships swap~4s although a small ship inserts at0.384s. Carriers publish
+3.17..3.21s after first definition; saved carrier capture-to-definition gap~2.82s.
+Next isolate parent asset preparation rather than blame Present; exact internal
+split not yet measured. Broader visual confirmation pending. [Evidence](HANDOFF.md).
+
+## December6 - Two-mission replacement passes; evidence space restored
+
+Sponsor confirms correct rendering across two missions.3,768inserted frames,
+6,898suppressed mesh submissions; one miss at mission2readiness, no active-segment
+gaps, invalid or partial commits. Both segments~60FPS; first insertion0.788s.
+Normal exit/restoration and matching file hashes. Removed3.06GB of hash-identical
+prepared copies from obsolete experiments; current/unique/live evidence and all
+reports preserved.3.04GB next-run headroom and all launcher preflights pass.
+Next larger mixed/shared fleet with a late newcomer. [Evidence/command](HANDOFF.md).
+
+## December6 - Multi-ship replacement launcher ready
+
+Dedicated zero-offset replacement command preserves the player-only/offset baselines.
+Actual GPU/native six-ship check:60commits/835suppressed submissions,0post-first
+misses/invalid/partial.40UE tests plus focused recovery/native checks pass; new and
+preserved launcher preflights pass. Exact recovery probe and separate cohort
+replacement receipt added. No appearance/renderer change. Sponsor gameplay is next;
+checklist10/13 remains. [Launch and acceptance steps](HANDOFF.md).
+
+## December6 - Live fleet-menu/UI run remained continuous
+
+Sponsor exercised menu and UI changes with camera motion.1,819 consecutive inserted
+frames, zero requested misses/invalid/partial commits and no generation rejection.
+Two instances share one model/material set. Active58.41FPS; source-to-Present median
+15.36ms. First insertion3.318s from first recorded Present remains a startup concern,
+not a demonstrated speedup. Normal exit/proxy restoration and matching file hashes.
+Sponsor confirms aligned, continuously visible ships through menu/UI changes.
+Focused viewport checkout accepted. [Evidence and next steps](HANDOFF.md).
+
+## December6 - Adaptive fleet-menu and hidden-UI viewport ready
+
+Separated private UE capture layout from native target lifetime. Both packages pass
+five-phase shrink/expand/restore/origin/rapid-change fixtures with0post-first misses;
+combined real-resize replacement has1isolated miss and correct pool recreation.
+6051GPU lease checks, x86/x64 CPU suites and34UE+10native Python checks pass.
+Current player/mixed6/replacement fixtures each60commits with0post-first misses.
+Live fleet-menu/hide-UI checkout remains; no game run or speedup claimed.
+[Current command and evidence](HANDOFF.md); [implementation](runs/2026-12-06-codex-ue-dynamic-viewport.md).
+
+## December6 - Target-generation rejection; game copy recovered
+
+Latest run had3893consecutive insertions before UE rejected an output-description
+change without newer generation. Asset preparation admitted34definitions/10sets
+with0rejects; only timeout was before first insertion. Exact changed target field
+unknown; viewport-only versus resource change is next investigation. Fixed missing
+cohort transaction recovery registration and restored the copied graphics files
+through verified recovery after game exit.34UE tests and preflight pass. Main
+renderer error remains unfixed. [Current evidence](runs/2026-12-06-codex-ue-background-preparation.md).
+
+## December6 - Background asset preparation implemented
+
+Parent now prepares transfers and writes definitions off live polling; UE uses
+bounded public background tasks for JSON/images, with current-source admission
+and all engine-object operations on owning threads. Both packages,7parent+3UE
+task/file tests and packaged player/mixed/late/lifecycle paths qualified. Some
+isolated standalone misses remain; no live speedup claimed. Same launcher is
+ready to compare the prior larger battle, with separate worker/admission timings.
+[Current command](HANDOFF.md); [scope, tests and limitations](runs/2026-12-06-codex-ue-background-preparation.md).
+
+## December6 - Shared-model / late-arrival run reviewed
+
+73admitted instances reuse15geometry/material sets. First insertion0.80s after
+first recorded Present; active cadence51.95FPS, source-to-Present median15.57ms.
+5943successful frame commits,10timeouts in early new-capture bursts (longest six
+frames/about283ms); late89..91s arrivals cause no recorded gap. Visual feedback
+pending,4.1 stays open. [Detailed timing and limits](runs/2026-12-06-codex-ue-live-gate-admission.md).
+
+## December6 - Shared-model and late-newcomer checkout ready
+
+Existing cohort additive launcher now gives focused instructions: two same-model
+ships plus an opponent, then launch a shuttle/fighter after initial insertion.
+Originals remain; fixed offset,90s tactical window and285s workflow ceiling unchanged.
+Launcher/controller tests and read-only preflight pass. Task4.1 awaits observations.
+[Command and procedure](HANDOFF.md).
+
+## December6 - Two-ship UE insertion confirmed inside SFC
+
+Sponsor visual pass with camera scrolling is supported by1722 consecutive
+committed frames, zero requested misses/invalid/partial commits and no gap after
+initial readiness. Early exit while multitasking does not invalidate this focused
+check. Originals and protected settings unchanged; game/UE exited normally and
+proxy restored. Task4.1 still needs shared-model/late-newcomer coverage before
+zero-offset cohort replacement and final clean timing;8/11 unchanged.
+[Evidence and cleanup distinctions](runs/2026-12-06-codex-ue-live-gate-admission.md).
+
+## December6 - Actual producer owner-slot defect corrected
+
+Functional multi-ship rows incorrectly named owner slot0. The UE receiver rejected
+other members before publishing its pool, while preview rendering continued.
+Correct slot metadata now precedes direct/cohort seals for ships and fragments.
+Actual producer regression fails before/passes after on x86/x64; existing admission
+checks remain. Native/debris/Python checks and clean player/six-mixed/replacement
+GPU tests pass; both launcher preflights current. Live recheck required with the
+same command in [HANDOFF](HANDOFF.md);4.1 remains open,8/11 standalone only.
+[Root cause and validation](runs/2026-12-06-codex-ue-live-gate-admission.md).
+
+## December6 - Live refusal needs one focused diagnostic run
+
+First gameplay had UE preview but no SFC insertion. The old request counter is
+incremented after receiver prefilters, so zero does not prove no callback dispatch.
+New opt-in native hook/receiver counters and bounded Shipping readiness history
+cover this missing evidence. Actual receiver fault checks demonstrate two calls
+but zero wait requests; eligibility rules remain unchanged. Exact live condition
+and behavioral fix are still pending.8/11 standalone;4.1 unaccepted.
+[Restart and command](HANDOFF.md); [record](runs/2026-12-06-codex-ue-live-gate-admission.md).
+
+## December6 - UE8/11; mixed-ship gameplay checkout ready
+
+Proven proxy readiness fixed with public deferred updates; the separate startup
+block was inside driver-side PSO work before ship admission. Existing UE pool
+max4 mitigates it in eight experiments and ten final config-only cases. Both
+packages pass player/6mixed/100shared/128mixed, native resize, omission,
+disconnect, lifecycle/source pixels and recovery/mode/slow-receiver checks.
+128mixed output age14.54ms median; cold full-set setup still separate. Current
+preflights pass. No live cohort acceptance yet; use the additive launcher in
+[handoff](HANDOFF.md), then replacement after acceptance. Uncommitted, alpha
+unchanged. [Evidence](runs/2026-12-06-codex-ue-first-output-readiness.md).
+
+## December4 - UE6/11; first-output readiness next
+
+Actual native resize and five-stage cohort lifecycle now qualify, including
+independent changed-content/stale-image pixels. Early export-capacity check
+removes wasted capture work. A default-off preview-render experiment takes
+128mixed additive output age from105ms to13.6ms and passes60full frames, but
+zero-offset lifecycle replacement stalls before first output with that switch.
+It remains diagnostic-only; not promoted. Paused at requested five-hour5%; paired builds and player preflight pass. No live cohort checkout or alpha
+change. [Current checkpoint](HANDOFF.md) and [evidence](runs/2026-12-04-codex-ue-cohort-resize.md).
+
+
+## November 24 — UE checkpoint reviewed; multi-ship proposal ready
+
+Fresh-context review found no actionable defects in the current uncommitted
+replacement checkpoint. Packaged source receipts and documentation links match.
+Next proposal uses the existing native cohort seam for ready UE ships, retaining
+the player-only baseline and native unsupported effects. Four OpenSpec artifacts
+validate; implementation remains unapproved/unstarted. No code change or new
+gameplay required for this review. [Record and proposal](runs/2026-11-24-codex-ue-final-review.md).
+
+## November 24 — Three UE replacement missions passed
+
+Sponsor confirms three missions in one process with varying waits. Native
+evidence: 6,315 exact commits/suppressions, zero requested misses/unmatched
+suppression and zero in-mission gaps. FCA epochs2/5/6 reuse the same asset;
+capture-to-commit fell from3.233s initially to138/154ms on repeats. Cleanup and
+protected settings pass. This is in-process retained reuse, not a controlled
+Remix comparison. Integrated qualification passes; preferred Texture Share
+remains unsupported with its qualified fallback. New work uncommitted/unmerged.
+[Result](runs/2026-11-24-codex-ue-session-reactivation.md#three-live-missions-passed--november-24).
+
+## November 24 — Second mission failure traced to capture cutoff
+
+First mission worked; second did not. Legacy timed-mode capture silently stopped
+accepting fresh ships after90seconds while cached poses kept updating. Removed
+that cutoff; controller/session and recording limits stay intact. Actual native
+late-capture regression, rebuilt component, mode fixtures/preflight pass.
+Repeat the same two-mission check; 6.1 remains open. No commit/merge.
+[Analysis](runs/2026-11-24-codex-ue-session-reactivation.md#live-mission-follow-up--hidden-capture-cutoff-corrected).
+
+## November 24 — Retained UE source reactivation ready
+
+Parent/UE/receiver can advance beyond the first player binding. Retirement is
+observed before waiting for a new frame; living offscreen owners stay retained.
+Both packages pass three bindings/two epochs with shared geometry. Normal/
+additive, actual GPU pixels, disconnect, passive/relaunch and world recreation
+regressions pass. Real mission transition/quick relaunch is next with the same
+launcher. OpenSpec 26/30, no commit/merge. [Record](runs/2026-11-24-codex-ue-session-reactivation.md).
+
+## November 24 — One-player UE replacement verified; handed off
+
+Sponsor reports success. Native evidence confirms 2,202 matched commits and
+primary suppressions, zero requested misses/invalid/partial results, no unmatched
+suppression or interior no-request gaps, and verified normal exit/restoration.
+Initial readiness remains 3.753s after first native record. OpenSpec 26/30;
+integrated qualification 6.1-6.3 is next. New work remains unstaged/uncommitted
+above pushed c9e85ca; no merge. [Run and restart](runs/2026-11-24-codex-ue-player-replacement.md#successful-live-one-player-replacement--november-24).
+
+## November 24 — One-player UE replacement prepared
+
+Explicit zero-offset player mode now uses commit-qualified original suppression.
+Stationary/moving/camera and receiver-loss fixtures, packaged lifetime checks,
+mode rejection, actual hook tests and read-only preflight pass. Additive baseline
+remains available. OpenSpec 24/30; next is sponsor gameplay. Unknown initial
+readiness/no-request causes remain documented, not explained away. New changes
+are uncommitted on the unmerged branch. [Record and command](runs/2026-11-24-codex-ue-player-replacement.md).
 
 ## November 23 — Live UE additive insertion confirmed
 
@@ -1360,3 +1581,66 @@ Authority: [M1 plan](<C:/Project/SFC-Modernize Engine/docs/m1/m1-trl4-integrated
 - **2026-10-24 — Run164:** API submission proved offline; startup target, camera parity and late-delivery continuity remain open. Normal gameplay backend retained.
 - **2026-10-24 — Run163:** confirmed that the fast ordinary-D3D9 first image lacked the enhanced material response. Preserved accepted startup behavior; sponsor then authorized the isolated API experiment.
 - **2026-10-24 — Tracker created:** current work and parked decisions consolidated from repository handoff, audits, approved decisions and run evidence. No new rendering work or milestone decision.
+
+
+### November24 — approved UE cohort implementation in progress
+
+The sponsor approved ue-multi-ship-insertion. Private export metadata and
+independent native subset validation pass x86/x64 tests; existing GPU
+normalization and new full-ID ownership lookup pass.2/11 tasks complete.
+Packaged UE ownership capture and native cohort insertion remain unqualified;
+no live checkout yet. Player-only defaults and public Remix alpha unchanged.
+See [run record](runs/2026-11-24-codex-ue-multi-ship-insertion.md).
+
+### November24 - UE cohort standalone checkpoint,3/11tasks
+
+Shipping/Development two-owner tests pass. Shipping member replacement,
+omitted-first owner and receiver death pass. Six synthetic shared-model
+owners pass with four reused source transfer slots and one geometry/material
+set. Player replacement/preflight remains qualified. No live cohort checkout
+yet; mixed geometry/lifecycle/100+/performance remain. Paused at requested
+weekly3%; see HANDOFF and linked run record. Uncommitted.
+
+### November27 - mixed/large UE cohort qualification,4/11tasks
+
+Shipping100shared-model/6mixed and Development128mixed owners pass actual
+native insertion; all finish60fully populated frames without subsequent misses.
+Late second model waits until20existing commits, then joins successfully.
+Fourteen retained registry/reference stages,24Python tests and player preflight
+pass. Integrated cohort lifecycle/provenance/performance and live checks remain.
+See latest HANDOFF and November27 run record. All changes uncommitted.
+
+### November27 - engineering agent structure ready
+
+Project procedure/three role briefs and dispatch/result templates are in place.
+One accountable lead, normally one helper, max four active including lead;
+exclusive writers and serialized GPU/game/build resources. One independent
+review found no substantive issues. OpenSpec remains authoritative. This
+process setup does not advance UE multi-ship beyond4/11.
+Setup-only credit exception closes at completion; normal five-hour rule
+continues afterward. See AGENT_WORKFLOW and setup run record. Uncommitted.
+
+### November27 - explicit model ceiling
+
+Delegates use gpt-6.1-sol only: high for interface/UE/substantive review,
+medium for routine bounded work; xhigh only with documented reason. No Astra,
+6.2or silent model inheritance/substitution. Main chat selection is separate.
+AGENTS/workflow/briefs updated; no renderer changes or new agent runs.
+
+### November28 - delegation efficiency defaults corrected
+
+Lead implements most work at user-selected Sol Medium; helpers default6.1Sol
+Medium and normally at most one for a complete independent useful outcome.
+High requires a concrete difficult/risky issue or substantive final review,
+not a role title. xhigh requires separate approval. Assignments now record why
+delegation beats inline and representative elapsed/available usage/rework.
+No savings claimed yet. No extra agents or renderer runs for this small edit.
+
+### December3 - cohort current-source pixels pass,5/11
+
+Mixed native replacement passes independent colour/depth/owner reference and
+rejects a deliberately stale previous image.24Python tests, x86/x64 frozen
+ticket regressions and player preflight pass. Actual receiver resize notice
+exposes a device/target-generation qualification gap; reproduce before fixing.
+No live cohort launcher yet. Paused at requested five-hour5%, uncommitted;
+see current HANDOFF and December3 run/assignment record.

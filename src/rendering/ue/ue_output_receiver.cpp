@@ -8,6 +8,9 @@
 #include <fstream>
 #include <cstdio>
 #include <vector>
+#if defined(SFC_OWNER_DIAGNOSTIC)
+#include <map>
+#endif
 using Microsoft::WRL::ComPtr;
 namespace wire=sfc_ue_export;
 void need(bool ok,const char* why){if(!ok)throw std::runtime_error(why);}
@@ -26,7 +29,7 @@ struct Receiver {
     struct Slot {
         bool initialized=false;
         wire::Packet admitted;
-        std::array<ComPtr<ID3D11Texture2D>,2> sources;
+        std::array<ComPtr<ID3D11Texture2D>,3> sources;
         std::array<ComPtr<ID3D11Texture2D>,3> outputs;
         sfc_ue_output::Normalizer::Inputs input;
         sfc_ue_output::Normalizer::Targets target;
@@ -58,7 +61,7 @@ struct Receiver {
         const auto requested=wire::load64(channel.state->retire_requested);
         if(requested==wire::load64(channel.state->retire_completed))return;
         for(auto& slot:channel.state->slots)need(wire::load(slot.phase)==wire::Idle,"Generation retired while GPU lease active");
-        if(gameOutput&&!gameOutput->retire())return;
+        if(gameOutput&&!gameOutput->retire(true))return;
         context->ClearState();
         for(auto& slot:slots)slot=Slot{};
         for(auto& image:staging)image.Reset();
@@ -77,14 +80,16 @@ struct Receiver {
             const auto& old=slot.admitted;
             need(p.resource_epoch==old.resource_epoch&&p.identity.device==old.identity.device&&p.identity.target==old.identity.target&&
                  p.width==old.width&&p.height==old.height&&p.target_width==old.target_width&&p.target_height==old.target_height&&
-                 p.viewport_x==old.viewport_x&&p.viewport_y==old.viewport_y&&p.images[0]==old.images[0]&&p.images[1]==old.images[1],"Output resources changed without retirement");
+                 p.viewport_x==old.viewport_x&&p.viewport_y==old.viewport_y&&p.images[0]==old.images[0]&&p.images[1]==old.images[1]&&p.images[2]==old.images[2]&&
+                 (p.flags&wire::Cohort)==(old.flags&wire::Cohort),"Output resources changed without retirement");
             return;
         }
-        for(unsigned plane=0;plane<2;++plane){
+        const unsigned planes=(p.flags&wire::Cohort)?3:2;
+        for(unsigned plane=0;plane<planes;++plane){
             wire::Handle handle;duplicate(p.images[plane],handle);
             hr(device->OpenSharedResource1(handle.value,IID_PPV_ARGS(&slot.sources[plane])),"Import UE raw plane");
         }
-        slot.input=normalizer->bind_inputs(slot.sources[0].Get(),slot.sources[1].Get());
+        slot.input=normalizer->bind_inputs(slot.sources[0].Get(),slot.sources[1].Get(),slot.sources[2].Get());
         need(slot.input.width==p.width&&slot.input.height==p.height,"Imported raw extent differs");
         ID3D11Texture2D* images[3]{};
         for(unsigned plane=0;plane<3;++plane){
@@ -107,12 +112,13 @@ struct Receiver {
              p.resource_epoch>wire::load64(channel.state->retire_completed),"Export identity/timeline invalid");
         if(fixture==L"slow-read")Sleep(50); // Explicit test worker only.
         if(fixture==L"crash-after-acquire")ExitProcess(7);
+        need(!(p.flags&wire::Cohort)||gameOutput!=nullptr,"Cohort output requires independent native source qualification");
         admit(p);auto& slot=slots[p.slot];
         hr(context->Wait(ready.Get(),p.ready_value),"GPU wait for paired UE capture");
         output_wire::Packet gamePacket{};game_output::Metadata gameMeta{};int gameSlot=-1;
         if(gameOutput&&gameOutput->admit(p,gamePacket,gameMeta))gameSlot=gameOutput->reserve(device.Get(),gamePacket,gameMeta,*normalizer);
         const bool rendered=!gameOutput||gameSlot>=0;
-        if(rendered)normalizer->draw(context.Get(),slot.input,gameOutput?gameOutput->target(unsigned(gameSlot)):slot.target,p.viewport_x,p.viewport_y,float(p.p22),float(p.p23),uint32_t(p.identity.owner_epoch));
+        if(rendered)normalizer->draw(context.Get(),slot.input,gameOutput?gameOutput->target(unsigned(gameSlot)):slot.target,p.viewport_x,p.viewport_y,float(p.p22),float(p.p23),uint32_t(p.identity.owner_epoch),gameOutput?gameOutput->owner_table():nullptr);
         if(fixture==L"hold-before-ack")Sleep(200);
         const bool selected=p.identity.output<=2||p.identity.output==lastOutput-1||p.identity.output==lastOutput;
         const bool dump=rendered&&!diagnosticFolder.empty()&&diagnosticsWritten<4&&selected;
@@ -123,6 +129,23 @@ struct Receiver {
         const DWORD completed=WaitForMultipleObjects(2,waits,FALSE,INFINITE);
         if(completed==WAIT_OBJECT_0+1)return false;
         need(completed==WAIT_OBJECT_0&&ack->GetCompletedValue()!=UINT64_MAX&&ack->GetCompletedValue()>=p.ack_value,"Receiver GPU completion invalid");
+#if defined(SFC_OWNER_DIAGNOSTIC)
+        if(p.flags&wire::Cohort){
+            wchar_t path[2048]{};if(GetEnvironmentVariableW(L"SFC_UE_OWNER_DIAG",path,2048)){
+                static unsigned captured=0;
+                if(captured++<4){
+                    D3D11_TEXTURE2D_DESC d{};slot.sources[2]->GetDesc(&d);d.MiscFlags=d.BindFlags=0;d.Usage=D3D11_USAGE_STAGING;d.CPUAccessFlags=D3D11_CPU_ACCESS_READ;
+                    ComPtr<ID3D11Texture2D> probe;hr(device->CreateTexture2D(&d,nullptr,&probe),"Owner probe");context->CopyResource(probe.Get(),slot.sources[2].Get());
+                    D3D11_MAPPED_SUBRESOURCE read{};hr(context->Map(probe.Get(),0,D3D11_MAP_READ,0,&read),"Owner probe map");
+                    std::map<uint32_t,uint64_t> counts;
+                    for(unsigned y=0;y<d.Height;++y)for(unsigned x=0;x<d.Width;++x){uint32_t bits;std::memcpy(&bits,static_cast<const BYTE*>(read.pData)+y*read.RowPitch+x*4,4);++counts[bits];}
+                    context->Unmap(probe.Get(),0);
+                    std::ofstream file(path,std::ios::app);file<<"output "<<p.identity.output<<" membership "<<p.members[0]<<" owners";
+                    for(auto entry:counts){float v;std::memcpy(&v,&entry.first,4);file<<" "<<v<<":"<<entry.second;}file<<"\n";
+                }
+            }
+        }
+#endif
         if(gameSlot>=0)gameOutput->publish(gameSlot,gamePacket,gameMeta);
         lastFence=p.ready_value;
         auto receipt=p;

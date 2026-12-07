@@ -182,7 +182,9 @@ struct LiveScene {
     }
     template<class Read,class Validate>
     void observe(const MeshIdentity& id,Read read,Validate valid,DWORD damageScalar=0,DWORD damageFamily=0){
-        if(!enabled || (!playSession&&id.elapsed>(lightTuning?1800000u:90000u)) || id.caller!=0x0042E55D)return;
+        // Functional capture follows the live controller/session lifetime.
+        // Optional recording windows must not reject later mission assets.
+        if(!enabled || id.caller!=0x0042E55D)return;
         std::array<DWORD,3> lod{};
         if(!read(id.visual+0x11c,lod.data(),12)){++invalid;return;}
         DWORD index=0;for(;index<owner_count;++index)if(owners[index].identity.owner==id.owner)break;
@@ -223,7 +225,7 @@ struct LiveScene {
         const bool sampled=o.sequence && id.elapsed-o.last_ms<34;
         if(sampled && !calibration)return;
         std::array<DWORD,96> r{};r[1]=id.owner;r[2]=id.frame;r[3]=id.elapsed;
-        r[4]=o.failed?3:1;r[5]=id.model;r[6]=id.source;r[7]=o.revision;
+        r[4]=o.failed?3:1;r[5]=id.model;r[6]=id.source;r[7]=o.revision;r[45]=index;
         std::array<DWORD,34> check{};std::array<DWORD,40> camera{};std::array<DWORD,3> lod_check{};
         if(!read(id.manager+0x6f4,&r[8],68) || !read(id.manager+0x6b0,&r[25],68) ||
            !read(0x00C69FF0,&r[42],4) || !read(0x00C69FF4,&r[43],4) || !read(0x00C74058,&r[44],4) ||
@@ -267,7 +269,12 @@ struct LiveScene {
             if(!registry.update(e,frame,read)){++persistentFailures;
                 if(directSource.store&&static_cast<DWORD>(InterlockedCompareExchange64(&directSource.store->header.selected,0,0))==e.id.owner)directSource.reject(frame);
                 continue;}
+            DWORD slot=0;for(;slot<owner_count;++slot)if(owners[slot].identity.owner==e.id.owner)break;
+            if(slot==owner_count){directSource.reject(frame);continue;} // Functional registry association remains required.
             std::array<DWORD,96> r{};r[1]=e.id.owner;r[2]=frame;r[3]=elapsed;r[4]=1;r[5]=e.id.model;r[6]=e.id.source;r[7]=e.revision;
+            // Stamp the owner-table slot before either immutable publication.
+            // offer() below updates only its diagnostic copy of the row.
+            r[45]=slot;
             memcpy(r.data()+8,e.world.data(),64);r[24]=0x100;memcpy(r.data()+49,camera.data(),160);
             if(!read(0x00c69ff0,&r[42],4)||!read(0x00c69ff4,&r[43],4)||!read(0x00c74058,&r[44],4)||r[42]||r[43]||r[44]){++persistentFailures;continue;}
             sfc_scene::Matrix v{},p{};memcpy(v.data(),camera.data(),64);memcpy(p.data(),camera.data()+17,64);
@@ -280,8 +287,6 @@ struct LiveScene {
             // tracked-set publication,not expose half a producer iteration.
             if(cohort.store){if(directSource.prepare(r,anchor))anchorPrepared=true;}
             else directSource.offer(r);
-            DWORD slot=0;for(;slot<owner_count;++slot)if(owners[slot].identity.owner==e.id.owner)break;
-            if(slot==owner_count){directSource.reject(frame);continue;} // Functional registry association remains required.
             if(slot<sfc_calibration::Owners&&!sfc_calibration::offer(calibration,slot,r))++calibrationMisses;
             sfc_damage::State damage{};
             if(damageEnabled){damage.owner=e.id.owner;damage.revision=e.revision;

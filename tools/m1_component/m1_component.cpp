@@ -28,6 +28,7 @@
 #include "../native_insertion/probe_wire.h"
 #include "../native_insertion/gate_contract.h"
 #include "../native_insertion/gate_events.h"
+#include "../native_insertion/gate_diagnostics.h"
 #include "../native_insertion/cohort_contract.h"
 
 namespace {
@@ -52,6 +53,7 @@ replacement::Store* g_replacement=nullptr;
 native_foreground::source_notice::Store* g_foreground_notice=nullptr;
 native_insertion::Store* g_insertion_probe=nullptr;
 bool g_native_gate_requested=false,g_native_additive=false;
+bool g_native_gate_diagnostics=false;
 native_gate::Store* g_native_gate=nullptr;native_gate::Dispatch g_native_dispatch=nullptr;
 HMODULE g_native_adapter=nullptr;HANDLE g_native_stop_event=nullptr;volatile LONG g_in_native_gate=0,g_native_committed=0;
 volatile LONG g_in_hook_spans=0;
@@ -1545,12 +1547,16 @@ static bool close_native_batch(DWORD manager){
  return safe_read32(batch+0x1cb0,count)&&!count&&safe_read32(batch+0x1cbc,mode)&&mode==0xffffffff;
 }
 extern "C" void __cdecl CoordinateAfterCapture(DWORD kind,const DWORD* saved){
- if(kind!=kWrapper||!g_native_gate_requested||!g_native_gate||!g_native_dispatch||!g_running)return;
+ if(kind==kWrapper&&g_native_gate&&g_native_gate_diagnostics)
+  native_gate_diagnostics::record(*g_native_gate,native_gate_diagnostics::Hook,DWORD(g_frame),0);
+ if(kind!=kWrapper||!g_native_gate_requested||!g_native_gate||!g_native_dispatch||!g_running){
+  if(kind==kWrapper&&g_native_gate&&g_native_gate_diagnostics)native_gate_diagnostics::record(*g_native_gate,native_gate_diagnostics::Unqualified,DWORD(g_frame),0,
+   0x80000000u|(g_native_gate_requested?1u:0u)|(g_native_dispatch?2u:0u)|(g_running?4u:0u));return;}
  const auto active=InterlockedIncrement(&g_in_native_gate);
  struct Drain{~Drain(){InterlockedDecrement(&g_in_native_gate);}}drain;
  if(active!=1){native_gate::retry(*g_native_gate,native_gate::RetryReason::Overlap,0);return;}
  const DWORD thread=GetCurrentThreadId(),frame=static_cast<DWORD>(g_frame);
- native_gate::Ticket ticket{};bool selected=false,qualified=false,primary=false,indexed=false;DWORD observedOwner=0;NativeOwnerDecision* ownerDecision=nullptr;
+ native_gate::Ticket ticket{};bool selected=false,qualified=false,primary=false,indexed=false;DWORD observedOwner=0,qualificationDetail=0;NativeOwnerDecision* ownerDecision=nullptr;
  EnterCriticalSection(&g_lock);
  auto* state=thread_state(thread);
  if((state||g_break_draw_scope.child)&&g_live_scene.directSource.store){const auto choice=static_cast<uint64_t>(InterlockedCompareExchange64(&g_live_scene.directSource.store->header.selected,0,0));
@@ -1585,17 +1591,31 @@ extern "C" void __cdecl CoordinateAfterCapture(DWORD kind,const DWORD* saved){
    }
    if(g_native_cohort_mode){for(auto& d:g_native_owners)if(d.owner==ticket.owner){ownerDecision=&d;if(d.revision!=ticket.revision)qualified=false;break;}
     if(!ownerDecision)for(auto& d:g_native_owners)if(!d.owner){d.owner=ticket.owner;d.revision=ticket.revision;ownerDecision=&d;break;}if(!ownerDecision)qualified=false;}
+   if(g_native_gate_diagnostics&&!qualified&&!indexed){
+    DWORD dc=0,dp=0,ds=0,dv=0,ac=0,al=0,af=0;
+    qualificationDetail=(state->model_scope?1u:0u)|(state->copy_depth==1?2u:0u)|(validated_copy_owner(*state)?4u:0u)|
+     (manager==state->model_manager?8u:0u)|(safe_read32(manager,dv)&&dv==0x007b8d4c?16u:0u)|
+     (primary||caller==0x0042e626?32u:0u)|(safe_read32(state->model0+0x10,dc)&&dc&&dc<=8192?64u:0u)|
+     (safe_read32(state->model0+0x14,dp)&&dp?128u:0u)|(safe_read32(state->model0+0x18,ds)?256u:0u)|
+     (safe_read32(stack+12,af)&&af==1?512u:0u)|(safe_read32(stack+4,ac)&&ac==dc?1024u:0u)|
+     (safe_read32(stack+8,al)&&al==(primary?dp:ds)?2048u:0u)|
+     (g_live_scene.cohort.pending.frame==frame?4096u:0u)|(native_gate::valid(ticket,g_native_gate->header)?16384u:0u);
+    for(DWORD i=0;i<g_live_scene.cohort.pending.count&&i<multi_scene::Owners;++i){const auto& r=g_live_scene.cohort.pending.rows[i];
+     if(r[1]==ticket.owner&&r[7]==ticket.revision&&r[5]==ticket.model&&r[6]==ticket.source){qualificationDetail|=8192u;break;}}
+   }
   }
  }
  LeaveCriticalSection(&g_lock);
- if(!selected){if(g_native_cohort_mode)for(auto& d:g_native_owners)if(d.owner==observedOwner&&d.inserted&&!d.blocked){
+ if(!selected){if(g_native_gate_diagnostics)native_gate_diagnostics::record(*g_native_gate,native_gate_diagnostics::Unselected,frame,observedOwner);
+  if(g_native_cohort_mode)for(auto& d:g_native_owners)if(d.owner==observedOwner&&d.inserted&&!d.blocked){
    d.blocked=true;native_gate::retry(*g_native_gate,native_gate::RetryReason::OwnerChanged,observedOwner);break;}return;}
  bool& decided=ownerDecision?ownerDecision->decided:g_native_decided;bool& inserted=ownerDecision?ownerDecision->inserted:g_native_inserted;
  bool& blocked=ownerDecision?ownerDecision->blocked:g_native_blocked;
  auto& committedTicket=ownerDecision?ownerDecision->ticket:g_native_ticket;
  auto retry=[&]{blocked=true;decided=true;native_gate::retry(*g_native_gate,native_gate::RetryReason::SubmissionChanged,observedOwner);};
  if(blocked)return;
- if(!qualified){retry();return;}
+ if(!qualified){if(g_native_gate_diagnostics)native_gate_diagnostics::record(*g_native_gate,native_gate_diagnostics::Unqualified,frame,observedOwner,qualificationDetail);retry();return;}
+ if(g_native_gate_diagnostics)native_gate_diagnostics::record(*g_native_gate,native_gate_diagnostics::Qualified,frame,ticket.owner);
  if(decided){
   if(!inserted)return;
   if(ticket.frame!=committedTicket.frame||ticket.owner!=committedTicket.owner||ticket.revision!=committedTicket.revision||
@@ -1605,6 +1625,7 @@ extern "C" void __cdecl CoordinateAfterCapture(DWORD kind,const DWORD* saved){
  }else{
   decided=true;if(!primary||g_native_gate->header.stop)return;
   native_gate::Reply reply{};
+  if(g_native_gate_diagnostics)native_gate_diagnostics::record(*g_native_gate,native_gate_diagnostics::Dispatch,frame,ticket.owner);
   const auto acquired=g_native_dispatch(DWORD(native_gate::Action::Acquire),&ticket,&reply);
   if(acquired!=DWORD(native_gate::Result::Acquired)||reply.result!=native_gate::Result::Acquired)return;
   // No selected list was forwarded yet. Flush only preceding queued primitives.
@@ -2243,7 +2264,8 @@ extern "C" DWORD WINAPI M1StartW(void* parameter) {
     g_native_cohort=nullptr;g_native_cohort_mode=native_cohort::requested();for(auto& d:g_native_owners)d={};
 #ifndef M1_GATE_ONLY
     g_native_gate_requested=native_gate::requested();g_native_additive=native_gate::additive();
-    if(g_native_additive&&(!g_native_gate_requested||replacement::requested()||g_native_cohort_mode))return 3;
+    g_native_gate_diagnostics=native_gate_diagnostics::requested();
+    if(g_native_additive&&(!g_native_gate_requested||replacement::requested()))return 3;
 #endif
     if (!load_config(static_cast<const wchar_t*>(parameter))) return 1;
     if(g_persistent_requested&&g_config.live_channel.empty())return 1;
