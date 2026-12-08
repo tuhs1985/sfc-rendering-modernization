@@ -1,5 +1,37 @@
 # Diagnostic tools reference
 
+## Budgeted source assets — December7
+
+Development cohort checkout prints each unavailable binding once. Session image
+cache messages include used/incoming/limit bytes; this is distinct from a per-image
+size limit. Current default cache512MiB/source estimate1GiB replaces the initial
+128MiB cache after saved-fleet measurement. No per-frame logging added.
+
+`tools/ue_wrapper/build_asset_stream.ps1 -Output artifacts/ue-foundation/<fresh-name>`
+is development-only CPU/IPC qualification: x86/x64 preallocated capture and actual
+x86 worker -> Python larger-than-slot transfer, with hash comparisons. It never
+launches SFC or a GPU renderer. `qualify_asset_stream.py` runs the already-built
+fixture. Current source budgets live in asset-preparation.toml and freeze before
+launch. They are functional admission settings, not diagnostic toggles.
+
+Chunk ACKs are transport progress, not admission proofs. Counter collection and
+the effect-survey anchor remain diagnostic-only; the latter requires a final chunk.
+The standalone GPU stream tool validates strict private exportv3/320bytes (oldv2
+is rejected). [Evidence/limits](runs/2026-12-07-codex-budgeted-source-assets.md).
+
+## UE cohort owner counters — December 7
+
+Development cohort additive/replacement checkouts retain one shutdown snapshot
+of the existing native per-owner counters in
+`result.json: source_inspection.native_owner_counters`. Decoder:
+`tools/ue_wrapper/cohort_diagnostics.py`; only AdmissionCheckoutService imports it,
+after stop. No normal-play/default-service import or per-frame sampling.
+Uses two bounded reads without retry, exact PID/session/layout/binding joins.
+Absent/unstable/mismatched records are inconclusive. Inserted/suppressed counts
+are not GPU pixel proof and do not capture every early eligibility rejection.
+Use model filenames to identify a reported individual fallback before narrowing
+its upstream eligibility or rendered-subset boundary. No heavy capture required.
+
 ## UE additive native checkout — November 23
 
 Development only, default off. The existing copied game, verified graphics
@@ -636,3 +668,15 @@ an explicit diagnostic-only mode and does not publish the normal mode receipt.
 No new normal-play timing probes or per-frame asset logs. SourceService summaries
 report unavailable_assets and per-revision secondary_evidence once at completion.
 See the December 7 asset-isolation record for final inputs, fixtures and limitations.
+
+## Normal early game exit versus controlled unload
+
+For a verified normal SFC child exit, controller code8 with
+`gate_clean_unloaded=false` records that the process exited before controlled
+in-process module removal. If the controller exits, graphics restoration succeeds
+and protected files/settings are unchanged, classify cleanup as process-exit
+reclamation. Do not require another gameplay run or a native controller rewrite
+solely for that outcome. Keep the raw code/flag; abnormal game exit, live-game
+rollback, remaining helpers and failed restoration still require investigation.
+Current coordinator and real-child exit tests cover this path.
+[Reconciled evidence](runs/2026-12-07-codex-ue-multi-ship-closeout.md).

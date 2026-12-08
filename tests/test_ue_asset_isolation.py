@@ -117,11 +117,20 @@ class AssetIsolationTests(unittest.TestCase):
         self.assertEqual(asset.content,expected);self.assertFalse(asset.secondary_evidence)
 
     def test_budget_unavailability_does_not_publish_or_exceed_existing_budget(self):
-        r=reader();r.asset_bytes=256*1024*1024
+        import dataclasses
+        r=reader();r.asset_budget=dataclasses.replace(r.asset_budget,source_session_bytes=1024**3)
+        limit=r.asset_budget.source_session_bytes;r.asset_bytes=limit
         asset=NS(content='e'*64)
         r._admit_prepared(1,mesh(),asset)
         self.assertIn(1,r.unavailable_assets);self.assertFalse(r.revisions)
-        self.assertEqual(r.asset_bytes,256*1024*1024)
+        self.assertEqual(r.asset_bytes,limit)
+
+    def test_default_source_retention_grows_past_previous_limit(self):
+        r=reader();r.asset_bytes=4*1024**3
+        r._admit_prepared(1,mesh(),NS(content='e'*64,secondary_evidence=()))
+        self.assertIn(1,r.revisions)
+        self.assertFalse(r.unavailable_assets)
+        self.assertGreater(r.asset_bytes,4*1024**3)
 
     def test_retired_failed_owner_is_not_revived_or_reported_as_new_admission(self):
         from source_reader import AssetUnavailable

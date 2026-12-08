@@ -4,6 +4,8 @@ import os
 from pathlib import Path
 import struct
 import subprocess
+from dataclasses import asdict
+from asset_budget import DEFAULT_BUDGET
 from source_reader import SourceReader
 from background_preparation import PreparationPool
 from scene_definition import DefinitionPublisher
@@ -33,9 +35,10 @@ class SourceService:
         self.definition_jobs=PreparationPool(1);self.discarded_definitions=set()
 
     def arguments(self):
-        return [str(self.executable),'-windowed','-ResX=1280','-ResY=800','-nosound','-nolog',
+        args=[str(self.executable),'-windowed','-ResX=1280','-ResY=800','-nosound','-nolog',
             f'-SFCSourceMap={self.reader.session}',f'-SFCSourcePID={self.reader.source_pid}',
             f'-SFCParentPID={os.getpid()}',f'-SFCDefinitionDirectory={self.publisher.folder}']
+        return args+[f'-SFCAsset_{key}={value}' for key,value in asdict(getattr(self.reader,'asset_budget',DEFAULT_BUDGET)).items()]
     def start(self):
         self.process=subprocess.Popen(self.arguments(),env=self.environment,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 
@@ -93,6 +96,7 @@ class SourceService:
 
     def summary(self):
         return dict(source_frames=self.frames,definitions=len(self.published),assets=len(self.reader.assets),
+            asset_budget=asdict(self.reader.asset_budget),
             original_images=len(self.reader.images),image_bytes=self.reader.image_bytes,asset_bytes=self.reader.asset_bytes,
             last_frame=self.last['frame'] if self.last else None,last_sequence=self.last['sequence'] if self.last else None,
             original_suppressed=False,native_output=False,diagnostic_images=False,

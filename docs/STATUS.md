@@ -1,13 +1,82 @@
 ---
 title: SFC Modernization — Status Tracker
 updated: 2026-12-07
-checkpoint: UE12/15; FBCH inactive-secondary interpretation fixed; per-asset isolation qualified; live checkout ready; uncommitted.
+checkpoint: UE multi-ship insertion16/16 complete; December8 branch backup authorized; branch stays unmerged.
 tags:
   - sfc-modernization
   - project-status
 ---
 
 # SFC Modernization — Status Tracker
+
+## December7 — UE multi-ship insertion complete:16/16
+
+Reconciled3.8and4.1–4.3 against existing CPU/GPU/gameplay evidence. Larger assets,
+shared/late ships,49/49latest bindings including FCA/31fighters, mission transitions,
+viewport changes and foreground shields/text are covered. Intentional early exit
+is expected process-exit reclamation; no runtime cleanup fix needed.147focused
+tests and three current preflights pass. No new game run or commit/merge.
+[Acceptance map, timing comparison and limitations](runs/2026-12-07-codex-ue-multi-ship-closeout.md).
+Next: requested backup/review, then choose UE feature work; this is not UE parity.
+
+## December7 — FCA and31fighters confirmed in live fleet
+
+All49bindings admitted and inserted, with0asset rejections; FCA3831insertions.
+Demand-grown image retention reached147.12MiB, exceeding the former cap. No new
+limit failure. One requested-frame miss; separate shutdown controller exit8 when
+game exited before explicit removal. Files/settings restored; no controller left.
+[Evidence](runs/2026-12-07-codex-fca-scene-budget.md).
+
+## December7 — Retained caches grow with demand
+
+Removed default aggregate image/source cache ceilings, rather than raising them.
+Optional positive caps remain configurable. Per-file/scratch/hardware checks stay
+separate.73UE/25asset checks, rebuilt Shipping four-mode GPU/native qualification
+and three preflights pass; same fleet live checkout remains pending.
+[Evidence](runs/2026-12-07-codex-fca-scene-budget.md).
+
+## December7 — FCA hit total texture budget; corrected fleet defaults ready
+
+NCL replacement works in the latest run. FCA and later fighters reached the shared
+128MiB image budget; FCA's failing texture is only1MiB. Saved fleet needs159MiB.
+Coherent defaults now512MiB images/1GiB estimated source, with clearer cache-limit
+reporting. All45saved bindings admit; rebuilt packaged mixed FCA/NCL replacement
+and preflights pass. Repeat the same fleet for live acceptance.
+[Evidence](runs/2026-12-07-codex-fca-scene-budget.md).
+
+## December 7 — Budgeted assets and chunked transfers ready for NCL checkout
+
+Implemented startup-frozen geometry/image budgets and AST1 chunked transfers on
+existing slots. Native capture preallocates storage; Python/UE/catalogue/native
+admission use coherent byte limits. Source images stay original-sized. Actual
+x86 cross-process transfer and packaged24k-triangle2.92MiB two-owner replacement
+pass;4097x1 original-size texture passes GPU colour/depth checks. Player/fleet
+regressions pass. Same NCL gameplay checkout is next. No commit or alpha change.
+The added approved task makes tracking12/16, with3.8 and gameplay still open.
+[Details and coverage limits](runs/2026-12-07-codex-budgeted-source-assets.md).
+
+## December 7 — Native-only NCL hits geometry capacity
+
+Latest run's per-owner counters confirm all29 published ships have replacement
+activity, including FBCH. Sponsor identifies the remaining native ship as a
+Federation NCL. Its fcl.mod has13,988 triangles/41,964 corners, exceeding our
+inherited8,192/32,768 capture limits before transfer. Matching limits in the
+decoder, native admission and UE importer must be corrected together. Actual mesh
+packet1,763,000bytes fits2MiB; preallocated native memory still needs qualification.
+No renderer changes made in this review; fix/checkout pending.
+[Evidence](runs/2026-12-07-codex-ue-fbch-live-review.md#next-live-run--ncl-exceeds-inherited-geometry-limits).
+
+## December 7 — Live fleet passes asset admission; one ship remains native
+
+Run20261207-220907-198229 includes FBCH owner10/revision17. All50 definitions
+admitted; no unavailable assets or UE registry rejections. Sponsor reports one
+ship retained native drawing, not an entirely failed UE scene. Current saved
+aggregate records cannot identify why. Checkout now retains existing per-owner
+native counters once at shutdown, without per-frame logging or rendering changes.
+Seven focused checks/60 UE tests and launcher preflight pass; repeat the same
+scenario to join the affected model to actual insertion. Live gates remain open.
+[Evidence](runs/2026-12-07-codex-ue-fbch-live-review.md). Latest GitHub checkpoint
+is d8b0fe2; this diagnostic follow-up is uncommitted.
 
 ## December 7 — FBCH recovered and asset failures isolated
 

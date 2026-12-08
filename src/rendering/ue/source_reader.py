@@ -12,7 +12,7 @@ import os
 from pathlib import Path
 import struct
 import sys
-from threading import Lock
+from threading import Lock, local
 from background_preparation import PreparationPool,ImageCache
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -20,6 +20,7 @@ for part in ('src/assets', 'src/transport', 'tools/remix_ingest', 'tools/m1_comp
     sys.path.insert(0, str(ROOT / part))
 
 from scene_bundle import resolve_image, texture
+from asset_budget import AssetBudget, DEFAULT_BUDGET, ScratchBudget
 from analyze_live_camera import native_matrix
 from multi_scene import frame_snapshot, FRAME_BYTES, OFFSET, MAGIC, STORE_BYTES
 
@@ -57,6 +58,10 @@ class SourceReader:
         if receiver.retain_assets:
             raise ValueError('Source reader requires ownership of decoded assets')
         self.receiver = receiver
+        self.asset_budget = getattr(receiver, 'asset_budget', DEFAULT_BUDGET)
+        if not isinstance(self.asset_budget, AssetBudget):raise ValueError('Invalid source asset budget')
+        self._scratch = ScratchBudget(self.asset_budget.preparation_bytes)
+        self._worker = local()
         self.game_root = Path(game_root)
         self.source_pid = source_pid
         self.session = receiver.name
@@ -80,24 +85,44 @@ class SourceReader:
         return self._image_cache.get(filename,lambda:self._load_image(filename))
 
     def _load_image(self, filename):
-        path = resolve_image(self.game_root, filename)
+        from PIL import Image as PillowImage
+        path = resolve_image(self.game_root, filename,max_encoded_bytes=self.asset_budget.encoded_image_bytes)
         with path.open('rb') as stream:
             # BufferedReader allocates its requested buffer even for small BMPs.
             # Bind the bounded read to the opened file, preserving change detection.
             size = os.fstat(stream.fileno()).st_size
-            if not 0 < size <= 128 * 1024 * 1024:
+            if not 0 < size <= self.asset_budget.encoded_image_bytes:
                 raise ValueError('Original image byte budget')
-            raw = stream.read(size + 1)
-        if len(raw) != size:
-            raise ValueError('Original image changed while reading')
-        description, decoded = texture(raw)
+            # Lazy header inspection preserves Pillow's decompression protection;
+            # no pixel load/conversion occurs before this single reservation.
+            position = stream.tell()
+            try:
+                with PillowImage.open(stream) as header:
+                    decoded_size = header.width * header.height * 4
+                    if header.width<=0 or header.height<=0 or decoded_size>self.asset_budget.decoded_image_bytes:
+                        raise ValueError('Decoded image byte budget')
+            finally:
+                stream.seek(position)
+            # Source pixels, RGBA conversion and output BGRA bytes are charged.
+            # Pillow/native header and allocator overhead is not a peak-RSS cap.
+            amount = size + 3*decoded_size
+            with self._scratch.reserve(amount, wait=getattr(self._worker, 'preparing', False)):
+                raw = stream.read(size + 1)
+                if len(raw) != size:
+                    raise ValueError('Original image changed while reading')
+                return self._decode_reserved_image(filename, raw, decoded_size)
+
+    def _decode_reserved_image(self, filename, raw, decoded_size):
+        # Recheck against the probed extent: a same-size concurrent header edit
+        # cannot inflate the pixel allocation beyond its reservation.
+        description, decoded = texture(raw,max_decoded_bytes=decoded_size)
         image = Image(filename, hashlib.sha256(raw).hexdigest(),
                       hashlib.sha256(decoded).hexdigest(),
                       description['width'], description['height'], decoded)
         with self._budget_lock:
-            if self.image_bytes + len(decoded) > 128 * 1024 * 1024:
-                raise ValueError('Decoded image byte budget')
-            if self.asset_bytes + self.image_bytes + len(decoded) > 256 * 1024 * 1024:
+            if self.asset_budget.image_session_bytes and self.image_bytes + len(decoded) > self.asset_budget.image_session_bytes:
+                raise ValueError(f'Decoded image session budget: used={self.image_bytes}, incoming={len(decoded)}, limit={self.asset_budget.image_session_bytes}')
+            if self.asset_budget.source_session_bytes and self.asset_bytes + self.image_bytes + len(decoded) > self.asset_budget.source_session_bytes:
                 raise ValueError('Retained source memory budget')
             self.images[filename] = image
             self.image_bytes += len(decoded)
@@ -163,7 +188,7 @@ class SourceReader:
         if mesh['header'][4] in self.retired_epochs:return
         with self._budget_lock:
             if asset.content not in self.assets:
-                if self.asset_bytes + mesh['memory_bytes'] + self.image_bytes > 256 * 1024 * 1024:
+                if self.asset_budget.source_session_bytes and self.asset_bytes + mesh['memory_bytes'] + self.image_bytes > self.asset_budget.source_session_bytes:
                     raise AssetUnavailable('Retained source asset budget')
                 self.assets[asset.content] = asset
                 self.asset_bytes += mesh['memory_bytes']
@@ -173,12 +198,17 @@ class SourceReader:
             self.origins[revision]['secondary_evidence'] = asset.secondary_evidence
 
     def _prepare_transfer(self, owner, mesh, refs):
+        self._worker.preparing = True
+        try:return self._prepare_worker_transfer(owner,mesh,refs)
+        finally:self._worker.preparing = False
+
+    def _prepare_worker_transfer(self, owner, mesh, refs):
         if self.receiver.break_models:
             from break_scene import decode_runtime_mesh
             data=decode_runtime_mesh(mesh,refs,allow_break=True)
         else:
             from live_scene import decode_mesh
-            data=decode_mesh(mesh,refs)
+            data=decode_mesh(mesh,refs,max_bytes=self.asset_budget.mesh_bytes)
         if data['header'][4]!=owner:raise ValueError('Asset transfer owner mismatch')
         digest=hashlib.sha256();digest.update(mesh);digest.update(refs)
         try: prepared = self._prepare_decoded(data)
@@ -189,6 +219,7 @@ class SourceReader:
         if self.preparation is None:self.preparation=PreparationPool(4)
 
     def close(self):
+        self._scratch.close()
         if self.preparation is not None:self.preparation.close()
 
     def admit(self):

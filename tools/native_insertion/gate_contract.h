@@ -59,7 +59,7 @@ inline void terminal(Store& s,TerminalReason reason,DWORD owner){auto& r=s.heade
  InterlockedExchange(&s.header.partial,1);InterlockedExchange(&s.header.stop,1);}
 inline uint64_t deadline(const Header& h,uint64_t start){return start+(h.frequency*h.policy+59)/60;}
 inline bool valid(const Ticket& t,const Header& h){return t.bytes==sizeof(t)&&t.version==Version&&!memcmp(t.session,h.session,16)&&t.pid==h.pid&&t.thread&&
- t.frame&&t.owner&&t.revision&&t.model&&t.source&&t.manager&&t.count&&t.count<=65536&&t.primary&&t.generation==h.generation&&
+ t.frame&&t.owner&&t.revision&&t.model&&t.source&&t.manager&&t.count&&t.count<=UINT32_MAX/120&&t.primary&&t.generation==h.generation&&
  t.sequence&&t.hash&&t.offered&&t.frameStart&&t.deadline==deadline(h,t.frameStart)&&t.offered>=t.frameStart;}
 inline void begin(Store& s,DWORD frame,DWORD thread){auto& h=s.header;if(h.stop){InterlockedExchange(&h.frame,static_cast<LONG>(frame));return;}
  const LONG prior=InterlockedCompareExchange(&h.thread,static_cast<LONG>(thread),0);if(prior&&prior!=static_cast<LONG>(thread)){InterlockedIncrement(&h.invalid);return;}

@@ -1,5 +1,13 @@
 # UE output contract v1
 
+Current qualification (December7): intact-ship multi-ship insertion is complete
+on reconciled CPU/GPU and copied-game evidence, including shared/late owners,
+mission transitions, dynamic viewport and exact native suppression. See the
+[acceptance map](../runs/2026-12-07-codex-ue-multi-ship-closeout.md). Dated pending
+statements below are historical; this is not full UE feature parity or SDK release.
+Normal early game exit uses process-exit reclamation; live in-process unload is
+a distinct outcome and is not claimed from controller exit8.
+
 Experimental backend contract. This record covers the descriptor and lease
 state machine in `src/rendering/ue/ue_output_contract.h` and
 `ue_output_leases.h`. The one-shot comparator uses explicit process arguments.

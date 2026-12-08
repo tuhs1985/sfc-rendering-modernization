@@ -1,4 +1,6 @@
 #include "SFCSceneData.h"
+#include "SFCAssetBudget.h"
+#include "RHIGlobals.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "HAL/FileManager.h"
@@ -28,8 +30,9 @@ bool LoadSFCScene(const FString& Filename,FSFCSceneData& Out,FString& Error,bool
     // Fresh temporary means a failed admission never mutates a retained asset.
     FSFCSceneData S;
     auto Fail=[&](const TCHAR* Why) { Error=Why; return false; };
+    const auto& Budget=SFCAssetBudget();if(!Budget.Valid)return Fail(TEXT("Invalid source preparation budget"));
     const int64 Size=IFileManager::Get().FileSize(*Filename);
-    if(Size<=0||Size>16*1024*1024) return Fail(TEXT("Missing or oversized source scene"));
+    if(Size<=0||uint64(Size)>Budget.definition_bytes) return Fail(TEXT("Missing or oversized source scene"));
     FString Text; TSharedPtr<FJsonObject> O;
     if(!FFileHelper::LoadFileToString(Text,*Filename)||!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text),O)||!O.IsValid()) return Fail(TEXT("Invalid source JSON"));
     if(O->HasField(TEXT("asset_reference"))){
@@ -39,7 +42,7 @@ bool LoadSFCScene(const FString& Filename,FSFCSceneData& Out,FString& Error,bool
         if(!MetadataOnly){
             const FString Path=FPaths::GetPath(Filename)/Reference;TSharedPtr<FJsonObject> Base;
             const int64 BaseSize=IFileManager::Get().FileSize(*Path);
-            if(BaseSize<=0||BaseSize>16*1024*1024||!FFileHelper::LoadFileToString(Text,*Path)||
+            if(BaseSize<=0||uint64(BaseSize)>Budget.definition_bytes||!FFileHelper::LoadFileToString(Text,*Path)||
                !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text),Base)||!Base.IsValid()||Base->HasField(TEXT("asset_reference")))return Fail(TEXT("Missing or nested local asset definition"));
             const TSharedPtr<FJsonObject> *BaseAsset=nullptr,*CurrentAsset=nullptr;FString BaseSession,CurrentSession,BaseContent,CurrentContent;
             if(!Base->TryGetObjectField(TEXT("asset"),BaseAsset)||!O->TryGetObjectField(TEXT("asset"),CurrentAsset)||
@@ -72,9 +75,11 @@ bool LoadSFCScene(const FString& Filename,FSFCSceneData& Out,FString& Error,bool
     if(!MetadataOnly){
     const Values *Points=nullptr,*Corners=nullptr,*Indices=nullptr,*Groups=nullptr;
     if(!O->TryGetArrayField(TEXT("positions"),Points)||Points->IsEmpty()||Points->Num()>65536||
-       !O->TryGetArrayField(TEXT("corners"),Corners)||Corners->IsEmpty()||Corners->Num()>32768||
-       !O->TryGetArrayField(TEXT("indices"),Indices)||Indices->IsEmpty()||Indices->Num()>8192*3||Indices->Num()%3||
+       !O->TryGetArrayField(TEXT("corners"),Corners)||Corners->IsEmpty()||uint64(Corners->Num())>Budget.mesh_bytes/28||
+       !O->TryGetArrayField(TEXT("indices"),Indices)||Indices->IsEmpty()||uint64(Indices->Num())>Budget.mesh_bytes/4||Indices->Num()%3||
        !O->TryGetArrayField(TEXT("groups"),Groups)||Groups->IsEmpty()||Groups->Num()>256) return Fail(TEXT("Unsupported source counts"));
+    if(256ull+uint64(Points->Num())*12+uint64(Corners->Num())*28+uint64(Indices->Num()/3)*36+uint64(Groups->Num())*40>Budget.mesh_bytes)
+        return Fail(TEXT("Source geometry byte budget"));
     for(const auto& P:*Points) {
         TArray<double> V; if(!Numbers(P,3,V)) return Fail(TEXT("Invalid position"));
         const FVector3f Position(V[0],V[1],V[2]);
@@ -113,8 +118,11 @@ bool LoadSFCScene(const FString& Filename,FSFCSceneData& Out,FString& Error,bool
     for(const auto& G:S.Groups) {
         if(S.Images.Contains(G.Image)) continue;
         const TSharedPtr<FJsonObject>* R=nullptr; int64 W,H; FString File;
-        if(!(*Images)->TryGetObjectField(G.Image,R)||!Integer(*R,TEXT("width"),W)||!Integer(*R,TEXT("height"),H)||W<=0||W>4096||H<=0||H>4096||!(*R)->TryGetStringField(TEXT("file"),File)||File.IsEmpty()||File!=FPaths::GetCleanFilename(File)||File==TEXT("..")) return Fail(TEXT("Invalid image descriptor"));
-        Bytes+=W*H*4; if(Bytes>128*1024*1024) return Fail(TEXT("Image budget exceeded"));
+        if(!(*Images)->TryGetObjectField(G.Image,R)||!Integer(*R,TEXT("width"),W)||!Integer(*R,TEXT("height"),H)||W<=0||W>MAX_int32||H<=0||H>MAX_int32||
+           (GMaxTextureDimensions&&(uint64(W)>GMaxTextureDimensions||uint64(H)>GMaxTextureDimensions))||
+           !(*R)->TryGetStringField(TEXT("file"),File)||File.IsEmpty()||File!=FPaths::GetCleanFilename(File)||File==TEXT("..")) return Fail(TEXT("Invalid image descriptor or hardware extent"));
+        if(uint64(W)*uint64(H)*4>Budget.decoded_image_bytes)return Fail(TEXT("Decoded image byte budget"));
+        Bytes+=W*H*4; if(Budget.image_session_bytes&&uint64(Bytes)>Budget.image_session_bytes) return Fail(TEXT("Image budget exceeded"));
         FSFCSceneData::FImage Image; Image.Width=W; Image.Height=H;
         if(!(*R)->TryGetStringField(TEXT("original_sha256"),Image.OriginalHash)||Image.OriginalHash.Len()!=64||
            !(*R)->TryGetStringField(TEXT("sha256"),Image.DecodedHash)||Image.DecodedHash.Len()!=64) return Fail(TEXT("Missing original image identity"));

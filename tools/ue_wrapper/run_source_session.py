@@ -30,6 +30,8 @@ class ReadOnlySession(Session):
     def _prepare(self):
         p=argparse.ArgumentParser(description=__doc__);p.add_argument('--execute',action='store_true');self.args=p.parse_args(self.argv)
         self.args.budget_seconds=285;self.args.native_resolution=False;self.args.damage_textures=False;self.args.break_models=False
+        from asset_budget import load_budget
+        self.asset_budget=load_budget(CONTEXT.setting('asset-preparation.toml'))
         self.service=None;self.inspection_summary={};self.ue_exe=package()
         if self.args.execute:
             if not C.windll.shell32.IsUserAnAdmin():raise ValueError('Use the established elevated parent')
@@ -60,7 +62,7 @@ class ReadOnlySession(Session):
         from scene_receiver import Receiver
         from live_owner_timing import initialize
         import multi_scene
-        self.receiver=Receiver(retain_assets=False)
+        self.receiver=Receiver(retain_assets=False,asset_budget=self.asset_budget)
         initialize(self.receiver.channel,persistent=True);multi_scene.initialize(self.receiver.channel)
         self.env=source_environment(os.environ,self.session,self.receiver.name,TEST/'StarFleetOP.exe')
         self.component_path=CONTEXT.artifact('remix-runtime/native-light-tests/m1_light_component.dll')

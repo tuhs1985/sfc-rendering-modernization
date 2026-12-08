@@ -87,7 +87,7 @@ def prepared_packet(identity,path_id,row,signature,fields):
     content=bytes.fromhex(signature)
     if len(content)!=32 or not any(content) or len(fields)!=4:raise ValueError('Prepared catalog identity')
     geometry,images,replay_hash,image_hash=fields
-    if not all(type(v)is int and 0<v<=0xffffffffffffffff for v in fields) or geometry>2*1024*1024 or images>128*1024*1024:
+    if not all(type(v)is int and 0<v<=0xffffffffffffffff for v in fields) or geometry>128*1024*1024 or images>0xffffffff:
         raise ValueError('Prepared catalog byte bounds')
     raw=ASSET.pack(identity,path_id,row[1],row[7],row[5],row[6],geometry,images,content,replay_hash,image_hash,0)
     return raw[:-8]+struct.pack('<Q',fnv(raw[:-8]))

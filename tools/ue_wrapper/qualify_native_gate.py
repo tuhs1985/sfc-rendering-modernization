@@ -23,6 +23,9 @@ def qualification_files():
         'tools/remix_runtime/d3d9_game_receiver.h','tools/remix_runtime/ship_replacement_compositor.h',
         'tools/remix_runtime/return_addon.cpp','tools/m1_component/m1_component.cpp',
         'tools/m1_component/m1_live_scene.h','tools/m1_component/m1_break_scene_methods.h',
+        'tools/m1_component/m1_budget_mesh.h','tools/scene_bridge/asset_stream.h',
+        'src/transport/asset_stream.py','src/transport/live_scene.py','src/transport/scene_receiver.py',
+        'src/assets/mesh_decode.py','src/assets/asset_budget.py',
         'tools/remix_runtime/source_timing_fixture.h','tests/ue_native_gate_fixture.cpp',
         'artifacts/ue-foundation/gpu-exchange/ue_native_gate_fixture.exe',
         'artifacts/ue-foundation/gpu-exchange/ue_output_receiver.exe',
@@ -121,12 +124,17 @@ def run(exe,scene,consumer,fixture,output,*,replacement=False,disconnect=False,l
         # No geometry/catalogue is supplied for this owner.
         row_data.insert(0,unknown)
     rows=output/'rows.bin';rows.write_bytes(b''.join(struct.pack('<96I',*r) for r in row_data))
-    receiver=Receiver(retain_assets=False);native=None;service=None
+    from asset_budget import DEFAULT_BUDGET
+    streaming=len(mesh)+len(refs)>2*1024*1024 or bool(secondary_payload and sum(map(len,secondary_payload))>2*1024*1024)
+    receiver=Receiver(retain_assets=False,asset_budget=DEFAULT_BUDGET if streaming else None);native=None;service=None
     try:
         channel=receiver.channel;initialize(channel,persistent=True);wire.initialize(channel)
-        channel.write(12,struct.pack('<I',1));channel.write(65536,mesh+refs)
-        channel.write(256,struct.pack('<6I',1,0,len(mesh),len(refs),header[4],definition['asset']['revision']))
-        pending=[]
+        channel.write(12,struct.pack('<I',1))
+        pending=[];streams={}
+        if streaming:pending.append((mesh,refs,header[4],definition['asset']['revision']))
+        else:
+            channel.write(65536,mesh+refs)
+            channel.write(256,struct.pack('<6I',1,0,len(mesh),len(refs),header[4],definition['asset']['revision']))
         if lifetimes or cohort:
             for index,variant in enumerate(capture_rows[1:],1):
                 captured_mesh,captured_refs=secondary_payload if secondary_payload and (index in (1,3,4) if cohort_lifetimes else index%2) else (mesh,refs)
@@ -147,6 +155,20 @@ def run(exe,scene,consumer,fixture,output,*,replacement=False,disconnect=False,l
         def feed():
             nonlocal late_release
             for slot in range(4):
+                if streaming:
+                    from asset_stream import descriptor,SLOT_BYTES
+                    generation,ack=struct.unpack('<2I',channel.read(256+slot*64,8))
+                    if generation!=ack:continue
+                    state=streams.get(slot)
+                    if state and state[4]==len(state[0])+len(state[1]):del streams[slot];state=None
+                    if state is None:
+                        if not pending:continue
+                        state=[*pending.pop(0),0];streams[slot]=state
+                    clone,references,owner,revision,offset=state
+                    combined=clone+references;chunk=combined[offset:offset+SLOT_BYTES]
+                    channel.write(65536+slot*SLOT_BYTES,chunk)
+                    channel.write(256+slot*64,descriptor(generation+1,ack,len(chunk),len(clone),owner,revision,len(references),offset))
+                    state[4]+=len(chunk);continue
                 if not pending:break
                 generation,ack=struct.unpack('<2I',channel.read(256+slot*64,8))
                 if generation!=ack:continue

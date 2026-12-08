@@ -1,4 +1,5 @@
 #include "SFCInspectionMode.h"
+#include "SFCAssetBudget.h"
 #include "SFCGameOutput.h"
 #include "SFCAssetPreparation.h"
 #include "SFCGpuExchangeCheck.h"
@@ -44,6 +45,7 @@ void ASFCInspectionMode::Fail(const FString& Why) {
 }
 void ASFCInspectionMode::BeginPlay() {
     Super::BeginPlay(); Started=FPlatformTime::Seconds(); FString Input,Error;
+    if(!SFCAssetBudget().Valid){Fail(TEXT("Invalid source preparation budget"));return;}
     Diagnostics=FParse::Param(FCommandLine::Get(),TEXT("SFCDiagnostics"));
     FParse::Value(FCommandLine::Get(),TEXT("SFCOutput="),OutputDirectory);
     FParse::Value(FCommandLine::Get(),TEXT("SFCFrame="),Frame);

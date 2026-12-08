@@ -4,6 +4,17 @@
 
 ## Connection points
 
+December7 branch extension: source mapping additionally negotiates AST1 budgeted
+asset chunks for UE checkouts. Frames/owners, D3D9 submission and GPU insertion
+contracts are unchanged. Active asset consumers must inspect that capability and
+use its intermediate/final ACK semantics; mapping version4 alone does not identify
+the extension. Absence preserves legacy transfers. Budgets freeze at startup and
+source pixels stay original. [Descriptor and ownership](contracts/UE_SOURCE.md#budgeted-assets-ast1-december7-implementation).
+Standalone implementation and actual NCL/FCA/fighter replacement are qualified.
+The UE intact-ship multi-ship increment is16/16 complete; see the
+[acceptance map and scope](runs/2026-12-07-codex-ue-multi-ship-closeout.md).
+This does not establish feature parity or a stable public DLL SDK.
+
 The project will deliver this interface as a reusable DLL and its necessary
 supporting components, with documentation and a consumer example. The second
 deliverable is a UE5 wrapper built on that interface. The current experimental
@@ -462,3 +473,12 @@ or session, unexpected code, publication and device failures remain distinct err
 Budgets and source-before-suppression/GPU lease rules are preserved.
 
 [Implementation and qualification](runs/2026-12-07-codex-ue-asset-isolation.md).
+
+### UE source retention policy (December7 clarification)
+
+UE source consumers retain shared assets/images on demand with no default aggregate
+cache byte ceiling. Startup fields image_session_bytes/source_session_bytes use
+zero for unrestricted aggregate retention; positive values explicitly opt into a
+restricted deployment. These fields are local consumer policy, not an AST1 wire
+change or an allocation promise. Per-transfer, scratch and hardware constraints
+remain separate. See [UE source contract](contracts/UE_SOURCE.md).

@@ -1,5 +1,26 @@
 # UE wrapper foundation qualification
 
+The intact-ship multi-ship increment is complete (16/16). See the
+[evidence reconciliation and remaining scope](../../docs/runs/2026-12-07-codex-ue-multi-ship-closeout.md).
+Existing dated fixture descriptions below do not imply all UE features are ready.
+
+## Source asset capacity (December7 branch)
+
+UE checkout reads `tools/remix_runtime/config/asset-preparation.toml` before launch.
+Restart after editing it. The comments describe byte budgets, working-memory
+overhead and a larger-texture example. It does not resize images or change appearance.
+The source mapping's opt-in AST1 extension chunks larger assets across existing
+slots; legacy Remix paths stay unchanged. Actual NCL/FCA and31fighter-owner replacement is live-confirmed.
+
+CPU/native IPC qualification, without SFC or GPU:
+
+```powershell
+& tools/ue_wrapper/build_asset_stream.ps1 -Output artifacts/ue-foundation/asset-stream-unique-run
+```
+
+Use a fresh output directory. [Contract](../../docs/contracts/UE_SOURCE.md#budgeted-assets-ast1-december7-implementation)
+and [qualified results/coverage limits](../../docs/runs/2026-12-07-codex-budgeted-source-assets.md).
+
 Development tooling, not part of the Remix alpha. The application source is
 `src/ue_wrapper`; the original `src/ue5_proof` remains the comparison reference.
 Use UE **5.8.4 CL 58902052**, the installed MSVC 14.44 toolchain and
@@ -105,7 +126,7 @@ admission and ExtraFrame synchronization. Gate records are bounded to 8MiB;
 no continuous screenshots are recorded. Required asset definitions/images are
 working files. Originals remain enabled, and no source image/UV is rewritten.
 Known limitations: unique configured player fixture, base materials only,
-no UE weapon lights/damage/break feature-parity claim. Live gameplay is pending.
+no UE weapon lights/damage/break feature-parity claim. Intact-ship multi-ship gameplay is qualified; full feature parity remains separate.
 
 Standalone qualification tools: qualify_live_output.py verifies actual fresh
 source assets/registry and independently sampled pixels; --native-insertion

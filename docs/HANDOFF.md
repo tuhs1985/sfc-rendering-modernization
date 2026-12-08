@@ -5,6 +5,129 @@ Diagnostic tools, triggers, limits and known pitfalls: [diagnostic reference](DI
 The tracker is a sponsor-facing summary; the newest authoritative checkpoint below controls technical work.
 
 
+## Current checkpoint — December7 UE multi-ship increment complete (16/16)
+
+Sponsor requests reconciliation/closeout and confirms latest early exit. All four
+remaining tasks3.8/4.1/4.2/4.3 are complete on retained live/CPU/GPU evidence.
+[Acceptance map and timings](runs/2026-12-07-codex-ue-multi-ship-closeout.md):
+actual NCL/FCA/31fighters,49/49latest owners inserted, mixed/shared/late models,
+two missions with correct shields/text, adaptive viewport and chunked larger assets.
+147focused tests and three current launcher preflights pass. No new gameplay,
+build or source-code change needed for closeout. Raw reports remain untouched.
+
+Controller exit8/clean_unloaded=false on intentional normal game exit means
+process-exit reclamation, not failed cleanup; proxy/files/settings restored,
+controller exited. Preserve that distinction rather than rewriting native success.
+Latest first committed Present0.431s after first recorded Present (not all-owner
+readiness), source-to-Present median14.035ms/p9515.249ms; one isolated requested
+miss, no invalid/partial output. Output slots2/pending request1 remain bounded.
+
+December8 sponsor requests commit/push of this validated increment to
+codex/ue-native-insertion, preserving the unmerged branch. This checkpoint travels
+with that backup commit; prior GitHub backup was d8b0fe2. Public Remix alpha is
+untouched. Next action after verified push is selecting the next UE increment. Lights/damage/breaks/cloak/background
+coverage and stable SDK/UE release remain separate; do not claim the wrapper done.
+
+## Previous checkpoint — December7 fleet confirms FCA and31fighters loaded
+
+Run20261208-043945-946155-in-game:49/49bindings admitted; every owner has native
+insertion/suppression receipts. FCA3831insertions; all31FFT/HFT/IFT/KFT/ZFT fighter
+owners inserted. Both aggregate session limits0;147.12MiB images exceeds old128MiB
+cap without any asset preparation/UE rejection.3947committed frames,1requested
+miss,0invalid/partial. Original files/settings unchanged and proxy restored.
+Controller exit8: target exited before explicit module removal (not loading fault);
+no controller left running. [Evidence](runs/2026-12-07-codex-fca-scene-budget.md).
+Loading is verified from receipts; no independent full-scene visual claim. No new
+source edits/commit; wider OpenSpec gameplay gates stay open.
+
+## Previous checkpoint — December7 demand-grown retained caches
+
+Sponsor rejected merely increasing fixed cache ceilings. Retained image/source
+limits default to zero (no aggregate cap), coherently in TOML/Python/UE; positive
+values are optional restrictions. Assets allocate on demand and remain shared.
+Per-file/scratch/native/protocol/hardware checks are unchanged.73UE/7budget tests
+pass. Shipping rebuild and all four GPU/native modes pass (60commits each; mixed
+FCA/NCL442suppressions,0invalid/partial); three launcher preflights pass. See the [FCA record](runs/2026-12-07-codex-fca-scene-budget.md) for package
+qualification. Repeat the same fleet launcher for live acceptance. No commit.
+
+## Previous checkpoint — December7 FCA shared-cache default corrected; live recheck next
+
+Run20261208-041112 includes working NCL replacement (1111inserted/suppressed).
+FCA owner14/revision24 and10later fighter bindings lacked shared image-cache space:
+the scene hit134152400of134217728bytes. FCA pylin.bmp is only1MiB. All45saved packets
+now admit original images:19assetsets,264images,166852816imagebytes and31377360
+estimated geometry bytes, zero unavailable bindings.
+
+TOML/Python/UE defaults now512MiB retained images/1GiB estimated source, on demand;
+individual-image128MiB and other budgets unchanged. Session exhaustion reports
+used/incoming/limit separately, and diagnostic checkouts notify once per binding.
+71UE/24asset/9scene checks and rebuilt Shipping mixed FCA/NCL60-frame native/GPU
+replacement pass; all preflights valid. [Evidence](runs/2026-12-07-codex-fca-scene-budget.md).
+Next repeat the same fleet for corrected live appearance. No game assets/appearance/
+timing changes. Work remains uncommitted above GitHubd8b0fe2 on codex/ue-native-insertion.
+
+## Previous checkpoint — December 7 budgeted/chunked assets implemented; NCL checkout next
+
+Sponsor approved capacity correction for future model/texture mods. Startup-frozen
+asset-preparation.toml replaces inherited UE count/image-axis assumptions with byte
+budgets;16MiB combined asset default, larger values configurable. AST1 capability
+uses reserved base160 and extended descriptors on existing four2MiB slots. Partial
+ACKs release copied chunks only; final ACK follows whole consumption. Native buffers
+are preallocated; callback paths do not grow them. Python/UE/catalogue/native gate
+accept the coherent larger bounds. Original images and appearance remain unchanged.
+Independent review's diagnostic-only premature-anchor issue is corrected.
+
+Real x86 source worker -> Python larger-than-slot transfer passes alongside another
+owner; x86/x64 NCL-count and budget-bound capture tests pass. Packaged Shipping
+player/fleet modes and24,000-triangle2.92MiB chunked cohort replacement pass60frames
+with zero post-first misses/invalid/partial. Original-size4097x1 texture passes GPU
+colour/depth comparisons. [Detailed implementation/evidence/limits](runs/2026-12-07-codex-budgeted-source-assets.md).
+Current alpha is untouched; no new game copy/archive; all changes uncommitted.
+
+Next: run tools/ue_wrapper/start_cohort_replacement_session.cmd with the same NCL
+and other ships, camera/menu changes, shields/text and late fighters. Confirm its
+visible replacement and review retained owner counters. Actual NCL appearance is
+not claimed from larger synthetic fixtures. Task3.8/gameplay acceptance remain open.
+Source16-bit position indices/current256-group coverage and legacy break variants
+remain explicit limits; budgets do not promise unlimited RAM or8K gameplay.
+
+## Previous checkpoint — December 7 NCL exceeds inherited geometry capacity
+
+Run `20261207-223637-948521-in-game` now provides native per-owner counters.
+All29 published owners replaced; FBCH owner6/revision8 inserted/suppressed6,445
+times with no unavailable results. Sponsor identifies the native-only ship as
+Federation NCL. Shiplist maps it to fcl/fcl.mod; that file has13,988 triangles and
+41,964 corners, exceeding capture8,192/32,768. No FCL asset reaches UE. Native
+capture returns Count and latches owner failed until identity/LOD changes.
+This limit predates the FBCH fix (present at c9e85ca). Decoder, native suppression
+and UE definition import independently repeat those limits. The actual mesh packet
+is1,763,000 bytes before refs, below2MiB, but native preallocated-array memory must
+be accounted for when coordinating a capacity fix. No capacity/runtime changes
+made this review. [Exact evidence and required boundaries](runs/2026-12-07-codex-ue-fbch-live-review.md#next-live-run--ncl-exceeds-inherited-geometry-limits).
+Next correct those limits coherently and qualify NCL plus existing fleet paths;
+do not ask for another discovery run to re-establish this blocker. Uncommitted
+shutdown diagnostics from the previous increment remain; GitHub d8b0fe2 unmerged.
+
+## Previous live review — December 7 FBCH admitted; reported missing model unresolved
+
+Run `20261207-220907-198229-in-game` includes FBCH owner10/revision17.
+All 50 definitions were admitted by UE with zero asset rejections/unavailable
+assets; the earlier secondary-field preparation failure is absent. Fleet native
+insertion continues (4,234 committed frames; one readiness miss). Sponsor reports
+a model did not load, identity not yet confirmed. Aggregate admission/frame counts
+do not establish that owner's pixels or suppression. Per-owner counters exist in
+native shared memory but are not retained by the current live report. Next join
+the reported owner through eligibility/subset/native insertion rather than assume
+another texture failure. [Evidence and limits](runs/2026-12-07-codex-ue-fbch-live-review.md).
+Sponsor clarifies one ship stayed native while other replacements worked.
+Development checkout now saves existing per-owner insertion/suppression/unavailable
+counters once after stop, joined to model names under
+`source_inspection.native_owner_counters`. No per-frame logging, renderer/wire or
+appearance change. Seven focused tests (actual shared mapping included), full
+60-test UE discovery, replacement preflight and strict OpenSpec validation pass.
+Repeat the same larger scenario with the unchanged launcher; counter absence is
+inconclusive, not a diagnosis. No new commit; gameplay acceptance pending.
+
 ## GitHub backup — December 7
 
 Sponsor authorized committing and pushing the accumulated approved work to

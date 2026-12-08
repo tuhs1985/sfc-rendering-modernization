@@ -8,6 +8,31 @@ class AdmissionCheckoutService(CohortSourceService):
     def arguments(self):
         return super().arguments()+['-SFCDiagnostics','-SFCReadinessProbe',f'-SFCOutput={self.folder}']
 
+    def poll(self):
+        super().poll()
+        unavailable=self.reader.unavailable_assets
+        if len(unavailable)==getattr(self,'_unavailable_count',0):return
+        reported=getattr(self,'_reported_unavailable',set())
+        for revision,item in unavailable.items():
+            if revision not in reported:
+                print(f"Using SFC model: {item['model']}: {item['reason']}",flush=True)
+                reported.add(revision)
+        self._reported_unavailable=reported;self._unavailable_count=len(unavailable)
+
+    def stop(self):
+        try:
+            super().stop()
+        finally:
+            # The parent still owns the source mapping here. Native counters
+            # survive game exit; retain them once, never in the frame poller.
+            from cohort_diagnostics import snapshot
+            self.native_owner_counters=snapshot(self.receiver,self.reader)
+
+    def summary(self):
+        result=super().summary()
+        result['native_owner_counters']=getattr(self,'native_owner_counters',{'status':'not_sampled'})
+        return result
+
 class CohortAdditiveSession(AdditiveSession):
     preflight_message='UE multi-ship additive preflight PASS. No game or renderer started.'
 

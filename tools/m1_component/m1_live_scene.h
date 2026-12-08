@@ -1,5 +1,8 @@
 #pragma once
 #include "m1_live_bridge.h"
+#include "m1_budget_mesh.h"
+#include "../scene_bridge/asset_stream.h"
+#include <memory>
 #include "../scene_bridge/scene_capacity.h"
 #include "m1_present_calibration.h"
 #include "../d3d9_proof/live_owner_wire.h"
@@ -26,6 +29,10 @@ constexpr DWORD kSceneAssetBytes=2*1024*1024,kSceneAssets=4,kSceneData=65536;
 // Asset descriptors:256 + slot*64; generation,ack,meshbytes,refsbytes,owner,revision.
 struct SceneAsset {
     LiveMeshPacket mesh;
+    std::unique_ptr<BudgetMeshPacket> budgetMesh;
+    std::string encodedMesh,encodedRefs;
+    DWORD streamSlot=0xffffffffu,streamOffset=0;
+    template<class F>decltype(auto) visit(F f){if(budgetMesh)return f(*budgetMesh);return f(mesh);}
     LiveTextureReferences refs;
     DWORD revision=0;
     sfc_break::Metadata piece{};
@@ -54,6 +61,8 @@ struct LiveScene {
     bool lightTuning=false,sourceTiming=false,lifecycleCapture=false,performance=false,damageEnabled=false,playSession=false;
     DWORD damageUnqualified=0,damageDisagreements=0;
     DWORD calibrationMisses=0;
+    DWORD assetBudget=0,streamRejected=0;
+    DWORD polygonBudget()const{return assetBudget&&assets[0].budgetMesh?assets[0].budgetMesh->kPolygons:8192;}
     // Default-off diagnostic journal, protected by the existing nonwaiting mailbox.
     // Independent of the latest-state table: a retirement cannot be coalesced away.
     std::array<std::array<DWORD,96>,256> lifecycle{};
@@ -88,6 +97,13 @@ struct LiveScene {
         if(!view){close();return false;}
         const auto* h=reinterpret_cast<DWORD*>(view);
         if(h[0]!=kLiveMagic || h[1]!=scene_capacity::Version || h[2]!=kSceneBytes || h[3]!=0){close();return false;}
+        asset_stream::Capability capability{};memcpy(&capability,view+asset_stream::Offset,sizeof(capability));
+        if(capability.magic){
+            if(!asset_stream::valid(capability)){close();return false;}
+            assetBudget=capability.budget;
+            try{for(auto& a:assets){a.budgetMesh=std::make_unique<BudgetMeshPacket>();a.budgetMesh->configure(assetBudget);}}
+            catch(const std::exception&){close();return false;}
+        }
         const auto hex=name.substr(name.size()-32);
         for(DWORD i=0;i<4;++i)if(h[4+i]!=std::stoul(hex.substr(i*8,8),nullptr,16)){close();return false;}
         output=directory;stop_event=CreateEventW(nullptr,TRUE,FALSE,nullptr);
@@ -150,7 +166,9 @@ struct LiveScene {
         effectLights=nullptr;sharedLights=nullptr;
 #endif
         if(view){UnmapViewOfFile(view);view=nullptr;}if(mapping){CloseHandle(mapping);mapping=nullptr;}
-        if(stop_event){CloseHandle(stop_event);stop_event=nullptr;}}
+        if(stop_event){CloseHandle(stop_event);stop_event=nullptr;}
+        for(auto& a:assets){a.budgetMesh.reset();a.encodedMesh.clear();a.encodedRefs.clear();a.streamSlot=0xffffffffu;a.streamOffset=0;}
+        assetBudget=0;}
     bool stop(){InterlockedExchange(&enabled,0);
 #ifdef SFC_NATIVE_LIGHT_DISCOVERY
         InterlockedExchange(&lights.active,0);
@@ -212,11 +230,12 @@ struct LiveScene {
             if(revisions==((calibration&&!cohort.store)?8:kSceneRevisions)){o.failed=true;++capture_failures;}
             else for(auto& a:assets)if(InterlockedCompareExchange(&a.ready,0,0)==0){
                 last_capture_frame=id.frame;++capture_attempts;LARGE_INTEGER before{},after{};QueryPerformanceCounter(&before);
-                const auto result=capture_mesh(a.mesh,id,read,valid,damageEnabled);
-                bool triangles=result==MeshStatus::Complete;
-                if(triangles)for(DWORD p=0;p<a.mesh.header[MeshPolygons];++p)triangles &= a.mesh.polygons[p].header[0]==3;
-                if(triangles && std::memcmp(a.mesh.header.data()+MeshLodCount,lod.data(),12))triangles=false;
-                if(triangles)capture_texture_references(a.refs,a.mesh,read,valid);
+                const bool triangles=a.visit([&](auto& mesh){
+                    bool good=capture_mesh(mesh,id,read,valid,damageEnabled)==MeshStatus::Complete;
+                    if(good)for(DWORD p=0;p<mesh.header[MeshPolygons];++p)good &= mesh.polygons[p].header[0]==3;
+                    if(good&&std::memcmp(mesh.header.data()+MeshLodCount,lod.data(),12))good=false;
+                    if(good)capture_texture_references(a.refs,mesh,read,valid);return good;
+                });
                 QueryPerformanceCounter(&after);if(after.QuadPart-before.QuadPart>max_capture_ticks)max_capture_ticks=after.QuadPart-before.QuadPart;
                 if(!triangles || a.refs.status!=1){o.failed=true;++capture_failures;break;}
                 a.piece={};a.revision=++revisions;o.revision=a.revision;MemoryBarrier();InterlockedExchange(&a.ready,1);break;
@@ -323,6 +342,48 @@ struct LiveScene {
         ++persistentFrames;persistentTicks+=ticks;if(ticks>persistentMaxTicks)persistentMaxTicks=ticks;
     }
 #include "m1_break_scene_methods.h"
+    void sendStream(SceneAsset& a,std::array<DWORD,4>& generations,bool& failed,DWORD& transfers){
+        if(a.encodedMesh.empty()){
+            std::ostringstream mesh(std::ios::binary),refs;
+            const bool good=a.visit([&](auto& packet){return packet.write(mesh)&&write_texture_references(refs,a.refs,packet,false);});
+            a.encodedMesh=mesh.str();a.encodedRefs=refs.str();
+            if(!good||a.piece.owner||a.encodedMesh.size()+a.encodedRefs.size()>assetBudget){
+                ++streamRejected;
+                std::ofstream reason(output+L"\\LIVE-SCENE-001-unavailable-"+std::to_wstring(a.revision)+L".json");
+                reason<<"{\"revision\":"<<a.revision<<",\"reason\":\"Asset exceeds negotiated byte budget or unsupported stream variant\"}";
+                a.encodedMesh.clear();a.encodedRefs.clear();InterlockedExchange(&a.ready,0);return;
+            }
+            const auto stem=output+L"\\LIVE-SCENE-001-asset-"+std::to_wstring(a.revision);
+            std::ofstream mf(stem+L".bin",std::ios::binary),rf(stem+L".json",std::ios::binary);
+            mf.write(a.encodedMesh.data(),static_cast<std::streamsize>(a.encodedMesh.size()));
+            rf.write(a.encodedRefs.data(),static_cast<std::streamsize>(a.encodedRefs.size()));
+            if(!mf||!rf)failed=true;
+        }
+        if(a.streamSlot==0xffffffffu){
+            for(DWORD slot=0;slot<4;++slot){
+                bool held=false;for(const auto& other:assets)held|=other.streamSlot==slot;
+                auto* d=reinterpret_cast<DWORD*>(view+256+slot*64);
+                if(!held&&DWORD(InterlockedCompareExchange(reinterpret_cast<LONG*>(d+1),0,0))==generations[slot]){a.streamSlot=slot;break;}
+            }
+            if(a.streamSlot==0xffffffffu)return;
+        }
+        const DWORD slot=a.streamSlot;auto* d=reinterpret_cast<DWORD*>(view+256+slot*64);
+        if(DWORD(InterlockedCompareExchange(reinterpret_cast<LONG*>(d+1),0,0))!=generations[slot])return;
+        const DWORD mesh=static_cast<DWORD>(a.encodedMesh.size()),refs=static_cast<DWORD>(a.encodedRefs.size()),total=mesh+refs;
+        if(a.streamOffset==total){
+            a.encodedMesh.clear();a.encodedRefs.clear();a.streamSlot=0xffffffffu;a.streamOffset=0;
+            ++transfers;InterlockedExchange(&a.ready,0);return;
+        }
+        const DWORD offset=a.streamOffset,n=(total-offset)<kSceneAssetBytes?total-offset:kSceneAssetBytes;
+        auto* out=view+kSceneData+slot*kSceneAssetBytes;
+        const DWORD fromMesh=offset<mesh?((mesh-offset)<n?mesh-offset:n):0;
+        if(fromMesh)memcpy(out,a.encodedMesh.data()+offset,fromMesh);
+        if(n>fromMesh)memcpy(out+fromMesh,a.encodedRefs.data()+(offset+fromMesh-mesh),n-fromMesh);
+        const DWORD owner=a.visit([](const auto& packet){return packet.header[MeshOwner];});
+        d[2]=n;d[3]=mesh;d[4]=owner;d[5]=a.revision;d[6]=refs;d[7]=offset;d[8]=total;d[9]=a.revision;
+        d[10]=(offset+n==total)?1u:0u;d[11]=1;for(DWORD i=12;i<16;++i)d[i]=0;
+        a.streamOffset+=n;MemoryBarrier();InterlockedExchange(reinterpret_cast<LONG*>(d),++generations[slot]);
+    }
     static DWORD WINAPI run(void* raw){
         auto& b=*static_cast<LiveScene*>(raw);
         InterlockedExchange(reinterpret_cast<LONG*>(b.view+12),1);
@@ -361,6 +422,7 @@ struct LiveScene {
                 for(DWORD slot=0;slot<kSceneAssets;++slot){
                     auto* d=reinterpret_cast<DWORD*>(b.view+256+slot*64);
                     const auto ack=static_cast<DWORD>(InterlockedCompareExchange(reinterpret_cast<LONG*>(d+1),0,0));
+                    if(b.assetBudget&&!asset_stream::final_chunk(d))continue;
                     if(effect_probe::select_acknowledged_anchor(b.directSource.store->header,generations[slot],ack,d[4],d[5]))break;
                 }
             }
@@ -386,6 +448,7 @@ struct LiveScene {
             }
 #endif
             for(auto& a:b.assets)if(InterlockedCompareExchange(&a.ready,0,0)==1){
+                if(b.assetBudget){b.sendStream(a,generations,failed,transfers);continue;}
                 for(DWORD slot=0;slot<4;++slot){
                     auto* d=reinterpret_cast<DWORD*>(b.view+256+slot*64);
                     if(InterlockedCompareExchange(reinterpret_cast<LONG*>(d+1),0,0)!=static_cast<LONG>(generations[slot]))continue;

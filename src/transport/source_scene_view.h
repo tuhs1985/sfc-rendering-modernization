@@ -67,8 +67,8 @@ inline Status catalog(const void* base,size_t bytes,uint32_t index,Asset& result
     if(load(slot.guard)!=before)return Status::Retry;
     bool content=false;for(auto byte:result.content)content|=byte!=0;
     return result.id==index+1&&result.path_id&&result.path_id<=Assets&&result.owner&&result.revision&&
-        result.model&&result.source&&result.geometry_bytes&&result.geometry_bytes<=2*1024*1024&&
-        result.image_bytes<=128*1024*1024&&content&&result.replay_hash&&result.textures_hash&&
+        result.model&&result.source&&result.geometry_bytes&&result.geometry_bytes<=128*1024*1024&&
+        content&&result.replay_hash&&result.textures_hash&&
         result.checksum==hash(&result,offsetof(Asset,checksum))?Status::Ready:Status::InvalidFrame;
 }
 inline Status owner_state(const void* base,size_t bytes,uint32_t index,Row& result){

@@ -29,11 +29,14 @@ ue-multi-ship-output delta and design.md; player-only behavior is the baseline.
 
 - [x] 3.7 Implement sponsor-approved asset failure isolation and saved FBCH recovery: attempt valid primary/base textures despite unresolved optional secondary data, retain explicit unresolved source evidence, keep unusable assets native without stopping ready ships, verify exact transfer ACK/identity/lifetime and actual GPU/native output, and prepare sponsor checkout.
 
+- [x] 3.8 Implement December7 sponsor-approved budgeted source assets: startup-frozen configurable geometry/image/preparation byte budgets; preallocated native capture; negotiated chunk transfer beyond unchanged2MiB slots; exact reassembly/ACK/session/owner/revision handling; coordinated byte-based native/Python/UE admission, preserved original image dimensions and per-asset fallback; qualify NCL and multi-slot larger assets, cancellation/reuse and memory limits before gameplay.
+
 ## 4. Bounded gameplay and continuity
 
-- [ ] 4.1 Prepare a default-off offset additive cohort launcher in the existing verified game copy after standalone gates pass; verify read-only preflight, run limits/recovery and no image recording prerequisites, then obtain sponsor mixed-model/shared-model and late-newcomer observations.
-- [ ] 4.2 After additive acceptance, prepare zero-offset cohort replacement and obtain sponsor two-/six-ship gameplay with camera switches, shields/text, a late ship and mission transitions; verify exact per-member commits/suppression, native fallback, normal exit/restoration and no repeated ordinary-camera gaps.
-- [ ] 4.3 Compare current timings/occupancy, cold setup versus warm reuse and misses/streaks against the retained player baseline; publish limitations and next action in contracts, ICD, run record, handoff, repository status and existing Obsidian notes, with readbacks, OpenSpec validation and git diff checks.
+
+- [x] 4.1 Prepare a default-off offset additive cohort launcher in the existing verified game copy after standalone gates pass; verify read-only preflight, run limits/recovery and no image recording prerequisites, then obtain sponsor mixed-model/shared-model and late-newcomer observations.
+- [x] 4.2 After additive acceptance, prepare zero-offset cohort replacement and obtain sponsor two-/six-ship gameplay with camera switches, shields/text, a late ship and mission transitions; verify exact per-member commits/suppression, native fallback, normal exit/restoration and no repeated ordinary-camera gaps.
+- [x] 4.3 Compare current timings/occupancy, cold setup versus warm reuse and misses/streaks against the retained player baseline; publish limitations and next action in contracts, ICD, run record, handoff, repository status and existing Obsidian notes, with readbacks, OpenSpec validation and git diff checks.
 
 ## Workflow follow-up
 
@@ -119,3 +122,45 @@ evidence and typed per-asset rejection implemented. 56UE tests, actual shared-sl
 ACK/reuse, all18saved-asset admission and final packaged five-mode GPU/native checks
 pass. Live larger-fleet appearance/timing recheck remains.12/15 includes new approved
 follow-up;4.1..4.3 stay open. See December7 asset-isolation record. No commit.
+
+December7 task4.2 follow-up: run20261207-220907 includes FBCH and all50 UE asset
+admissions with zero rejects; sponsor reports one ship stayed native. No per-owner
+insertion evidence was saved, so current cause is unresolved. Development cohort
+checkout now retains existing owner counters once at shutdown, with exact session/
+binding joins, no retries or per-frame work. Seven focused tests (actual mapping
+included),60UE tests and preflight pass. Repeat gameplay needed;4.2 stays open.
+See docs/runs/2026-12-07-codex-ue-fbch-live-review.md. No renderer/wire changes.
+
+December7 capacity checkout run20261208-041112 confirms actual NCL replacement
+(1111native inserts/suppressions), but FCA and10fighters hit the inherited128MiB
+shared image cache. Saved45-transfer replay measures159MiB images; defaults now
+512MiB images/1GiB source in TOML/Python/UE. All45bindings admit;71UE checks and
+current packaged mixed FCA/NCL60-frame qualification pass. Actual corrected fleet
+appearance awaits sponsor.3.8 and gameplay gates remain open; no new commit.
+See docs/runs/2026-12-07-codex-fca-scene-budget.md.
+
+December7 sponsor correction: raising retained cache defaults was insufficient.
+Image/source aggregate ceilings now default to zero (disabled), coherently in
+TOML/Python/UE; demand allocation and shared asset identity remain. Positive caps
+are optional, while per-file/scratch/protocol/hardware checks remain separate.
+73UE and7budget tests pass; current package qualification recorded in the FCA run
+record. Live fleet acceptance and3.8 remain open.
+
+December7 live follow-up run20261208-043945:49/49bindings admitted; all49owners
+inserted including FCA and31fighters.147.12MiB images with both session caps0;
+no asset rejection. Single requested miss,0invalid/partial. Separate controller
+exit8 on game exit; proxy/settings restored. Loading gate now evidenced; full
+visual/remaining3.8 and4.x qualification not inferred from counters alone.
+
+## December7 final reconciliation — 16/16 complete
+
+Sponsor authorizes closing3.8/4.1/4.2/4.3 using retained evidence and confirms
+latest early exit was intentional. Owning acceptance map and timing comparison:
+[closeout](../../../docs/runs/2026-12-07-codex-ue-multi-ship-closeout.md).
+Actual NCL/FCA/31fighter replacement,49/49latest bindings, shared/late models,
+two-mission foreground effects and adaptive viewport evidence reconciled. Process
+exit8 is expected reclamation after verified normal early exit, not an in-process
+unload claim or unresolved runtime failure.147focused checks and three current
+launcher preflights pass; original reports/failures retained. No new game run,
+code/timing change, commit/push/merge/archive or UE feature-parity claim.
+Older pending/count entries above are historical checkpoints, superseded here.

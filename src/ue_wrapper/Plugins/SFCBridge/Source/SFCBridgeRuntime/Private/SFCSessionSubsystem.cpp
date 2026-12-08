@@ -1,4 +1,5 @@
 #include "SFCSessionSubsystem.h"
+#include "SFCAssetBudget.h"
 #include "ue_texture_origin.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
@@ -105,7 +106,8 @@ bool USFCSessionSubsystem::Admit(FSFCSceneData Candidate,bool Diagnostics,FStrin
     if(!ExistingAsset){
         Added=Candidate.Positions.GetAllocatedSize()+Candidate.Corners.GetAllocatedSize()+Candidate.Indices.GetAllocatedSize()+Candidate.Groups.GetAllocatedSize();
         for(const auto& Pair:Candidate.Images)if(!Textures.Contains(TextureIdentity(Pair.Value)))Added+=Pair.Value.Pixels.Num();
-        if(Added>256ull*1024*1024||RetainedBytes>256ull*1024*1024-Added){Error=TEXT("Retained source asset byte budget");return false;}
+        const auto& Budget=SFCAssetBudget();
+        if(!Budget.Valid||(Budget.source_session_bytes&&(Added>Budget.source_session_bytes||RetainedBytes>Budget.source_session_bytes-Added))){Error=TEXT("Retained source asset byte budget");return false;}
         UMaterialInterface* Base=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Bridge/SourceColour.SourceColour"));
         if(!Base){Error=TEXT("Missing cooked source material");return false;}
         TArray<int64> GroupKeys;

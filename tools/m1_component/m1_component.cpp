@@ -1580,7 +1580,7 @@ extern "C" void __cdecl CoordinateAfterCapture(DWORD kind,const DWORD* saved){
     count==ticket.count&&list==(primary?ticket.primary:ticket.secondary);
    else qualified=state->model_scope&&state->copy_depth==1&&validated_copy_owner(*state)&&manager==state->model_manager&&
     safe_read32(manager,vt)&&vt==0x007b8d4c&&(primary||caller==0x0042e626)&&
-    safe_read32(state->model0+0x10,ticket.count)&&ticket.count&&ticket.count<=8192&&
+    safe_read32(state->model0+0x10,ticket.count)&&ticket.count&&ticket.count<=g_live_scene.polygonBudget()&&
     safe_read32(state->model0+0x14,ticket.primary)&&ticket.primary&&safe_read32(state->model0+0x18,ticket.secondary)&&
     safe_read32(stack+4,count)&&safe_read32(stack+8,list)&&safe_read32(stack+12,flag)&&flag==1&&count==ticket.count&&list==(primary?ticket.primary:ticket.secondary);
    if(qualified){const auto& pending=g_live_scene.cohort.pending;
@@ -1595,7 +1595,7 @@ extern "C" void __cdecl CoordinateAfterCapture(DWORD kind,const DWORD* saved){
     DWORD dc=0,dp=0,ds=0,dv=0,ac=0,al=0,af=0;
     qualificationDetail=(state->model_scope?1u:0u)|(state->copy_depth==1?2u:0u)|(validated_copy_owner(*state)?4u:0u)|
      (manager==state->model_manager?8u:0u)|(safe_read32(manager,dv)&&dv==0x007b8d4c?16u:0u)|
-     (primary||caller==0x0042e626?32u:0u)|(safe_read32(state->model0+0x10,dc)&&dc&&dc<=8192?64u:0u)|
+     (primary||caller==0x0042e626?32u:0u)|(safe_read32(state->model0+0x10,dc)&&dc&&dc<=g_live_scene.polygonBudget()?64u:0u)|
      (safe_read32(state->model0+0x14,dp)&&dp?128u:0u)|(safe_read32(state->model0+0x18,ds)?256u:0u)|
      (safe_read32(stack+12,af)&&af==1?512u:0u)|(safe_read32(stack+4,ac)&&ac==dc?1024u:0u)|
      (safe_read32(stack+8,al)&&al==(primary?dp:ds)?2048u:0u)|

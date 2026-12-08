@@ -7,6 +7,26 @@ authorize native replacement only for the exact rendered source members.
 
 ## ADDED Requirements
 
+### Requirement: Source assets use explicit preparation byte budgets
+
+Opted-in consumers SHALL accept valid model/image detail within negotiated startup
+memory budgets instead of inherited fixed triangle counts or arbitrary image axes.
+Source image dimensions/pixels SHALL remain unchanged. Native format/hardware
+limits, exact session/owner/revision identity and native fallback SHALL remain.
+
+#### Scenario: Model exceeds one transfer slot
+- **WHEN** a valid asset fits the configured asset budget but exceeds2MiB
+- **THEN** the negotiated asset-stream capability sends bounded ordered chunks
+- **AND** no binding is published until complete validated assembly
+- **AND** capture callbacks do not allocate, wait or perform file work
+
+#### Scenario: Larger texture or asset exceeds the configured budget
+- **WHEN** preparation cannot admit its original bytes within the configured limit
+- **THEN** only the affected asset stays native and its reason is explicit
+- **AND** cancellation releases incomplete transfers and preparation reservations
+- **AND** legacy consumers without capability negotiation keep their existing wire
+
+
 ### Requirement: Coherent multi-owner output
 
 The UE consumer SHALL render ready supported ship instances using one sealed
@@ -59,8 +79,9 @@ anchor SHALL not be treated as player ownership in cohort mode.
 
 ### Requirement: Work and diagnostic limits remain bounded
 
-The consumer SHALL retain existing source/output budgets, two-slot output
-ownership, ExtraFrame deadline and nonblocking source receipt. Optional
+The consumer SHALL retain configured per-transfer/preparation and output budgets,
+two-slot output ownership, ExtraFrame deadline and nonblocking source receipt.
+Aggregate retained caches use the separate demand-grown policy below. Optional
 recording SHALL not limit the lifetime of functional asset admission or normal
 play. Missing output before commit SHALL retain native drawing.
 
@@ -124,3 +145,15 @@ replacement admission, preserving exact transfer and identity validation.
 - **THEN** its consumed slot is acknowledged without publishing a replacement binding
 - **AND** existing ready owners and later slot generations continue while that owner stays native
 - **AND** protocol/session/revision failures are not silently treated as successful asset admission
+
+### Requirement: Retained caches grow with scene demand
+
+Retained original-image and source-asset caches SHALL have no default aggregate
+byte ceiling. Zero session limits SHALL mean demand-grown retention; positive
+limits MAY explicitly opt into restricted admission. Per-file decoding, temporary
+working-storage, protocol identity and hardware constraints remain independent.
+
+#### Scenario: A valid fleet exceeds an earlier cache total
+- **WHEN** individually valid new assets exceed the historical retained-cache totals
+- **THEN** default source preparation and UE admission continue allocating on demand
+- **AND** original source geometry and images are neither resized nor discarded solely for that total

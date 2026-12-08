@@ -1,5 +1,48 @@
 # Design
 
+## December7 approved capacity follow-up
+
+Replace the inherited8192-triangle/32768-corner and4096-image-axis acceptance
+assumptions with byte-budgeted preparation. The native16-bit position index and
+source material index representation remain actual format constraints. Preserve
+source arrays/images and hardware texture limits; no simplification or resizing.
+
+Use asset-preparation.toml in the existing settings directory, read once before
+native/UE startup. Defaults:16MiB per combined mesh/reference transfer,128MiB
+encoded/decoded per image, demand-grown retained image/source caches with no default aggregate cap,
+512MiB concurrent image preparation and128MiB definition JSON. Values are explicit
+per-file/scratch admission budgets, not process/GPU peak-memory guarantees.
+Sponsor clarification: both session limits default to zero (no aggregate ceiling);
+positive values retain optional restricted admission, not a shipping default. Four native
+capture buffers plus reassembly storage are bounded and reported separately.
+
+Negotiate an asset-stream v1 capability in previously reserved base-header bytes
+160..191 while keeping mapping version4 and legacy descriptors unchanged when
+absent. Its version/size/combined-byte-budget/slot-size must be validated before
+enabling. Use the same four2MiB slots and64-byte descriptor cells. Extended
+descriptors bind generation,owner,revision,total mesh/ref lengths,chunk offset and
+final marker. Each slot carries one immutable asset stream at a time. The receiver
+ACKs copied intermediate chunks to release the slot; final ACK remains after
+validated complete-asset consumption. Partial chunks cannot publish bindings.
+Stop/parent death discards incomplete assemblies. Wrong identity/offset/generation
+is a protocol error, never a completed asset. No deadline, queue-depth or GPU change.
+
+Native capture arrays are allocated/pre-touched during startup from the accepted
+budget, with checked sizing. No allocation/file access/wait enters a capture or
+graphics callback. Encoding/chunk publication stays on its existing worker.
+Python reassembles only bounded pending streams and keeps reader/ACK ownership on
+the supervisor. Texture scratch is reserved before decode only on preparation
+workers, with cancellation-aware wakeup; original image dimensions/pixels stay
+unchanged. UE receives the same immutable numeric byte limits via startup flags.
+Retain legacy player/Remix launch behavior unless this capability is selected.
+
+Execution: first add failing byte-count/chunk/identity/reuse tests, implement native
+capture plus transport and Python decode, then coherent image/UE limits, then real
+native-to-Python larger-than-slot fixtures, packaged NCL GPU/native output and
+player/fleet regressions. Confirm over-budget owner remains native and good owners
+continue. Update ICD/contracts and prepare sponsor NCL checkout. Do not mark
+gameplay acceptance complete from standalone fixtures or commit without request.
+
 ## Context
 
 See proposal.md for scope and verified inputs. Current retained UE scene code

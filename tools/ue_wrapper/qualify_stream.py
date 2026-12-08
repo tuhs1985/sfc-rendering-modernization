@@ -30,6 +30,12 @@ def fnv(raw):
     return value
 
 
+def validate_packet(packet):
+    if (len(packet)!=320 or struct.unpack_from('<3I',packet)!=(0x31584555,3,320)
+            or fnv(packet[:-8])!=struct.unpack_from('<Q',packet,312)[0]):
+        raise ValueError('Raw export packet checksum/layout')
+
+
 def run(exe,scene,receiver,output,*,frames=12,readback=True,fault=None,reject=False,
         cancel=None,passive_ms=0,allocation_failure=False,resize=False,device_loss=False,stale_device=False,allocation_epoch=0):
     exe,scene,receiver,output=map(lambda p:p.resolve(),(exe,scene,receiver,output))
@@ -107,8 +113,7 @@ def run(exe,scene,receiver,output,*,frames=12,readback=True,fault=None,reject=Fa
             raise ValueError('Changing frame provenance mismatch')
         raw=output/'receiver'
         packet=(raw/f'{index}.packet').read_bytes()
-        if len(packet)!=320 or struct.unpack_from('<I',packet,4)[0]!=2 or fnv(packet[:-8])!=struct.unpack_from('<Q',packet,312)[0]:
-            raise ValueError('Raw export packet checksum/layout')
+        validate_packet(packet)
         words=struct.unpack_from('<2Q',packet,56)
         if ''.join(f'{word:016x}' for word in words)!=report['replay_session']:
             raise ValueError('Cross-session normalized pixels')

@@ -43,7 +43,8 @@ class NativeAssetIdentityTests(unittest.TestCase):
             for raw in images:combined=((combined^asset_identity(raw))*1099511628211)&0xffffffffffffffff
             fields=[len(replay),sum(map(len,images)),asset_identity(replay),combined]
             self.assertEqual(prepared_packet(1,1,row,'ab'*32,fields),file_packet(1,1,row,'ab'*32,folder,2))
-            for bad in ([0,*fields[1:]],[2*1024*1024+1,*fields[1:]],[1,128*1024*1024+1,1,1]):
+            prepared_packet(1,1,row,'ab'*32,[16*1024*1024,256*1024*1024,1,1])
+            for bad in ([0,*fields[1:]],[128*1024*1024+1,*fields[1:]],[1,2**32,1,1]):
                 with self.assertRaises(ValueError):prepared_packet(1,1,row,'ab'*32,bad)
 
 

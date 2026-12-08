@@ -1,11 +1,52 @@
 # UE retained source consumer
 
-Experimental backend adapter upstream of D3D9. The source DLL, original assets
-and Remix adapter remain unchanged. This is not a stable public SDK or native
+Current qualification (December7): intact-ship multi-ship insertion is complete
+on reconciled CPU/GPU and copied-game evidence, including shared/late owners,
+mission transitions, dynamic viewport and exact native suppression. See the
+[acceptance map](../runs/2026-12-07-codex-ue-multi-ship-closeout.md). Dated pending
+statements below are historical; this is not full UE feature parity or SDK release.
+Normal early game exit uses process-exit reclamation; live in-process unload is
+a distinct outcome and is not claimed from controller exit8.
+
+Experimental backend adapter upstream of D3D9. The source DLL now offers the
+opt-in asset capability below; original assets and legacy Remix submission remain
+unchanged. This is not a stable public SDK or native
 insertion authorization. See the [interface control document](../D3D9_INTERFACE_CONTROL.md)
 and [GPU export contract](UE_EXPORT.md).
 
 ## Existing source boundary
+
+### Budgeted assets (AST1; December7 implementation)
+
+Retained image and source caches grow on demand without a fixed aggregate ceiling
+by default. `image_session_bytes = 0` and `source_session_bytes = 0` disable only
+those aggregate admission limits; positive values opt into a restricted setup.
+Per-image, packet, scratch and hardware validation remain separate. No cache space
+is preallocated, and this does not guarantee unlimited RAM or VRAM. The saved
+159MiB mixed fleet exposed the former128MiB aggregate image limit.
+
+The UE session creator reads asset-preparation.toml once and passes frozen byte
+budgets to Receiver/SourceReader and UE. Capability at base160 is eight uint32:
+magic0x31545341,version1,bytes32,combined asset budget,slot bytes2097152,flags1,
+zero,zero. Mapping version4, frame/catalogue/target and GPU layouts stay unchanged.
+Absent capability selects legacy descriptors. Both active endpoints must support
+the extension; pinned preflight verifies their qualification. Passive frame-only
+readers do not ACK assets.
+
+With AST1, each64-byte descriptor is sixteen uint32: generation,ACK,chunk bytes,
+total mesh bytes,owner epoch,revision,total refs bytes,chunk offset,total combined
+bytes,transfer revision,final marker,version1,four zeros. Payload starts at
+65536+slot*2097152. One contiguous immutable stream per slot; identities, offset,
+length and generation must match. Intermediate ACK follows private chunk copy;
+final ACK follows validated complete consumption. Neither ACK grants replacement
+authority. Catalogue/UE readiness and exact image commit remain separate. Survey
+anchor selection additionally requires the final descriptor.
+
+Capture storage is preallocated at startup; worker encoding/I/O remains outside
+callbacks. Supervisor owns reassembly/ACK, and close discards partial buffers.
+Byte budgets bound source resources and estimates, not total engine/process RAM.
+Original image dimensions/pixels remain; UE uses byte limits plus actual RHI extent.
+[Qualification and explicit coverage limits](../runs/2026-12-07-codex-budgeted-source-assets.md).
 
 `source_scene_view.h` and `source_scene_channel.h` open the existing protocol4
 16 MiB mapping with FILE_MAP_READ, holding the source process through a

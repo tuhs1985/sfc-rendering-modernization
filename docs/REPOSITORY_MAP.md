@@ -1,5 +1,13 @@
 # Repository map
 
+Budgeted source preparation: `src/assets/asset_budget.py` owns immutable settings
+and Python decoder scratch reservations; `src/transport/asset_stream.py` owns
+chunk assembly; `tools/scene_bridge/asset_stream.h` defines the negotiated native
+descriptor capability. Startup native storage is `m1_budget_mesh.h`; the existing
+source service/UE adapter receive those budgets. Development qualification lives
+in `tools/ue_wrapper/build_asset_stream.ps1` and `qualify_asset_stream.py`, not the
+shipped Remix coordinator. The profile remains in the existing settings directory.
+
 Start with [contributing](../CONTRIBUTING.md). This map describes current
 locations; the [migration roadmap](REPOSITORY_MIGRATION.md) proposes later work.
 Classification is not permission to move or delete files.
