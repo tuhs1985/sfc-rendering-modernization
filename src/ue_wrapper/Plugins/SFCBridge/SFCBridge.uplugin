@@ -1,9 +1,30 @@
 {
-  "FileVersion":3,"Version":1,"VersionName":"0.1","FriendlyName":"SFC Bridge",
-  "CanContainContent":false,
-  "Modules":[
-    {"Name":"SFCBridgeRuntime","Type":"Runtime","LoadingPhase":"Default"},
-    {"Name":"SFCBridgeEditor","Type":"Editor","LoadingPhase":"Default"}
+  "FileVersion": 3,
+  "Version": 1,
+  "VersionName": "0.1",
+  "FriendlyName": "SFC Bridge",
+  "CanContainContent": false,
+  "Modules": [
+    {
+      "Name": "SFCBridgeRuntime",
+      "Type": "Runtime",
+      "LoadingPhase": "Default"
+    },
+    {
+      "Name": "SFCBridgeEditor",
+      "Type": "Editor",
+      "LoadingPhase": "Default"
+    },
+    {
+      "Name": "SFCBridgeDiagnostics",
+      "Type": "Runtime",
+      "LoadingPhase": "None"
+    }
   ],
-  "Plugins":[{"Name":"ProceduralMeshComponent","Enabled":true}]
+  "Plugins": [
+    {
+      "Name": "ProceduralMeshComponent",
+      "Enabled": true
+    }
+  ]
 }

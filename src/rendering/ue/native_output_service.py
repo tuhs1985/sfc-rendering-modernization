@@ -19,6 +19,7 @@ def choose_player(reader,candidates,model):
 def additive_environment(original):
     env=dict(original)
     env.update(SFC_D3D9_GAME_OUTPUT="1",SFC_D3D9_SYNC_BUFFER="1",SFC_NATIVE_RESOLUTION="1",
+               SFC_NATIVE_LIGHT_DISCOVERY="1",SFC_D3D9_SHARED_LIGHTS="1",
                SFC_NATIVE_INSERTION_GATE="1",SFC_NATIVE_INSERTION_ADDITIVE="1",
                SFC_NATIVE_INSERTION_POLICY="ExtraFrame",SFC_NATIVE_INSERTION_ALL_SHIPS="0",
                SFC_D3D9_PLAYER_REPLACEMENT="0",SFC_NATIVE_INSERTION_OBSERVE="0")

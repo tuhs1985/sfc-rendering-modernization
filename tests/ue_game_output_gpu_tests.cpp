@@ -128,13 +128,13 @@ int wmain(int argc,wchar_t** argv){try{
         check(writer.admit(p,legacy,metadata),"Independent native source admission");
         const int slot=writer.reserve(device.Get(),legacy,metadata,normalizer);
         check(slot>=0&&pool->slots[slot].state==game_output::Writing,"Pool reservation premature readiness");
-        std::vector<uint32_t> colours(77,0xff000000u|(step*37u<<8));std::vector<float> depths(77,120.f+step);
+        std::vector<uint32_t> colours(77,0xff000000u|(step*37u<<8));std::vector<float> depths(77,float(sfc_ue_units::Length(120.f+step)));
         colours[0]=0xff000000u;
         ComPtr<ID3D11Texture2D> colour,depth;
         D3D11_TEXTURE2D_DESC d{};d.Width=11;d.Height=7;d.MipLevels=d.ArraySize=d.SampleDesc.Count=1;d.Format=DXGI_FORMAT_B8G8R8A8_UNORM;d.BindFlags=D3D11_BIND_SHADER_RESOURCE;
         D3D11_SUBRESOURCE_DATA bytes{colours.data(),44,0};hr(device->CreateTexture2D(&d,&bytes,&colour),"Fixture colour");
         d.Format=DXGI_FORMAT_R32_FLOAT;bytes.pSysMem=depths.data();hr(device->CreateTexture2D(&d,&bytes,&depth),"Fixture depth");
-        const auto inputs=normalizer.bind_inputs(colour.Get(),depth.Get());normalizer.draw(context.Get(),inputs,writer.target(unsigned(slot)),3,2,-1,-2,owner);
+        const auto inputs=normalizer.bind_inputs(colour.Get(),depth.Get());normalizer.draw(context.Get(),inputs,writer.target(unsigned(slot)),3,2,-1,float(sfc_ue_units::DepthNumerator(-2)),owner);
         writeLease.signal(write4.Get());context->Flush();wait(writeLease);
         check(pool->slots[slot].state==game_output::Writing,"Pool READY before explicit GPU completion publication");
         writer.publish(slot,legacy,metadata);auto& out=pool->slots[slot];check(out.state==output_wire::ready,"Completed output not READY");

@@ -36,7 +36,27 @@ struct SceneAsset {
     LiveTextureReferences refs;
     DWORD revision=0;
     sfc_break::Metadata piece{};
+    DWORD breakDamageFamily=UINT32_MAX;
     volatile LONG ready=0;
+    // Capture scratch can be budget-sized while an indexed piece lives in mesh.
+    // Select the published variant independently of scratch allocation.
+    template<class F>decltype(auto) payload(F f){if(piece.owner)return f(mesh);return visit(f);}
+    bool write(std::ostream& meshOut,std::ostream& refsOut){
+        std::ostringstream texture;
+        bool good=payload([&](auto& packet){return packet.write(meshOut)&&write_texture_references(texture,refs,packet,false);});
+        auto text=texture.str();
+        if(piece.owner){
+            const auto close=text.find_last_of('}');
+            if(close==std::string::npos)return false;
+            text.resize(close);refsOut<<text<<",\"break_piece\":";
+            good=piece.write(refsOut)&&good;
+            if(breakDamageFamily<3&&mesh.header[MeshDamageVersion]==1)
+                refsOut<<",\"break_damage\":{\"schema\":\"sfc.break.damage.v1\",\"owner_epoch\":"<<piece.owner
+                       <<",\"family\":"<<breakDamageFamily<<",\"level\":2}";
+            refsOut<<"}\n";
+        }else refsOut<<text;
+        return good&&meshOut.good()&&refsOut.good();
+    }
 };
 struct SceneOwner {
     MeshIdentity identity{};
@@ -238,7 +258,7 @@ struct LiveScene {
                 });
                 QueryPerformanceCounter(&after);if(after.QuadPart-before.QuadPart>max_capture_ticks)max_capture_ticks=after.QuadPart-before.QuadPart;
                 if(!triangles || a.refs.status!=1){o.failed=true;++capture_failures;break;}
-                a.piece={};a.revision=++revisions;o.revision=a.revision;MemoryBarrier();InterlockedExchange(&a.ready,1);break;
+                a.piece={};a.breakDamageFamily=UINT32_MAX;a.revision=++revisions;o.revision=a.revision;MemoryBarrier();InterlockedExchange(&a.ready,1);break;
             }
         }
         const bool sampled=o.sequence && id.elapsed-o.last_ms<34;
@@ -345,9 +365,9 @@ struct LiveScene {
     void sendStream(SceneAsset& a,std::array<DWORD,4>& generations,bool& failed,DWORD& transfers){
         if(a.encodedMesh.empty()){
             std::ostringstream mesh(std::ios::binary),refs;
-            const bool good=a.visit([&](auto& packet){return packet.write(mesh)&&write_texture_references(refs,a.refs,packet,false);});
+            const bool good=a.write(mesh,refs);
             a.encodedMesh=mesh.str();a.encodedRefs=refs.str();
-            if(!good||a.piece.owner||a.encodedMesh.size()+a.encodedRefs.size()>assetBudget){
+            if(!good||a.encodedMesh.size()+a.encodedRefs.size()>assetBudget){
                 ++streamRejected;
                 std::ofstream reason(output+L"\\LIVE-SCENE-001-unavailable-"+std::to_wstring(a.revision)+L".json");
                 reason<<"{\"revision\":"<<a.revision<<",\"reason\":\"Asset exceeds negotiated byte budget or unsupported stream variant\"}";
@@ -379,7 +399,7 @@ struct LiveScene {
         const DWORD fromMesh=offset<mesh?((mesh-offset)<n?mesh-offset:n):0;
         if(fromMesh)memcpy(out,a.encodedMesh.data()+offset,fromMesh);
         if(n>fromMesh)memcpy(out+fromMesh,a.encodedRefs.data()+(offset+fromMesh-mesh),n-fromMesh);
-        const DWORD owner=a.visit([](const auto& packet){return packet.header[MeshOwner];});
+        const DWORD owner=a.payload([](const auto& packet){return packet.header[MeshOwner];});
         d[2]=n;d[3]=mesh;d[4]=owner;d[5]=a.revision;d[6]=refs;d[7]=offset;d[8]=total;d[9]=a.revision;
         d[10]=(offset+n==total)?1u:0u;d[11]=1;for(DWORD i=12;i<16;++i)d[i]=0;
         a.streamOffset+=n;MemoryBarrier();InterlockedExchange(reinterpret_cast<LONG*>(d),++generations[slot]);
@@ -453,13 +473,7 @@ struct LiveScene {
                     auto* d=reinterpret_cast<DWORD*>(b.view+256+slot*64);
                     if(InterlockedCompareExchange(reinterpret_cast<LONG*>(d+1),0,0)!=static_cast<LONG>(generations[slot]))continue;
                     std::ostringstream mesh(std::ios::binary),refs;
-                    bool good=a.mesh.write(mesh) && write_texture_references(refs,a.refs,a.mesh,false);
-                    if(a.piece.owner){
-                        auto text=refs.str();const auto close=text.find_last_of('}');
-                        if(close==std::string::npos)good=false;
-                        else {text.resize(close);refs.str({});refs.clear();refs<<text<<",\"break_piece\":";
-                            good=a.piece.write(refs)&&good;refs<<"}\n";}
-                    }
+                    const bool good=a.write(mesh,refs);
                     const auto m=mesh.str(),r=refs.str();
                     if(!good || m.size()+r.size()>kSceneAssetBytes){failed=true;InterlockedExchange(&a.ready,0);break;}
                     auto* base=b.view+kSceneData+slot*kSceneAssetBytes;

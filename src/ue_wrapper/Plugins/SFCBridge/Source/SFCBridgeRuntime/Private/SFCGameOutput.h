@@ -9,6 +9,7 @@ class USFCWorldSubsystem;
 // the retained scene; capture changes only the diagnostic actor's world pose.
 // Caller must supply the existing parent's uniquely selected player anchor.
 class FSFCGameOutput {
+    bool ComparisonAllowed=false;
 public:
     bool Start(const FString& Receiver,const FString& SourceMap,const SFCSource::Point& WorldOffset,FString& Error,bool Cohort=false);
     bool BeforeCapture(USFCWorldSubsystem* World,USFCSessionSubsystem* Session,const FSFCLiveSource& Source,bool& Capture,FString& Error);

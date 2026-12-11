@@ -1,4 +1,5 @@
 #include "SFCGameOutput.h"
+#include "SFCAppearance.h"
 #include "SFCSessionSubsystem.h"
 #include "SFCWorldSubsystem.h"
 #include "ue_source_identity.h"
@@ -38,6 +39,7 @@ bool FSFCGameOutput::Start(const FString& Receiver,const FString& SourceMap,cons
     FString DiagnosticDirectory;
     if(ReadinessProbe&&FParse::Value(FCommandLine::Get(),TEXT("SFCOutput="),DiagnosticDirectory)&&!DiagnosticDirectory.IsEmpty())
         ReadinessFile=DiagnosticDirectory/TEXT("output-readiness.txt");
+    ComparisonAllowed=FPlatformMisc::GetEnvironmentVariable(TEXT("SFC_UE_COMPARISON"))==TEXT("1");
     SessionName=SourceMap;Offset=WorldOffset;CohortMode=Cohort;Started=true;return true;
 }
 bool FSFCGameOutput::BeforeCapture(USFCWorldSubsystem* World,USFCSessionSubsystem* Retained,const FSFCLiveSource& Source,bool& Capture,FString& Error){
@@ -86,15 +88,27 @@ bool FSFCGameOutput::BeforeCapture(USFCWorldSubsystem* World,USFCSessionSubsyste
         }
     }
     if(!Producer.CanSubmit()){TraceReadiness(Producer.Ready()?TEXT("export-busy"):TEXT("producer-initialization"));return true;}
+    SFCSource::Point DisplayOffset=Offset;
+    const bool Compare=SFCAppearance().Present&&SFCAppearance().Bool(TEXT("comparison_enabled"));
+    if(Compare){
+        if(!CohortMode||!ComparisonAllowed){
+            Error=TEXT("Side-by-side comparison requires the calibration launcher");return false;
+        }
+        if(!SFCSource::CameraLeftOffset(Snapshot.Camera.View,SFCAppearance().Number(TEXT("comparison_separation")),DisplayOffset)){
+            Error=TEXT("Invalid comparison camera offset");return false;
+        }
+        Packet.flags|=sfc_ue_export::Comparison;
+    }
     if(CohortMode){
         Packet.flags|=sfc_ue_export::Cohort;
-        if(!World->PrepareDiagnosticCohort(Snapshot,Offset,Packet.members,Error)){
+        if(!World->PrepareDiagnosticCohort(Snapshot,DisplayOffset,Packet.members,Error)){
             if(ReadinessProbe&&ReadinessRecords<128&&LastReadiness!=TEXT("cohort-draw-readiness")){
                 UE_LOG(LogTemp,Display,TEXT("SFC_OUTPUT_WORLD_READY ready=%d"),World->RenderReady());
             }
             TraceReadiness(TEXT("cohort-draw-readiness"));return Error.IsEmpty();
         }
     }else if(!World->PrepareDiagnosticOwner(*Selected,Offset,Error))return Error.IsEmpty();
+    World->UpdateWeaponLights(Snapshot,DisplayOffset);
     TraceReadiness(TEXT("capture"));Pending=Packet;Prepared=true;Capture=true;return true;
 }
 bool FSFCGameOutput::AfterCapture(USFCWorldSubsystem* World,FString& Error){

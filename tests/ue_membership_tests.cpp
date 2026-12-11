@@ -3,7 +3,7 @@
 void need(bool value,const char* why){if(!value)throw std::runtime_error(why);}
 int main(){try{
     using namespace sfc_ue_export;
-    need(Version==3,"Private endpoint version not advanced");
+    need(Version==4,"Private metric-depth endpoint version not advanced");
     Membership bits{};
     need(include(bits,0)&&include(bits,2),"Sparse membership selection");
     need(!include(bits,2)&&!include(bits,sfc_source_view::Owners),"Duplicate/out-of-bound selection");
@@ -25,6 +25,7 @@ int main(){try{
     bad=p;++bad.identity.frame;seal(bad);need(!valid(bad,p.identity,17,19,23),"Stale frame accepted");
     bad=p;++bad.identity.sequence;seal(bad);need(!valid(bad,p.identity,17,19,23),"Stale source sequence accepted");
     bad=p;bad.images[2]=0;seal(bad);need(!good(bad),"Cohort without owner-index image accepted");
+    bad=p;bad.version=3;seal(bad);need(!good(bad),"Old native-unit depth endpoint accepted");
     bad=p;bad.version=2;seal(bad);need(!good(bad),"Old coupled-epoch endpoint accepted");
     bad=p;bad.version=1;seal(bad);need(!good(bad),"Mixed version accepted");
     bad=p;bad.members[0]^=2;need(!good(bad),"Membership not covered by packet seal");

@@ -42,6 +42,17 @@ final ACK follows validated complete consumption. Neither ACK grants replacement
 authority. Catalogue/UE readiness and exact image commit remain separate. Survey
 anchor selection additionally requires the final descriptor.
 
+The December11 producer correction supports the existing indexed break variant
+on AST1 as well as legacy transfer. SceneAsset payload selection uses the captured
+fixed indexed mesh when piece metadata is present; normal capture still uses its
+negotiated budget scratch. Both paths share the same original mesh/reference JSON
+serializer with sfc.break.piece.v1 appended, preserving parent/child/partition and
+resource identities. Descriptor owner comes from that selected mesh. Encoded
+storage and ready ownership are held through final ACK. No source schema, wire
+version, callback allocation, scene cap or timing-policy change. Existing indexed
+capture/decoder limits remain, not a claim of arbitrary future break-file support.
+[Saved native-stream and downstream UE qualification](../runs/2026-12-11-codex-break-streaming-fix.md).
+
 Capture storage is preallocated at startup; worker encoding/I/O remains outside
 callbacks. Supervisor owns reassembly/ACK, and close discards partial buffers.
 Byte budgets bound source resources and estimates, not total engine/process RAM.
@@ -62,7 +73,12 @@ store's PID and the held process handle. See the
 
 A coherent frame supplies source frame/sequence, original model/view/projection
 and viewport. Preserve native units and column-vector matrices. UE's documented
-basis/transposition conversion runs only in the world adapter. Neither Remix's
+basis/transposition and FCA-calibrated metric conversion run only in the UE
+adapter. One source unit maps to1918.5137730147753cm: sponsor's full FCA reference
+length15.897722721099854 maps to305m. This is a rendering convention, not a
+new physical-unit claim in the source interface. Source arrays, transforms and
+identity remain unchanged; all other ships retain their source-relative sizes.
+Neither Remix's
 UV conversion nor generated materials enter this reader.
 
 **Sponsor observation, November 23:** UE's first textured live view has exactly
@@ -394,3 +410,268 @@ or session, unexpected code, publication and device failures remain distinct err
 Budgets and source-before-suppression/GPU lease rules are preserved.
 
 [Implementation and qualification](../runs/2026-12-07-codex-ue-asset-isolation.md).
+
+## Appearance is renderer interpretation — December8
+
+Original source arrays/images and owner/resource/frame identities remain unmodified.
+UE appearance profiles are separate validated startup data, frozen before child
+activation. They may select native light/material/image settings but do not claim
+those are recovered SFC values. Current key/fill lights are manual; no source light
+capture/discovery or weapon-event relationship was added. GUI numeric fields are
+not shared neutral-source payloads. [Guide](../UE_APPEARANCE.md).
+
+UE submission also reverses each triangle0,2,1 to account for the determinant-1
+basis conversion. This adapter index mapping leaves retained source indices and
+corner normals intact; verification compares against the mapped source corners.
+Static and procedural paths share the same mapping. Two-sided visibility must not
+be mistaken for correctly oriented lighting. See [facing investigation](../runs/2026-12-08-codex-ue-light-facing.md).
+
+The optional Sky Light profile extension adds five native adapter controls with
+disabled/white defaults. Existing57-field profiles normalize in memory only; saved
+files and neutral scene/source data stay unchanged. The uniform cube is an internal
+renderer resource, not a recovered SFC sky asset or a new source-interface family.
+
+December8 optional UE roughness derivatives use ue_roughness associations in local
+backend definitions, not neutral source images/identity or AST1. Shared local asset
+references inherit the derivative associations. Maps preserve source dimensions,
+original-image association and orientation; native upload treats them as linear
+roughness data and keeps their texture cache keys separate from sRGB colour views.
+Missing map fields in previous appearance profiles default disabled without file
+mutation. Source geometry/image bytes and content remain original. See
+[roughness integration](../runs/2026-12-08-codex-ue-roughness-maps.md).
+
+
+## Backend control separation
+
+[UE live appearance](UE_APPEARANCE_LIVE.md) changes only UE interpretation; original source data and transport stay unchanged.
+
+
+## Optional UE original-map emission (December9)
+
+Local definitions may carry `ue_emission_policy: active-secondary-original.v1`,
+`ue_emission` image descriptors, and per-group `ue_emission_image`. A binding
+requires flag0x20, exact secondary filename and original hash association. Images
+use the existing original BGRA descriptors and payload files, with their own
+extents. This is a UE material interpretation, not a new neutral source role: all
+original secondary evidence, including UNPROVEN, remains unchanged. Reference
+shading/no appearance profile publishes no extra emission. Cached asset_reference
+definitions inherit these optional fields from the same-session/content base.
+
+Missing/inactive/unresolved/invalid optional bindings omit emission while admitting
+valid required geometry/primary textures. Required-source/identity errors remain
+errors. Resident image content shares the existing texture cache and row-origin
+conversion; group association is never keyed by primary alone. Geometry/source
+packets and original image files are unchanged. No output or scene-wire version
+change. See the illumination run record for qualification.
+
+These are session-owned immutable publisher files, not arbitrary external plugin
+input. The existing performance path validates associations and byte extents; it
+does not rehash every native image payload. SourceReader computes decoded IDs
+before publication. The diagnostic association-mismatch case changes the original
+secondary hash relation, not image bytes; corrupted on-disk payload integrity is
+not claimed. No extra production texture-comparison pass was introduced.
+
+## Game-driven transient lights
+
+The existing session-owned native bank at 15 MiB + 384 KiB supplies four
+frame-keyed cells. `source_effect_light_view.h` and `effect_light_source.py`
+are independent, read-only consumers. They preserve the 4184-byte original
+frame, manager/thread/QPC, gate, enable bytes and all 64 original 16-word records.
+No new wire version, asset conversion or renderer dependency is introduced.
+`SourceReader.snapshot(include_lights=True)` exposes the companion data to an
+independent Python consumer; normal UE play reads it directly in C++ once per
+accepted source frame, avoiding duplicate Python decoding.
+
+Session, PID, source frame and stable publication must match. Native activation
+is the global gate plus the enabled prefix starting at slot 0. Transient slots
+2–63 of supported native types 1/5 expose position, contribution RGB and native
+range. Invalid used values omit only that light; a missing/stale bank clears
+transient lighting for the corresponding output without rejecting geometry.
+Unused direction/tail words remain opaque, including nonfinite unused values.
+Slots are reusable scene-light slots, not weapon or ship identities. The bank
+alone does not prove a specific weapon class, hardpoint owner or physical shape.
+
+`light_transport.initialize_native` seeds the native headers without Remix
+configuration imports. The UE output environments enable the established
+native producer before hook attachment; read-only inspection keeps it disabled.
+The current producer bootstrap still requires the native raw-light header and
+output-enabled owner epochs. This is compatibility plumbing, not a claim that
+UE has adopted the native scene-light calibration. Manual key/fill/Sky controls
+continue unchanged; native scene slots 0/1 are deliberately excluded.
+
+UE creates retained Point Light components per active slot, converts original
+world positions with the existing metric adapter and updates immediately before
+that source frame's color capture. Comparison displacement is adapter-only and
+moves lights with the comparison ships. Native off/stale data hides a component;
+reuse updates it, while world/session teardown destroys it. Native weapon
+sprites/beams/projectiles remain on SFC's ordinary draw path.
+
+UE uses inverse-square Point Lights with native Nits and Source Radius. Original
+RGB supplies color and relative contribution; the explicit Intensity control
+scales its peak. The physical SFC-to-Nits conversion is unknown. Attenuation
+Radius is an explicit UE override, not an interpretation of native range.
+Source Radius 2 carries prior Remix artistic tuning, not measured weapon size.
+No inferred cone, beam tube, automatic source offset or new timing cap exists.
+See [qualification and limitations](../runs/2026-12-10-codex-ue-weapon-lights.md).
+
+## Reversible original damage
+
+The existing version3 sealed scene already includes five words per source row:
+owner epoch, asset revision, scalar bits, family and qualification. Independent
+`source_damage.py`/`source_damage_view.h` consumers preserve those words and
+interpret native severity in either direction. Python instance snapshots expose
+optional `damage`; UE copies the same row's state before applying its pose and
+materials. Source session/PID/frame/sequence/checksum remain authoritative.
+Bad optional damage is omitted locally, without invalidating sealed base geometry.
+
+An optional native-equivalent `damage_uv` corner array uses the captured model
+bounds (mesh header27–29) and original polygon normals. It never replaces original
+UV0 or changes positions/normals. Its identity participates in shared geometry
+when supplied; a different projection cannot reuse the wrong UV buffer. No legacy
+polygon/corner cap was added; actual packet/array and native index bounds apply.
+The local UE definition uses damage_mapping_policy sfc.polygon-normal-projection.v1;
+this is an optional existing proof facade extension, not a new native wire version.
+
+The separate original-resource manifest sfc.damage-originals.v1 lists the known
+nine primary/SI pairs by native family/tier and verified game-copy texture root.
+UE's public image decoder loads them on an independent CPU worker, preserving
+source RGB. Its adapter-only primary alpha is clear at exact black, smoothsteps to solid at
+a launch-selected encoded RGB brightness (maximum channel), default 5%, and stays solid above that. Zero feather uses a hard black key. Only
+damage-layer coverage changes; source RGB, original files, companion emission
+RGB and the opaque hull are preserved.
+Decoded cache keys name their blake3 algorithm; they are not encoded-file SHA256
+claims. No normal material/pixel regeneration, source reload or validation pass
+occurs at each damage transition. Missing optional maps keep the usable base.
+Native SI physical/blend arithmetic remains unknown beyond the captured evidence.
+
+UE SourceLit layers these maps inside the same opaque hull. Per-owner MIDs share
+geometry/textures but apply independent current damage; repair removes the layer.
+No duplicate hull, opacity/depth modification, offset or presentation timing change.
+Live appearance updates retain the current owner's damage. The new path is
+explicitly enabled for the diagnostic checkout pending sponsor gameplay acceptance.
+Reference/unlit inspection keeps its prior base behavior. See the
+[run record](../runs/2026-12-10-codex-ue-damage-repair.md).
+
+### Damage presentation transitions
+
+UE-only per-owner presentation crossfades over150ms, including repair, using
+three cached tier weights and the undamaged complement. Retarget starts from
+the current mixture; source tiers/scalars/session/frame identities remain raw
+and authoritative. No queued obsolete damage changes or loading delay. The
+opaque hull, geometry and original image files are unchanged. Only active fades
+update the component through runtime Custom Primitive Data; adapter-private
+indices0..3 hold RGB tier weights. Numeric owner/depth passes do not consume
+those fields. Live appearance rebind restores the current weights; retirement
+clears the instance. No new public wire field or backend-neutral SDK dependency.
+
+## Live break-piece bridge — December10
+
+Explicit destruction checkout enables existing SFC_BREAK_SCENE and the existing
+Receiver break decoder. Neutral SourceReader origins/one-time definitions retain
+fragment from qualified sfc.break.piece.v1: child owner_epoch, parent_owner_epoch,
+index, piece_count, partition first/count/total/primary_base and captured child
+identity. Additional visual_identity is the original opaque header word9;
+visual_epoch is null because production v1 does not carry the probe's independent
+visual-lifetime token. Never substitute a pointer or shared asset's provenance.
+This is a disclosed source gap, not permission to merge unrelated lifetimes.
+
+Live instance lifetime is session+unique high-bit child owner epoch, with the
+existing immutable revision/model/source association. Existing coherent source
+rows supply current simulation model matrices, camera and retirement independently
+of visibility. Native parent retirement does not retire its children. UE's generic
+retained registry consumes those rows and independent retirements; no new output
+wire, timing policy or native hook. Asset content remains geometry/material data,
+so repeated same-class breaks share meshes/images while retaining separate bindings.
+Qualified break pieces now carry optional native fixed-heavy damage selection
+and original whole-model projection bounds (December11 correction below).
+Their original images/emission and current UE appearance settings are retained. Unsupported/unready owners remain
+native through existing matching-output membership; surrounding SFC effects stay native.
+
+Development only: run_break_session.py emits bounded source-breaks.jsonl first-source
+and retirement records (2MiB), moving-pose counts and per-binding summary. It reuses
+bounded damage/weapon/native diagnostics. Normal calibration does not import or
+activate this optional orchestration. GPU fixtures replay real captured arrays but
+synthetic source placement; live factory/destructor timing still needs gameplay.
+
+Damage-tuning source follow-up: damage_feather_percent is a UE-only launch setting
+(default5), not original SFC state. Its scalar is captured on the game thread
+before the CPU damage-image worker runs; no thread-global appearance read in that
+worker. Source RGB/SI remain original. Optional live damage gain/duration are UE
+presentation only; qualified after the stream and active in the current package.
+Normal untimed calibration enables accepted damage while retaining recording OFF.
+See UE_APPEARANCE_LIVE and the December10 tuning run.
+
+The launch feather now has transparent start (damage_feather_start_percent=0)
+and opaque stop (existing damage_feather_percent=5). Both scalars are captured
+before the independent CPU worker; RGB/SI and source state remain unchanged.
+The adapter smoothsteps only between the ordered endpoints; equal endpoints use
+a hard cutoff. This is renderer-owned preparation, not recovered SFC blend state.
+
+### Damage roughness derivative (adapter-only)
+
+The December10 damage colour/roughness heuristic is downstream appearance work.
+Five optional launch controls and read-only preview add no source material claim,
+image identity, geometry, damage state or wire field. Original primary/SI inputs
+remain unchanged. The derived linear map and cache belong to UE; future consumers
+receive original resources. [Evidence](../runs/2026-12-10-codex-damage-roughness.md).
+
+## Indexed break damage correction — December11
+
+When damage capture is enabled, the indexed capture reads finite original break
+model +0x24/+0x28 projection bounds into existing optional header words27..29.
+The existing raw-polygon-normal/model-position mapping supplies separate damage
+UVs; source UV0/geometry/images remain unchanged. Child +0x15c supplies family0..2.
+The byte-verified indexed renderer selects heavy primary/SI directly, independent
+of parent health. Additive reference metadata is:
+`break_damage: {schema: "sfc.break.damage.v1", owner_epoch: <child>, family: 0..2, level: 2}`.
+It is optional, bound to the exact child owner and immutable asset revision by
+its existing transfer. Invalid/absent optional metadata or unusable projection
+keeps the base fragment usable; old packets remain readable without damage.
+No scalar health is invented, nor is the five-word frame damage record changed.
+
+The neutral reader retains selection in per-binding fragment provenance; damage
+UVs participate in geometry content, family does not. UE copies fixed family from
+the active binding and applies heavy weights immediately at fragment birth and
+after live material rebinding. Existing damage feather, roughness and damage SI
+settings apply; ordinary intact damage/repair transitions remain unchanged.
+Native capture adds bounded reads at one-time asset capture, not per-frame file
+or JSON work. Missing optional texture resources do not reject base geometry.
+
+Verification: actual native-memory capture, two different families sharing geometry,
+eight historical packets/two parents through native streaming, four shared shapes
+through UE/native insertion, plus heavy/clean and damage-only SI pixel comparisons.
+Historical packets lacked bounds: private diagnostic annotations are explicitly
+labelled, original packet bodies/assets unchanged. Real native-bound appearance
+still requires the targeted gameplay checkout. See
+[correction record](../runs/2026-12-11-codex-break-damage-fix.md).
+
+## Supported simultaneous destruction accepted — December11
+
+Run20261211-062508-249919-in-game plus sponsor visual confirmation establishes two
+FCA parents with8independent high-bit childepochs,each4pieceindices,4shared content
+assets,current simulation poses,independentretirement and fixed-heavy damage/SI
+on all8. Native matching output commits and original-hull retirement are observed;
+no unavailable asset or invalid/partialcommit. This is acceptance for qualified
+FCA opaque break path,not universal_brkcoverage. Nativev1independentvisual_epoch
+remains null;childepoch/session lifetime and perbinding visual_identity stay exact.
+[Evidence and remaining gates](../runs/2026-12-11-codex-ship-closeout.md).
+
+## December11 normal-entry activation finding
+
+Qualified indexed break data is live in the explicit BreakSession/performance
+checkout. Current CalibrationSession leaves source flag and receiver break mode
+OFF; damage remains ON. No payload/identity defect is inferred. Normal untimed
+activation must be wired separately using the same qualified source/decoder,
+without importing diagnostic checkout classes. Visualepoch remains absent/null;
+source child/session lifetime is qualified. [Closeout review](../runs/2026-12-11-codex-ship-closeout.md).
+
+## Normal untimed break activation — December11 resolution
+
+CalibrationSession now opts into the existing indexed source capture and Receiver
+break decoder, matching the accepted dedicated path. args.break_modelsTrue,
+sourceflag1 and receiverTrue are set together; native diagnostics0/PLAY_SESSION1
+remain. No payload/lifetime/renderer contract change; normal service has no test
+imports. Actual normal receiver accepts a native-streamed saved heavy piece and
+ACKs it. The preceding normal-entry activation finding is resolved. Existing
+independentvisual_epoch=null limitation is unchanged.
+[Verification](../runs/2026-12-11-codex-normal-break-activation.md).

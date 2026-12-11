@@ -59,6 +59,7 @@ int wmain(int count,wchar_t** args){try{
     Channel channel(Session);Handle process;process.value=start(channel,L"frames");
     need(WaitForSingleObject(channel.acknowledged(),5000)==WAIT_OBJECT_0&&load(channel.state->consumer)>0,"Peer handshake");
     auto p=fixture(channel);
+    auto oldUnits=p;oldUnits.version=3;seal(oldUnits);need(!channel.publish(oldUnits),"Native-unit raw depth accepted by metric receiver");
     auto bad=p;bad.identity.session[0]++;seal(bad);need(!channel.publish(bad),"Cross-session publication");
     bad=p;bad.viewport_x++;seal(bad);need(!channel.publish(bad),"Invalid viewport publication");
     bad=p;bad.flags=sfc_ue_output::Replay;seal(bad);need(!channel.publish(bad),"Replay entered normal mode");

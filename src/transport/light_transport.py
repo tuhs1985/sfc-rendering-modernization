@@ -11,6 +11,14 @@ ENCODED_BYTES=1088
 RAW_STRIDE=6208
 
 
+def initialize_native(channel, *, observe_effects=False):
+    """Initialize source-only banks; no Remix configuration or encoded lights."""
+    from effect_light_source import initialize as initialize_effects
+    initialize_effects(channel, observe=observe_effects)
+    words=[int(channel.name[-32:][i:i+8],16) for i in range(0,32,8)]
+    channel.write(RAW_OFFSET,struct.pack('<8I',RAW_MAGIC,1,RAW_BYTES,*words,0)+bytes(RAW_BYTES-32))
+
+
 def initialize(channel):
     from effect_lights import initialize as initialize_effects
     initialize_effects(channel)

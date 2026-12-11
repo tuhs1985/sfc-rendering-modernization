@@ -3,6 +3,7 @@
 // Two raw planes precede native normalization; this is not an insertion ticket.
 #include "ue_output_contract.h"
 #include "ue_output_membership.h"
+#include "ue_scene_units.h"
 #include <windows.h>
 #include <sddl.h>
 #include <objbase.h>
@@ -14,7 +15,9 @@
 
 namespace sfc_ue_export {
 using sfc_ue_output::Identity;
-constexpr uint32_t Magic=0x31584555,Version=3;
+constexpr uint32_t Comparison=16; // Immutable additive disposition for these pixels.
+// v4 raw depth is UE centimeters. p22/p23 remain the original SFC projection.
+constexpr uint32_t Magic=0x31584555,Version=4;
 enum Phase:LONG {Idle=0,Writing=1,Published=2,Reading=3,Complete=4,Retired=5};
 inline uint64_t now(){LARGE_INTEGER n{};QueryPerformanceCounter(&n);return uint64_t(n.QuadPart);}
 struct alignas(8) Packet {
@@ -37,12 +40,12 @@ inline bool valid(const Packet& p,const Identity& expected,uint32_t producer,uin
     const auto& i=p.identity;
     bool asset=false;for(auto b:i.asset)asset|=b!=0;
     return p.magic==Magic&&p.version==Version&&p.bytes==sizeof(Packet)&&!p.reserved&&
-        !(p.flags&~(Replay|SourceFrame|SourceSequence|Cohort))&&(!(p.flags&Replay)||diagnostic)&&
+        !(p.flags&~(Replay|SourceFrame|SourceSequence|Cohort|Comparison))&&(!(p.flags&Replay)||diagnostic)&&
         ((p.flags&Cohort)?(membership_valid(p.members,sfc_source_view::Owners)&&p.images[2]!=0):
                             (!any_members(p.members)&&p.images[2]==0))&&
         ((p.flags&Replay)||(p.flags&(SourceFrame|SourceSequence))==(SourceFrame|SourceSequence))&&
         (!(p.flags&SourceFrame)||i.frame)&&(!(p.flags&SourceSequence)||i.sequence)&&
-        same(i,expected)&&(i.session[0]||i.session[1])&&asset&&i.owner_epoch&&i.owner_epoch<=UINT32_MAX&&
+        (!(p.flags&Comparison)||(p.flags&Cohort))&&same(i,expected)&&(i.session[0]||i.session[1])&&asset&&i.owner_epoch&&i.owner_epoch<=UINT32_MAX&&
         i.revision&&i.camera_pose&&i.cohort&&i.activation&&i.device&&i.target&&i.output&&
         producer&&consumer&&p.producer==producer&&p.consumer==consumer&&p.adapter_luid==luid&&
         p.width&&p.height&&p.target_width&&p.target_height&&p.target_width<=4096&&p.target_height<=4096&&

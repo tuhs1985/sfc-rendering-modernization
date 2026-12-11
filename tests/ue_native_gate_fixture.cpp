@@ -64,7 +64,8 @@ int wmain(int argc,wchar_t** argv){try{
  }
  auto& ledger=*reinterpret_cast<replacement::Store*>(base+replacement::Offset);
  const auto end=GetTickCount64()+60000;unsigned frames=0,committed=0,missesAfterReady=0,longest=0,currentMiss=0;uint64_t first=0;const auto started=GetTickCount64();unsigned firstFrame=0,maxOccupied=0;DWORD maxReceiptMembers=0,maxReceiptAgeFrames=0;std::vector<double> elapsed;
- while(GetTickCount64()<end&&committed<60){
+ wchar_t damageTest[2]{};const unsigned targetCommits=GetEnvironmentVariableW(L"SFC_UE_DAMAGE_FIXTURE",damageTest,2)==1&&damageTest[0]==L'1'?120u:60u;
+ while(GetTickCount64()<end&&committed<targetCommits){
   if(resize&&!recreated&&committed==20){
    receiver->stop();fixtureReceiver=nullptr;receiver.reset();
    context->ClearState();
@@ -139,12 +140,13 @@ int wmain(int argc,wchar_t** argv){try{
  std::ofstream report(output/L"result.json");
  report<<"{\"viewport_commits\":["<<viewportCommits[0]<<","<<viewportCommits[1]<<","<<viewportCommits[2]<<","<<viewportCommits[3]<<","<<viewportCommits[4]<<"],\"lifecycle_commits\":["<<lifecycleCommits[0]<<","<<lifecycleCommits[1]<<","<<lifecycleCommits[2]<<","<<lifecycleCommits[3]<<","<<lifecycleCommits[4]<<"],\"recreated\":"<<int(recreated)<<",\"final_width\":"<<fixture->w<<",\"final_height\":"<<fixture->h<<",\"final_owner\":"<<final.anchor<<",\"final_revision\":"<<final.revision<<",\"seen_owners\":"<<fixture->seenOwnerCount<<",";
 
+ report<<"\"comparison_draws\":"<<fixture->comparisonDraws<<",";
  report<<"\"disconnect_test\":"<<int(disconnect)<<",\"disconnect_no_commit\":"<<int(disconnectSafe)<<",\"frames\":"<<frames<<",\"commits\":"<<committed<<",\"verified\":"<<fixture->verified<<",\"misses_after_first\":"<<missesAfterReady<<",\"longest_misses\":"<<longest<<",\"suppressed\":"<<ledger.suppressed<<",\"output_generation\":"<<fixture->pool->reserved[1]<<",\"first_commit_frame\":"<<firstFrame<<",\"first_commit_ms\":"<<(first?first-started:0)<<",\"max_occupied_slots\":"<<maxOccupied<<",\"pool_busy\":"<<fixture->pool->header.busy<<",\"max_receipt_members\":"<<maxReceiptMembers<<",\"max_receipt_age_frames\":"<<maxReceiptAgeFrames<<",\"pool_version\":"<<fixture->pool->header.version<<",\"partial\":"<<gate.header.partial<<",\"requests\":"<<gate.header.requests<<",\"invalid\":"<<gate.header.invalid<<",\"timing_ms\":[";
  for(size_t i=0;i<elapsed.size();++i){if(i)report<<',';report<<elapsed[i];}report<<"],\"pipeline_ms\":[";
  for(size_t i=0;i<pipelineMs.size();++i){if(i)report<<',';report<<pipelineMs[i];}report<<"]}";report.close();
  receiver->stop();fixtureReceiver=nullptr;receiver.reset();
  if(viewport)for(auto count:viewportCommits)need(count==12,"Viewport fixture phase incomplete");
  if(lifecycle)for(auto count:lifecycleCommits)need(count==12,"Cohort lifecycle phase incomplete");
- need(committed==60&&fixture->verified==((lifecycle||viewport)?10u:(replacementMode?6u:2u))&&ledger.suppressed==(replacementMode?LONG(fixture->draws):0)&&!gate.header.partial,"Native coordinator completion/ownership");
+ need(committed==targetCommits&&fixture->verified==((lifecycle||viewport)?10u:(replacementMode?6u:2u))&&ledger.suppressed==(replacementMode?LONG(fixture->draws):0)&&!gate.header.partial,"Native coordinator completion/ownership");
  std::cout<<"PASS actual native Acquire/Commit, UE output leases, native effects and explicit qualified owner policy\n";return 0;
 }catch(const std::exception& e){std::cerr<<"UE native gate fixture: "<<e.what()<<'\n';return 1;}}

@@ -7,12 +7,12 @@ $python='C:\Users\rober\.cache\codex-runtimes\codex-primary-runtime\dependencies
 New-Item -ItemType Directory -Force -Path $out | Out-Null
 Push-Location $out
 try {
- foreach($test in @('m1_break_hook_tests','m1_break_scene_tests','break_piece_tests')){
+ foreach($test in @('m1_break_hook_tests','m1_break_scene_tests','m1_break_stream_saved_tests','break_piece_tests')){
   $standard=if($test -eq 'break_piece_tests'){'20'}else{'17'}
   $command='"{0}\vcvars32.bat" && cl /nologo /std:c++{1} /EHsc /W4 /WX /O2 /MT /DSFC_NATIVE_LIGHT_DISCOVERY "{2}\tests\{3}.cpp" /Fe:{3}.exe /link /Brepro user32.lib' -f $vc,$standard,$root,$test
   & $env:ComSpec /d /s /c $command
   if($LASTEXITCODE -ne 0){throw "Debris fixture build failed: $test"}
-  if($test -ne 'm1_break_scene_tests'){
+  if($test -notin @('m1_break_scene_tests','m1_break_stream_saved_tests')){
    & (Join-Path $out "$test.exe") | Tee-Object -FilePath (Join-Path $out "$test.txt")
    if($LASTEXITCODE -ne 0){throw "Debris fixture failed: $test"}
   }

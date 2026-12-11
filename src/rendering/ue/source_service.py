@@ -26,18 +26,34 @@ def source_environment(inherited,session,source,game):
 
 class SourceService:
     def __init__(self,receiver,game,pid,folder,executable,*,environment=None):
+        from appearance_profile import snapshot_from_environment
+        self.appearance_snapshot=snapshot_from_environment(environment if environment is not None else os.environ,folder)
         self.receiver=receiver;self.reader=SourceReader(receiver,game,pid)
         self.reader.enable_background()
         self.folder=Path(folder);self.folder.mkdir(exist_ok=True)
-        self.publisher=DefinitionPublisher(self.folder/'definitions')
+        from appearance_profile import load as load_appearance
+        self.publisher=DefinitionPublisher(self.folder/'definitions',appearance=load_appearance(self.appearance_snapshot) if self.appearance_snapshot else None)
         self.process=None;self.executable=Path(executable);self.published=set();self.last=None
         self.frames=0;self.anchor=None;self.environment=environment
+        self.damage_manifest=None
+        if (environment or {}).get('SFC_DAMAGE_TEXTURES')=='1':
+            from damage_resources import manifest
+            self.damage_manifest=manifest(game,self.folder)
         self.definition_jobs=PreparationPool(1);self.discarded_definitions=set()
 
     def arguments(self):
         args=[str(self.executable),'-windowed','-ResX=1280','-ResY=800','-nosound','-nolog',
             f'-SFCSourceMap={self.reader.session}',f'-SFCSourcePID={self.reader.source_pid}',
             f'-SFCParentPID={os.getpid()}',f'-SFCDefinitionDirectory={self.publisher.folder}']
+        if getattr(self,'appearance_snapshot',None):args.append(f'-SFCAppearance={self.appearance_snapshot}')
+        if getattr(self,'damage_manifest',None):args.append(f'-SFCDamageManifest={self.damage_manifest}')
+        if (getattr(self,'environment',None) or {}).get('SFC_D3D9_SHARED_LIGHTS')=='1':
+            args.append('-SFCSourceEffectLights')
+        from appearance_profile import live_channel
+        channel=live_channel(getattr(self,'environment',None) if getattr(self,'environment',None) is not None else os.environ)
+        if channel:
+            if not getattr(self,'appearance_snapshot',None):raise ValueError('Live appearance requires a launch profile')
+            args.append(f'-SFCAppearanceLive={channel}')
         return args+[f'-SFCAsset_{key}={value}' for key,value in asdict(getattr(self.reader,'asset_budget',DEFAULT_BUDGET)).items()]
     def start(self):
         self.process=subprocess.Popen(self.arguments(),env=self.environment,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
@@ -95,7 +111,8 @@ class SourceService:
             except subprocess.TimeoutExpired:self.process.terminate();self.process.wait(timeout=5)
 
     def summary(self):
-        return dict(source_frames=self.frames,definitions=len(self.published),assets=len(self.reader.assets),
+        return dict(appearance_profile=str(self.appearance_snapshot) if self.appearance_snapshot else None,
+                    source_frames=self.frames,definitions=len(self.published),assets=len(self.reader.assets),
             asset_budget=asdict(self.reader.asset_budget),
             original_images=len(self.reader.images),image_bytes=self.reader.image_bytes,asset_bytes=self.reader.asset_bytes,
             last_frame=self.last['frame'] if self.last else None,last_sequence=self.last['sequence'] if self.last else None,

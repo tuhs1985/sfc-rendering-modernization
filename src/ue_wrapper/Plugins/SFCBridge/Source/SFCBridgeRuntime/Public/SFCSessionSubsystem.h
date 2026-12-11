@@ -13,6 +13,7 @@ struct FSFCAssetBinding {
     int64 Owner=0,Revision=0,Pid=0,Model=0,Source=0;
     FSFCFrame InitialFrame;
     TSharedPtr<class FJsonObject> Fragment;
+    int32 FixedBreakDamageFamily=INDEX_NONE;
 };
 USTRUCT()
 struct FSFCRetainedAsset {
@@ -28,6 +29,12 @@ class SFCBRIDGERUNTIME_API USFCSessionSubsystem : public UGameInstanceSubsystem 
 public:
     bool Load(const FString& Filename,bool Diagnostics,FString& Error);
     bool Admit(FSFCSceneData Candidate,bool Diagnostics,FString& Error);
+    void ApplyLiveAppearance(uint32 Changes);
+    void AdmitDamageLibrary(const struct FSFCDamageLibrary& Library);
+    class UTexture2D* DamageTexture(int32 Index,bool Companion=false)const;
+    class UTexture2D* DamageRoughnessTexture(int32 Index)const;
+    uint32 DamageGeneration=0;
+    double DamagePreparationSeconds=0;
     const FSFCAssetBinding* Binding(int64 Owner,int64 Revision,int64 Model,int64 Source)const;
     const FSFCRetainedAsset* Asset(const FString& Content)const{return Assets.Find(Content);}
     void Retire(int64 Owner);
@@ -57,4 +64,7 @@ private:
     UPROPERTY() TMap<FString,TObjectPtr<class UStaticMesh>> Geometry;
     UPROPERTY() TMap<FString,TObjectPtr<class UTexture2D>> Textures;
     UPROPERTY() FSFCRetainedAsset Pending;
+    UPROPERTY() TArray<TObjectPtr<class UTexture2D>> DamagePrimary;
+    UPROPERTY() TArray<TObjectPtr<class UTexture2D>> DamageCompanion;
+    UPROPERTY() TArray<TObjectPtr<class UTexture2D>> DamageRoughness;
 };

@@ -9,7 +9,10 @@ from pathlib import Path
 
 
 class DefinitionPublisher:
-    def __init__(self,folder):
+    def __init__(self,folder,*,appearance=None):
+        from roughness_preparation import RoughnessPreparation
+        self.roughness=RoughnessPreparation(appearance)
+        self.emission=bool(appearance and appearance['values']['shading']=='Lit')
         self.folder=Path(folder)
         self.published={}
         self.images=set()
@@ -51,7 +54,7 @@ class DefinitionPublisher:
         if content in self.asset_definitions:
             definition['asset_reference']=self.asset_definitions[content]
         else:
-            groups=[];indices=[];images={};payloads={}
+            groups=[];indices=[];images={};payloads={};roughness={};emission={}
             for group,flags,primary,_,secondary,secondary_hash,role in asset.groups:
                 first=len(indices)
                 for polygon_group,start in asset.polygons:
@@ -63,11 +66,27 @@ class DefinitionPublisher:
                 images[primary]=dict(file=filename,width=image.width,height=image.height,
                     sha256=image.decoded_sha256,original_sha256=image.original_sha256)
                 payloads[filename]=image.bgra
+                derived=self.roughness.derive(image)
+                if derived:
+                    descriptor,raw=derived;roughness[primary]=descriptor;payloads[descriptor['file']]=raw
                 groups.append(dict(group=group,flags=flags,first_index=first,index_count=len(indices)-first,
                     primary=dict(filename=primary),secondary_filename=secondary,secondary_sha256=secondary_hash,
                     secondary_role_evidence=role))
+                # Backend interpretation of an active captured association. The
+                # original role evidence remains untouched, including UNPROVEN.
+                second=reader.images.get(secondary) if self.emission and flags&0x20 else None
+                if second is not None and secondary_hash and second.original_sha256==secondary_hash:
+                    name=second.decoded_sha256+'.bgra'
+                    emission[secondary]=dict(file=name,width=second.width,height=second.height,
+                        sha256=second.decoded_sha256,original_sha256=second.original_sha256)
+                    payloads[name]=second.bgra
+                    groups[-1]['ue_emission_image']=secondary
             if not groups:raise ValueError('Missing source groups')
             definition.update(positions=asset.positions,corners=asset.corners,indices=indices,groups=groups,images=images)
+            if getattr(asset,'damage_uv',()):
+                definition.update(damage_uv=asset.damage_uv,damage_mapping_policy='sfc.polygon-normal-projection.v1')
+            if roughness:definition['ue_roughness']=roughness
+            if emission:definition.update(ue_emission=emission,ue_emission_policy='active-secondary-original.v1')
         self.folder.mkdir(parents=True,exist_ok=True)
         for filename,pixels in payloads.items():
             if filename in self.images:continue

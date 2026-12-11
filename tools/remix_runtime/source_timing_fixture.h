@@ -105,6 +105,12 @@ struct SourceTimingFixture {
       const auto delivered=InterlockedCompareExchange(reinterpret_cast<LONG*>(base+11*1024*1024+128*1024+512),0,0);
       const unsigned stage=delivered<30?0:static_cast<unsigned>((delivered-30)/100)%6;
       damage={row[1],row[7],sfc_damage::bits(stages[stage]),0,1};
+      wchar_t ueDamage[2]{};
+      if(GetEnvironmentVariableW(L"SFC_UE_DAMAGE_FIXTURE",ueDamage,2)==1&&ueDamage[0]==L'1'){
+       constexpr float ueStages[]{0,.2f,.5f,.9f,.5f,.2f,0};
+       const unsigned phase=static_cast<unsigned>((std::max)(0l,delivered-4)/8)%7;
+       damage.scalar=sfc_damage::bits(i?0.f:ueStages[phase]);
+      }
       // Negative case: an unavailable optional damage observation must still
       // deliver the qualified base hull. Later stages resume valid damage.
       if(i==0&&stage==0)damage.qualified=0;

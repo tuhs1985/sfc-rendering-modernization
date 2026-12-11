@@ -17,6 +17,9 @@ void need(bool ok,const char* why){if(!ok)throw std::runtime_error(why);}
 void hr(HRESULT result,const char* why){if(FAILED(result)){std::fprintf(stderr,"%s: %08lx\n",why,static_cast<unsigned long>(result));throw std::runtime_error(why);}}
 void check(bool ok,const char* why){need(ok,why);}
 #include "ue_game_output_writer.h"
+#if defined(SFC_BLOOM_RETURN_PROBE)
+#include "../../../tools/ue_wrapper/bloom_return_probe.h"
+#endif
 struct Receiver {
     ComPtr<ID3D11Device5> device;ComPtr<ID3D11DeviceContext4> context;
     ComPtr<ID3D11Fence> ready,ack;
@@ -118,7 +121,7 @@ struct Receiver {
         output_wire::Packet gamePacket{};game_output::Metadata gameMeta{};int gameSlot=-1;
         if(gameOutput&&gameOutput->admit(p,gamePacket,gameMeta))gameSlot=gameOutput->reserve(device.Get(),gamePacket,gameMeta,*normalizer);
         const bool rendered=!gameOutput||gameSlot>=0;
-        if(rendered)normalizer->draw(context.Get(),slot.input,gameOutput?gameOutput->target(unsigned(gameSlot)):slot.target,p.viewport_x,p.viewport_y,float(p.p22),float(p.p23),uint32_t(p.identity.owner_epoch),gameOutput?gameOutput->owner_table():nullptr);
+        if(rendered)normalizer->draw(context.Get(),slot.input,gameOutput?gameOutput->target(unsigned(gameSlot)):slot.target,p.viewport_x,p.viewport_y,float(p.p22),float(sfc_ue_units::DepthNumerator(p.p23)),uint32_t(p.identity.owner_epoch),gameOutput?gameOutput->owner_table():nullptr);
         if(fixture==L"hold-before-ack")Sleep(200);
         const bool selected=p.identity.output<=2||p.identity.output==lastOutput-1||p.identity.output==lastOutput;
         const bool dump=rendered&&!diagnosticFolder.empty()&&diagnosticsWritten<4&&selected;
@@ -154,6 +157,11 @@ struct Receiver {
         if(dump){
             ++diagnosticsWritten;
             const auto prefix=diagnosticFolder/std::to_wstring(p.identity.output);
+#if defined(SFC_BLOOM_RETURN_PROBE)
+            need(!gameOutput,"Bloom probe is standalone only");
+            ID3D11Texture2D* images[]{slot.outputs[0].Get(),slot.outputs[1].Get(),slot.outputs[2].Get()};
+            sfc_bloom_probe::run(device.Get(),context.Get(),images,p,prefix);
+#endif
             for(unsigned plane=0;plane<3;++plane){
                 D3D11_MAPPED_SUBRESOURCE map{};hr(context->Map(staging[plane].Get(),0,D3D11_MAP_READ,0,&map),"Diagnostic output read");
                 std::ofstream file(prefix.wstring()+L"-"+std::to_wstring(plane)+L".raw",std::ios::binary);

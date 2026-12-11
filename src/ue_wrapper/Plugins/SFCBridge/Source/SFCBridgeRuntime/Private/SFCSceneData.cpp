@@ -51,6 +51,10 @@ bool LoadSFCScene(const FString& Filename,FSFCSceneData& Out,FString& Error,bool
             for(const TCHAR* Field:{TEXT("positions"),TEXT("corners"),TEXT("indices"),TEXT("groups"),TEXT("images")}){
                 const auto Value=Base->TryGetField(Field);if(!Value.IsValid())return Fail(TEXT("Incomplete referenced geometry"));O->SetField(Field,Value);
             }
+            if(auto Rough=Base->TryGetField(TEXT("ue_roughness"));Rough.IsValid())O->SetField(TEXT("ue_roughness"),Rough);
+            for(const TCHAR* Field:{TEXT("damage_uv"),TEXT("damage_mapping_policy")})if(auto V=Base->TryGetField(Field);V.IsValid())O->SetField(Field,V);
+            for(const TCHAR* Field:{TEXT("ue_emission"),TEXT("ue_emission_policy")})
+                if(auto Value=Base->TryGetField(Field);Value.IsValid())O->SetField(Field,Value);
         }
     }
     FString Schema; const TSharedPtr<FJsonObject>* Asset=nullptr;
@@ -71,7 +75,16 @@ bool LoadSFCScene(const FString& Filename,FSFCSceneData& Out,FString& Error,bool
     const Values* Frames=nullptr;
     if(!O->TryGetArrayField(TEXT("frames"),Frames)||Frames->IsEmpty())return Fail(TEXT("Missing source frame"));
     const TSharedPtr<FJsonObject>* Fragment=nullptr;
-    if(O->TryGetObjectField(TEXT("fragment"),Fragment)) S.FragmentRelationship=*Fragment;
+    if(O->TryGetObjectField(TEXT("fragment"),Fragment)){
+        S.FragmentRelationship=*Fragment;const TSharedPtr<FJsonObject>* Damage=nullptr;FString DamageSchema;
+        int64 Owner=0,Family=0,Level=0;
+        if(S.OwnerEpoch<=UINT32_MAX&&(uint32(S.OwnerEpoch)&0x80000000u)&&
+           (*Fragment)->TryGetObjectField(TEXT("damage"),Damage)&&
+           (*Damage)->TryGetStringField(TEXT("schema"),DamageSchema)&&DamageSchema==TEXT("sfc.break.damage.v1")&&
+           Integer(*Damage,TEXT("owner_epoch"),Owner)&&Owner==S.OwnerEpoch&&
+           Integer(*Damage,TEXT("family"),Family)&&Family<3&&
+           Integer(*Damage,TEXT("level"),Level)&&Level==2)S.FixedBreakDamageFamily=int32(Family);
+    }
     if(!MetadataOnly){
     const Values *Points=nullptr,*Corners=nullptr,*Indices=nullptr,*Groups=nullptr;
     if(!O->TryGetArrayField(TEXT("positions"),Points)||Points->IsEmpty()||Points->Num()>65536||
@@ -90,6 +103,12 @@ bool LoadSFCScene(const FString& Filename,FSFCSceneData& Out,FString& Error,bool
         const Values* A=nullptr; double P; TArray<double> N,UV;
         if(!C->TryGetArray(A)||A->Num()!=3||!(*A)[0]->TryGetNumber(P)||!Index(P,S.Positions.Num())||!Numbers((*A)[1],3,N)||!Numbers((*A)[2],2,UV)) return Fail(TEXT("Invalid corner"));
         S.Corners.Add({static_cast<int32>(P),FVector3f(N[0],N[1],N[2]),FVector2f(UV[0],UV[1])});
+    }
+    const Values* DamageUV=nullptr;FString DamagePolicy;
+    if(O->TryGetStringField(TEXT("damage_mapping_policy"),DamagePolicy)&&DamagePolicy==TEXT("sfc.polygon-normal-projection.v1")&&
+       O->TryGetArrayField(TEXT("damage_uv"),DamageUV)&&DamageUV->Num()==S.Corners.Num()){
+        for(const auto& V:*DamageUV){TArray<double> UV;if(!Numbers(V,2,UV)){S.DamageUV.Empty();break;}
+            const FVector2f Converted(UV[0],UV[1]);if(Converted.ContainsNaN()){S.DamageUV.Empty();break;}S.DamageUV.Add(Converted);}
     }
     for(const auto& I:*Indices) { double N; if(!I->TryGetNumber(N)||!Index(N,S.Corners.Num())) return Fail(TEXT("Invalid index")); S.Indices.Add(static_cast<int32>(N)); }
     int64 Next=0;
@@ -115,20 +134,57 @@ bool LoadSFCScene(const FString& Filename,FSFCSceneData& Out,FString& Error,bool
     if(!MetadataOnly){
     const TSharedPtr<FJsonObject>* Images=nullptr; int64 Bytes=0;
     if(!O->TryGetObjectField(TEXT("images"),Images)) return Fail(TEXT("Missing images"));
-    for(const auto& G:S.Groups) {
-        if(S.Images.Contains(G.Image)) continue;
-        const TSharedPtr<FJsonObject>* R=nullptr; int64 W,H; FString File;
-        if(!(*Images)->TryGetObjectField(G.Image,R)||!Integer(*R,TEXT("width"),W)||!Integer(*R,TEXT("height"),H)||W<=0||W>MAX_int32||H<=0||H>MAX_int32||
+    auto ReadImage=[&](const TSharedPtr<FJsonObject>& R,FSFCSceneData::FImage& Image){
+        int64 W,H;FString File;
+        if(!Integer(R,TEXT("width"),W)||!Integer(R,TEXT("height"),H)||W<=0||H<=0||W>MAX_int32||H>MAX_int32||
            (GMaxTextureDimensions&&(uint64(W)>GMaxTextureDimensions||uint64(H)>GMaxTextureDimensions))||
-           !(*R)->TryGetStringField(TEXT("file"),File)||File.IsEmpty()||File!=FPaths::GetCleanFilename(File)||File==TEXT("..")) return Fail(TEXT("Invalid image descriptor or hardware extent"));
-        if(uint64(W)*uint64(H)*4>Budget.decoded_image_bytes)return Fail(TEXT("Decoded image byte budget"));
-        Bytes+=W*H*4; if(Budget.image_session_bytes&&uint64(Bytes)>Budget.image_session_bytes) return Fail(TEXT("Image budget exceeded"));
-        FSFCSceneData::FImage Image; Image.Width=W; Image.Height=H;
-        if(!(*R)->TryGetStringField(TEXT("original_sha256"),Image.OriginalHash)||Image.OriginalHash.Len()!=64||
-           !(*R)->TryGetStringField(TEXT("sha256"),Image.DecodedHash)||Image.DecodedHash.Len()!=64) return Fail(TEXT("Missing original image identity"));
+           !R->TryGetStringField(TEXT("file"),File)||File.IsEmpty()||File!=FPaths::GetCleanFilename(File)||File.Contains(TEXT(":"))||File==TEXT(".."))return Fail(TEXT("Invalid image descriptor or hardware extent"));
+        const uint64 Count=uint64(W)*uint64(H)*4;
+        if(Count>Budget.decoded_image_bytes||Count>MAX_int32)return Fail(TEXT("Decoded image byte budget"));
+        Bytes+=int64(Count);if(Budget.image_session_bytes&&uint64(Bytes)>Budget.image_session_bytes)return Fail(TEXT("Image budget exceeded"));
+        Image.Width=W;Image.Height=H;
+        if(!R->TryGetStringField(TEXT("original_sha256"),Image.OriginalHash)||Image.OriginalHash.Len()!=64||
+           !R->TryGetStringField(TEXT("sha256"),Image.DecodedHash)||Image.DecodedHash.Len()!=64)return Fail(TEXT("Missing image identity"));
         const FString ImagePath=FPaths::GetPath(Filename)/File;
-        if(IFileManager::Get().FileSize(*ImagePath)!=W*H*4||!FFileHelper::LoadFileToArray(Image.Pixels,*ImagePath)||Image.Pixels.Num()!=W*H*4) return Fail(TEXT("Missing or invalid original image"));
+        if(IFileManager::Get().FileSize(*ImagePath)!=int64(Count)||!FFileHelper::LoadFileToArray(Image.Pixels,*ImagePath)||uint64(Image.Pixels.Num())!=Count)return Fail(TEXT("Missing or invalid image"));
+        return true;
+    };
+    const TSharedPtr<FJsonObject>* Rough=nullptr;
+    if(O->HasField(TEXT("ue_roughness"))&&!O->TryGetObjectField(TEXT("ue_roughness"),Rough))return Fail(TEXT("Invalid generated roughness associations"));
+    for(const auto& G:S.Groups) {
+        if(S.Images.Contains(G.Image))continue;
+        const TSharedPtr<FJsonObject>* R=nullptr;FSFCSceneData::FImage Image;
+        if(!(*Images)->TryGetObjectField(G.Image,R))return Fail(TEXT("Missing original image association"));
+        if(!ReadImage(*R,Image))return false;
         S.Images.Add(G.Image,MoveTemp(Image));
+        if(Rough&&(*Rough)->HasField(G.Image)){
+            FSFCSceneData::FImage Map;
+            if(!(*Rough)->TryGetObjectField(G.Image,R)||!ReadImage(*R,Map))return Fail(TEXT("Invalid generated roughness image"));
+            const auto& SourceImage=S.Images.FindChecked(G.Image);
+            if(Map.Width!=SourceImage.Width||Map.Height!=SourceImage.Height||Map.OriginalHash!=SourceImage.OriginalHash)return Fail(TEXT("Cross-associated roughness image"));
+            S.RoughnessImages.Add(G.Image,MoveTemp(Map));
+        }
+    }
+    // This is an explicit UE material policy, not a claim that captured native
+    // multitexture state proves physical emission. Never reject the base ship
+    // for an unavailable optional contribution.
+    FString EmissionPolicy;const TSharedPtr<FJsonObject>* Emission=nullptr;
+    if(O->TryGetStringField(TEXT("ue_emission_policy"),EmissionPolicy)&&EmissionPolicy==TEXT("active-secondary-original.v1")&&
+       O->TryGetObjectField(TEXT("ue_emission"),Emission))for(auto& G:S.Groups){
+        FString Name,SourceName,SourceHash;int64 Flags=0;const auto& Association=G.OriginalAssociation;
+        if(!Integer(Association,TEXT("flags"),Flags)||!(Flags&0x20)||
+           !Association->TryGetStringField(TEXT("ue_emission_image"),Name)||Name.IsEmpty()||
+           !Association->TryGetStringField(TEXT("secondary_filename"),SourceName)||Name!=SourceName||
+           !Association->TryGetStringField(TEXT("secondary_sha256"),SourceHash)||SourceHash.Len()!=64)continue;
+        if(const auto* Loaded=S.EmissionImages.Find(Name)){
+            if(Loaded->OriginalHash==SourceHash)G.EmissionImage=Name;
+            continue;
+        }
+        const TSharedPtr<FJsonObject>* Descriptor=nullptr;FSFCSceneData::FImage Image;
+        if(!(*Emission)->TryGetObjectField(Name,Descriptor))continue;
+        const int64 PreviousBytes=Bytes;const FString PreviousError=Error;
+        if(!ReadImage(*Descriptor,Image)||Image.OriginalHash!=SourceHash){Bytes=PreviousBytes;Error=PreviousError;continue;}
+        S.EmissionImages.Add(Name,MoveTemp(Image));G.EmissionImage=Name;
     }
     }
     Out=MoveTemp(S); return true;

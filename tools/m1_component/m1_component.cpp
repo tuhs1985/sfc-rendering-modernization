@@ -57,8 +57,9 @@ bool g_native_gate_diagnostics=false;
 native_gate::Store* g_native_gate=nullptr;native_gate::Dispatch g_native_dispatch=nullptr;
 HMODULE g_native_adapter=nullptr;HANDLE g_native_stop_event=nullptr;volatile LONG g_in_native_gate=0,g_native_committed=0;
 volatile LONG g_in_hook_spans=0;
-native_gate::Ticket g_native_ticket{};bool g_native_decided=false,g_native_inserted=false,g_native_blocked=false;
-struct NativeOwnerDecision {DWORD owner=0,revision=0;native_gate::Ticket ticket{};bool decided=false,inserted=false,blocked=false;};
+native_gate::Ticket g_native_ticket{};bool g_native_comparison=false;
+bool g_native_decided=false,g_native_inserted=false,g_native_blocked=false;
+struct NativeOwnerDecision {DWORD owner=0,revision=0;native_gate::Ticket ticket{};bool decided=false,inserted=false,blocked=false,comparison=false;};
 bool g_native_cohort_mode=false;native_cohort::Store* g_native_cohort=nullptr;std::array<NativeOwnerDecision,scene_capacity::Owners> g_native_owners{};
 
 enum EventKind : DWORD {
@@ -1611,6 +1612,7 @@ extern "C" void __cdecl CoordinateAfterCapture(DWORD kind,const DWORD* saved){
    d.blocked=true;native_gate::retry(*g_native_gate,native_gate::RetryReason::OwnerChanged,observedOwner);break;}return;}
  bool& decided=ownerDecision?ownerDecision->decided:g_native_decided;bool& inserted=ownerDecision?ownerDecision->inserted:g_native_inserted;
  bool& blocked=ownerDecision?ownerDecision->blocked:g_native_blocked;
+ bool& comparison=ownerDecision?ownerDecision->comparison:g_native_comparison;
  auto& committedTicket=ownerDecision?ownerDecision->ticket:g_native_ticket;
  auto retry=[&]{blocked=true;decided=true;native_gate::retry(*g_native_gate,native_gate::RetryReason::SubmissionChanged,observedOwner);};
  if(blocked)return;
@@ -1644,14 +1646,15 @@ extern "C" void __cdecl CoordinateAfterCapture(DWORD kind,const DWORD* saved){
    g_native_dispatch(DWORD(native_gate::Action::Cancel),&ticket,&reply);return;
   }
   const auto committed=g_native_dispatch(DWORD(native_gate::Action::Commit),&ticket,&reply);
-  if(committed!=DWORD(native_gate::Result::Inserted)||reply.result!=native_gate::Result::Inserted){
+  if((committed!=DWORD(native_gate::Result::Inserted)&&committed!=DWORD(native_gate::Result::Displayed))||DWORD(reply.result)!=committed){
    if(committed!=DWORD(native_gate::Result::Partial))g_native_dispatch(DWORD(native_gate::Action::Cancel),&ticket,&reply);return;
   }
+  comparison=committed==DWORD(native_gate::Result::Displayed);
   committedTicket=ticket;inserted=true;InterlockedExchange(&g_native_committed,static_cast<LONG>(frame));
  }
  // Additive proof uses the same capture/acquire/commit boundary but never
  // changes original submission arguments or creates suppression receipts.
- if(g_native_additive)return;
+ if(g_native_additive||comparison)return;
  if(!safe_write32(snapshot_entry_esp(saved)+4,0)){
   native_gate::terminal(*g_native_gate,native_gate::TerminalReason::SuppressionWrite,observedOwner);
   if(g_native_stop_event)SetEvent(g_native_stop_event);return;

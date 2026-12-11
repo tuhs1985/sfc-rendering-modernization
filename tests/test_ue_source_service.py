@@ -13,6 +13,25 @@ from source_reader import SourceReader
 
 
 class SourceServiceTests(unittest.TestCase):
+    def test_source_light_bootstrap_is_backend_neutral_and_output_only(self):
+        from test_source_effect_lights import Channel
+        from light_transport import initialize_native,RAW_OFFSET,RAW_BYTES
+        from effect_light_source import SOURCE_OFFSET,SOURCE_BYTES
+        from source_service import source_environment,SourceService
+        from native_output_service import additive_environment
+        c=Channel()
+        with patch.dict(sys.modules,{'effect_lights':None}):initialize_native(c,observe_effects=True)
+        self.assertEqual(c.writes,[(SOURCE_OFFSET,SOURCE_BYTES),(RAW_OFFSET,RAW_BYTES)])
+        self.assertEqual(struct.unpack('<I',c.read(SOURCE_OFFSET+40,4))[0],1)
+        env=source_environment({},'session','source',ROOT/'StarFleetOP.exe')
+        self.assertNotIn('SFC_D3D9_SHARED_LIGHTS',env)
+        env=additive_environment(env)
+        self.assertEqual(env['SFC_NATIVE_LIGHT_DISCOVERY'],'1')
+        self.assertEqual(env['SFC_D3D9_SHARED_LIGHTS'],'1')
+        fake=NS(executable=Path('UE.exe'),reader=NS(session='source',source_pid=42),publisher=NS(folder=ROOT),environment=env)
+        self.assertIn('-SFCSourceEffectLights',SourceService.arguments(fake))
+        fake.environment={}
+        self.assertNotIn('-SFCSourceEffectLights',SourceService.arguments(fake))
     def test_unattached_source_is_passive_not_wrong_pid(self):
         import multi_scene as wire
         session='Local\\SFCBridge_'+'a'*32

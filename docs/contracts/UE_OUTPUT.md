@@ -38,7 +38,11 @@ existing 32-bit constraints. Normalize into that pool instead of truncating the
 
 Colour uses B8G8R8A8_UNORM. Native depth and owner coverage use R32_FLOAT, with
 owner bits copied by `asfloat(owner)`. Source linear depth requires conversion
-through the original projection. The native empty-depth sentinel is -1234.
+through the original projection. UE raw export v4 supplies centimeter depth;
+the UE receiver converts the projection's distance numerator with the pinned
+FCA unit factor, preserving original P22/P23 for source admission. The resulting
+native depth and this normalized contract remain unchanged.
+The native empty-depth sentinel is -1234.
 
 ## Lease behavior
 
@@ -409,3 +413,78 @@ or session, unexpected code, publication and device failures remain distinct err
 Budgets and source-before-suppression/GPU lease rules are preserved.
 
 [Implementation and qualification](../runs/2026-12-07-codex-ue-asset-isolation.md).
+
+## Opt-in appearance colour capture — December8
+
+A validated frozen -SFCAppearance profile selects calibrated-lit versus original
+reference capture. Lit colour uses FinalColorLDR with manual exposure, grading and
+SDR display encoding; the shared colour resource remains BGRA8 UNORM. No header or
+resource-format change and no downstream second gamma conversion. Source depth
+and owner IDs remain physical/numeric R32 data. Capture source and full colour
+postprocess settings are restored after numeric passes; grading never reaches
+ownership decisions. Provenance/membership/lease/suppression policy is unchanged.
+No-profile rendering retains the existing proof. See [appearance guide](../UE_APPEARANCE.md).
+
+
+## Live appearance and output
+
+[Live appearance](UE_APPEARANCE_LIVE.md) acknowledgement is game-thread acceptance, not GPU output completion. Existing colour/depth/owner synchronization and admission remain authoritative.
+
+
+## Calibration comparison disposition
+
+Calibration alone opts into SFC_UE_COMPARISON=1. Private export Comparison flag16 is sealed with the image packet; receiver maps it into native output descriptor ComparisonVersion3. Layout is unchanged; default/legacy descriptor remains version2. Generic validation refuses version3 unless the native calibration receiver explicitly allows it. Source frame/sequence/session/cohort, GPU fences and colour/depth/owner matching remain unchanged. No global live checkbox is consulted to decide suppression of an already-produced image.
+
+After committing comparison colour/depth, native dispatch returns Displayed8. Capture hook caches that committed disposition for the selected owner/frame and retains both original mesh lists. Replacement retains Inserted2 and existing zero-count suppression. Comparison status is sampled before GPU lease release. Failure before commit leaves originals. Older descriptor consumers reject the new version; these semantics require the qualified component/adapter set. No renderer-neutral scene format change.
+
+## Bloom return-path qualification (December9)
+
+The current output remains first-hit physical surface colour/depth/owner. Native
+UE Standard Bloom can create RGB outside that surface; the unchanged normalizer
+preserves the RGB but assigns uncovered pixels owner0/depth-1234. Native
+DepthCompositor intentionally discards them. Actual GPU fixture proves
+611/333/615/341positive-luminance exterior pixels and0native halo pixels, with
+physical depth/owner unchanged. This does not establish working in-game bloom.
+
+A distinct radiance contribution with defined blending/foreground/overlap rules
+under the same completed output lifetime is PROPOSED in ship task2.2, not a
+supported packet mode. Never expand physical owner coverage or fabricate depth
+to carry a halo. Existing additive/comparison modes retain originals; they do not
+provide additive light blending. No wire/resource/lease change in this diagnosis.
+See [run record](../runs/2026-12-09-codex-ue-bloom-return.md).
+
+## Glow candidate boundary (December 9)
+
+No new public output mode is supported. A compile-time development probe shows
+that exterior final RGB leaks through fully nearer native opaque geometry and
+includes graded background when image Offset is raised. Physical owner/depth
+composition itself remains correct. Cohort membership is not a native visibility
+mask. A separate native bloom signal and evidenced native occlusion/ordering
+relationship are prerequisites; ticket matching and once-only lease accounting
+alone cannot provide them. Broader presentation scope is pending sponsor choice.
+See [candidate evidence](../runs/2026-12-09-codex-ue-glow-contribution.md).
+
+## Optional native indirect lighting and reflections
+
+Lumen hardware Hit Lighting changes physical surface RGB only; it adds no output
+resource, coverage expansion, depth rule, owner ID or lease. Actual four-pose GPU
+return tests preserve depth/owner and subsequent native near/far/text behavior.
+Live method toggles use the existing profile channel; acknowledgement is still
+acceptance, not GPU readiness. None defaults preserve old profiles in memory and
+within the established 2 LSB disabled-color tolerance. No bloom contribution is
+supported. UE only lights/reflects retained UE geometry, with no inferred native
+SFC background participation. Gameplay acceptance remains pending.
+
+## UE capture history ownership
+
+Color capture exclusively owns its persistent Lumen/lighting view state. The
+existing depth and owner passes reuse one separate component/view state, attached
+at the same pose and synchronized to current projection, clipping distance,
+selection and target extent. Owner postprocess requires a persistent numeric
+view state; its lighting/GI/reflection/RT are disabled. Numeric state cannot reuse
+or reset color history. Both components and their target references retire with
+the owning world/camera. Existing color/depth/owner formats, source ticket,
+resource epochs, GPU completion and leases are unchanged; no extra normal pass,
+wait or queue. Stationary Sky Light/Lumen regression and viewport/resize/native
+coverage pass; sponsor gameplay confirmation remains pending. See
+[history investigation](../runs/2026-12-09-codex-ue-lumen-skylight-ripple.md).

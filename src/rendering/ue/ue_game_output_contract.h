@@ -77,7 +77,7 @@ bool qualifies_cohort(const sfc_ue_export::Packet& p,const Activation& a,const s
     out=candidate;return true;
 }
 inline output_wire::Packet packet(const sfc_ue_export::Packet& p){
-    output_wire::Packet result{};result.magic_value=output_wire::magic;result.version_value=output_wire::version;result.bytes=sizeof(result);
+    output_wire::Packet result{};result.magic_value=output_wire::magic;result.version_value=(p.flags&sfc_ue_export::Comparison)?output_wire::ComparisonVersion:output_wire::version;result.bytes=sizeof(result);
     result.producer_pid=p.producer;result.session=sfc_ue_output::hash(p.identity.session.data(),sizeof(p.identity.session));
     result.resource_epoch=p.identity.target;result.sequence=p.identity.output;result.source_frame=p.identity.frame;
     result.owner=uint32_t(p.identity.owner_epoch);result.revision=uint32_t(p.identity.revision);

@@ -54,7 +54,7 @@ inline bool range(const Layout& l,Word index,Range& out){
 // Caller owns preallocated packet storage and supplies a live child check.
 template<class Packet,class Read,class Validate>
 sfc_m1::MeshStatus capture(Packet& out,const Layout& l,Word piece,
-                         Word owner,Word child,Word manager,Read read,Validate valid){
+                         Word owner,Word child,Word manager,Read read,Validate valid,bool damage=false){
     using namespace sfc_m1;
     out.complete=false;out.header={};Range part{};Layout after{};
     if(!owner||!child||!manager||!valid()||!range(l,piece,part))return MeshStatus::Identity;
@@ -64,6 +64,12 @@ sfc_m1::MeshStatus capture(Packet& out,const Layout& l,Word piece,
     h[MeshSource]=l.source;h[MeshCaller]=0x0042EA92;h[MeshList]=part.list;
     h[MeshVertexBase]=l.positions;h[MeshVertices]=l.positionCount;
     h[MeshPolygons]=part.count;h[MeshLodCount]=1;
+    // Optional original whole-model projection bounds, not piece extrema.
+    Word upper=0,lower=0;
+    if(damage&&l.model<=UINT32_MAX-0x2c&&read(l.model+0x24,&upper,4)&&read(l.model+0x28,&lower,4)&&
+       Packet::finite(upper)&&Packet::finite(lower)){
+        h[MeshDamageUpper]=upper;h[MeshDamageLower]=lower;h[MeshDamageVersion]=1;
+    }
     // ActualChild denotes LOD0. Piece membership lives in the separate range.
     if(part.count>Packet::kPolygons||l.positionCount>Packet::kPositions||
        manager>UINT32_MAX-0x738)return MeshStatus::Count;

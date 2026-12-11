@@ -69,13 +69,16 @@ template<class Read>void observeBreak(DWORD child,DWORD manager,DWORD count,DWOR
         if(revisions==kSceneRevisions){o.failed=true;++capture_failures;return;}
         for(auto& a:assets)if(!InterlockedCompareExchange(&a.ready,0,0)){
             last_capture_frame=frame;++capture_attempts;
-            const auto status=sfc_break::capture(a.mesh,layout,e->piece,id.owner,child,manager,read,valid);
+            const auto status=sfc_break::capture(a.mesh,layout,e->piece,id.owner,child,manager,read,valid,damageEnabled);
             if(status!=MeshStatus::Complete){o.failed=true;++capture_failures;return;}
             a.mesh.header[MeshThread]=id.thread;a.mesh.header[MeshFrame]=frame;a.mesh.header[MeshElapsed]=elapsed;
             a.mesh.header[MeshHash]=a.mesh.checksum();capture_texture_references(a.refs,a.mesh,read,valid);
             if(a.refs.status!=1){o.failed=true;++capture_failures;return;}
             a.piece={id.owner,e->parent,e->piece,layout.pieceCount,part.first,part.count,layout.polygonCount,layout.polygons};
             if(!a.piece.valid()){o.failed=true;++capture_failures;return;}
+            a.breakDamageFamily=UINT32_MAX;DWORD family=0;
+            if(damageEnabled&&a.mesh.header[MeshDamageVersion]==1&&child<=UINT32_MAX-0x160&&
+               read(child+0x15c,&family,4)&&family<3)a.breakDamageFamily=family;
             a.revision=++revisions;o.revision=a.revision;
             if(!breaks.asset(child,o.breakEpoch,e->visual,e->piece,o.revision)){o.failed=true;++capture_failures;return;}
             MemoryBarrier();InterlockedExchange(&a.ready,1);return;

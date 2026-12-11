@@ -17,6 +17,7 @@ struct FSFCGroup {
     int32 First, Count;
     FString Image;
     TSharedPtr<class FJsonObject> OriginalAssociation;
+    FString EmissionImage; // Optional UE interpretation; original association stays intact.
 };
 struct FSFCFrame {
     SFCSource::Matrix Model, View, Projection;
@@ -26,10 +27,12 @@ struct FSFCFrame {
 struct FSFCSceneData {
     FString Session, Content, GeometryContent, PacketHash, ModelName;
     TSharedPtr<class FJsonObject> FragmentRelationship;
+    int32 FixedBreakDamageFamily=INDEX_NONE; // Native indexed fixed-heavy selection, not health.
     int64 OwnerEpoch=0, Revision=0;
     int64 SourcePid=0,ModelIdentity=0,SourceIdentity=0; // Optional local-definition binding; opaque, never dereferenced.
     TArray<FVector3f> Positions;
     TArray<FSFCCorner> Corners;
+    TArray<FVector2f> DamageUV; // Separate native-equivalent projection, never replaces source UV0.
     TArray<int32> Indices;
     TArray<FSFCGroup> Groups;
     TArray<FSFCFrame> Frames;
@@ -39,6 +42,8 @@ struct FSFCSceneData {
         TArray<uint8> Pixels;
     };
     TMap<FString,FImage> Images;
+    TMap<FString,FImage> RoughnessImages; // UE-generated data maps keyed by original primary image.
+    TMap<FString,FImage> EmissionImages; // Original active secondary RGB, keyed by its own filename.
 };
 // Offline proof input facade, not a new source wire. No UObject work here.
 bool LoadSFCScene(const FString& Filename, FSFCSceneData& Out, FString& Error,bool MetadataOnly=false);

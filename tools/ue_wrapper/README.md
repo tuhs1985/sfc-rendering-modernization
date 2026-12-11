@@ -1,5 +1,10 @@
 # UE wrapper foundation qualification
 
+Appearance calibration: [configure-and-launch window](../../docs/UE_APPEARANCE.md)
+uses the current copied-game cohort launcher and frozen UE-only profiles. No-profile
+checks preserve the proven reference path. User visual calibration is a separate
+checkout; this is not a UE release or automatic weapon/source-light integration.
+
 The intact-ship multi-ship increment is complete (16/16). See the
 [evidence reconciliation and remaining scope](../../docs/runs/2026-12-07-codex-ue-multi-ship-closeout.md).
 Existing dated fixture descriptions below do not imply all UE features are ready.
@@ -75,8 +80,15 @@ or light state: its purpose is actual ray-traced-shadow capability. The normal
 source camera and source units remain unchanged outside that fixture.
 
 The standalone math fixture is `tests/ue_world_math_tests.cpp`; compile with a
-Visual Studio developer environment (`cl /EHsc /std:c++20`) for x86 and x64.
+Visual Studio developer environment (`cl /EHsc /std:c++20 /I src/rendering/ue`) for x86 and x64.
 It directly tests the production adapter's matrix header without an UE device.
+
+Current UE scene lengths use the sponsor's complete FCA as305m: one native unit
+maps to1918.5137730147753cm. Source arrays/identity remain native; the UE adapter
+converts lengths and private v4 raw centimeter depth returns to native projection
+depth in the receiver. Update both endpoint binaries together. Use
+qualify_metric_scale.py for actual packaged reference/depth checks and the
+existing appearance CMD for untimed gameplay calibration.
 
 See [qualification record](../../docs/runs/2026-11-18-codex-ue-worldspace-foundation.md)
 and the [gated implementation plan](../../openspec/changes/ue-native-insertion/tasks.md).
@@ -220,3 +232,40 @@ Early normal exit is supported. Existing player-only and additive launchers rema
 Requires standalone cohort replacement receipt; normal service does not enable
 checkout-only admission/readiness diagnostics. This development checkout enables
 those bounded counters; no continuous images or normal-play policy changes.
+
+## Development Unreal MCP
+
+Use [the connection procedure](../../docs/UE_MCP.md).
+start_development_mcp.cmd enables only the required editor toolsets via launch
+arguments and reads the saved calibration. Existing captured-ship PIE and native
+automation tools are available over loopback; normal gameplay/packages unchanged.
+
+## UE break-model checkout (December10)
+
+```cmd
+cmd.exe /d /c call "C:\Project\SFC-Modernize Engine\tools\ue_wrapper\start_break_session.cmd"
+```
+
+Use two friendly F-CAs plus an opponent; destroy each F-CA, watch moving pieces,
+change camera and expose shields/pause text. Current saved calibration, weapon
+lights and damage remain; no original assets changed.90s tactical diagnostic
+window, normal early exit, existing285s preparation ceiling. This is not untimed
+calibration. The dedicated launcher enables existing native break hooks/decoder;
+normal untimed calibration now also enables the accepted source/decoder without
+diagnostic recording. Dedicated break lifecycle log2MiB,
+no screenshots; unavailable pieces keep native drawing. See
+[run/limitations](../../docs/runs/2026-12-10-codex-ue-break-lifecycle.md).
+
+## Large-fleet performance checkout
+
+```cmd
+cmd.exe /d /c call "C:\Project\SFC-Modernize Engine\tools\ue_wrapper\start_performance_session.cmd"
+```
+
+Opt-in90s tactical checkout using current saved calibration and supported ship
+replacement, lights, damage and break pieces. Isolated1Hz system/CPU/RAM and
+NVIDIA GPU/VRAM/power/temperature sensor helper plus existing native timing and
+fallback records; no screenshots. Logs in this run's performance folder, at most
+8MiB sensor samples plus small summary; failures/limits stop only the monitor.
+Whole-GPU readings include background apps. Normal untimed calibration unchanged.
+[Metrics, limits and interpretation](../../docs/DIAGNOSTICS.md#large-fleet-performance-checkout--opt-in-december11).

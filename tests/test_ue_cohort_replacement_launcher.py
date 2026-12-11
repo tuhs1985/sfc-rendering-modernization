@@ -95,13 +95,14 @@ class CohortReplacementLauncherTests(unittest.TestCase):
                         primary_world_rendering_disabled=True, files={'paired': 'hash'},
                         native_package_receipt=qualification.hashlib.sha256(b'{}').hexdigest(),
                         requested_owners=6, seen_owners=6, commits=60, suppressed=120,
-                        invalid=0, partial=0)
+                        invalid=0, partial=0, appearance_contract=qualification.appearance_contract())
             with patch.object(qualification, 'ROOT', root), patch.object(
                 qualification, 'QUALIFICATION', root / 'qualification.json'
             ), patch.object(qualification, 'qualification_files', return_value={'paired': 'hash'}):
                 for changes in ({'result': 'UE_ADDITIVE_NATIVE_GATE_QUALIFIED'},
                                 {'suppressed': 0}, {'requested_owners': 1},
-                                {'invalid': 1}, {'partial': 1}, {'files': {}}):
+                                {'invalid': 1}, {'partial': 1}, {'files': {}},
+                                {'appearance_contract': 'stale'}):
                     receipt.write_text(json.dumps(dict(good, **changes)))
                     with self.assertRaises(ValueError):
                         qualification.require_cohort_qualification(replacement=True)

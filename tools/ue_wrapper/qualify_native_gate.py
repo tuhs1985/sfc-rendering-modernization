@@ -16,8 +16,10 @@ def qualification_files():
     files=list((ROOT/'src/rendering/ue').glob('*.h'))
     files += [ROOT/path for path in (
         'src/rendering/ue/native_output_service.py','src/rendering/ue/source_service.py',
-        'src/rendering/ue/background_preparation.py','src/rendering/ue/scene_definition.py',
-        'src/rendering/ue/source_reader.py','src/transport/source_scene_view.h','src/transport/source_target_view.h',
+        'src/rendering/ue/background_preparation.py','src/rendering/ue/scene_definition.py','src/rendering/ue/roughness_preparation.py',
+        'src/rendering/ue/source_reader.py','src/rendering/ue/appearance_profile.py','src/transport/source_scene_view.h','src/transport/source_target_view.h',
+        'src/transport/source_damage_view.h','src/transport/source_damage.py','src/assets/damage_resources.py',
+        'src/transport/source_scene_channel.h','src/transport/source_effect_light_view.h','src/transport/effect_light_source.py','src/transport/light_transport.py',
         'tools/d3d9_proof/game_output_wire.h','tools/d3d9_proof/game_output_writer.h',
         'tools/native_insertion/gate_contract.h','tools/native_insertion/gate_wait.h','tools/native_insertion/gate_diagnostics.h',
         'tools/remix_runtime/d3d9_game_receiver.h','tools/remix_runtime/ship_replacement_compositor.h',
@@ -33,10 +35,14 @@ def qualification_files():
         'artifacts/remix-runtime/native-light-tests/m1_light_component.dll')]
     return {str(path.relative_to(ROOT)):hashlib.sha256(path.read_bytes()).hexdigest() for path in files}
 
+def appearance_contract():
+    from appearance_profile import contract_fingerprint
+    return contract_fingerprint()
+
 def require_native_qualification(replacement=False):
     path=QUALIFICATION.with_name('replacement-qualification.json') if replacement else QUALIFICATION
     q=json.loads(path.read_text())
-    if q.get('result')!=('UE_REPLACEMENT_NATIVE_GATE_QUALIFIED' if replacement else 'UE_ADDITIVE_NATIVE_GATE_QUALIFIED') or q.get('files')!=qualification_files():
+    if q.get('result')!=('UE_REPLACEMENT_NATIVE_GATE_QUALIFIED' if replacement else 'UE_ADDITIVE_NATIVE_GATE_QUALIFIED') or q.get('files')!=qualification_files() or q.get('appearance_contract')!=appearance_contract():
         raise ValueError('UE additive native qualification is stale; rerun the standalone gate checkout')
     return q
 
@@ -48,7 +54,7 @@ def require_cohort_qualification(replacement=False):
     receipt=ROOT/'artifacts/ue-foundation/Shipping/build-receipt.json'
     expected='UE_REPLACEMENT_NATIVE_GATE_QUALIFIED' if replacement else 'UE_ADDITIVE_NATIVE_GATE_QUALIFIED'
     if (q.get('result')!=expected or not q.get('cohort_test') or
-        not q.get('primary_world_rendering_disabled') or q.get('files')!=qualification_files() or
+        not q.get('primary_world_rendering_disabled') or q.get('files')!=qualification_files() or q.get('appearance_contract')!=appearance_contract() or
         q.get('native_package_receipt')!=hashlib.sha256(receipt.read_bytes()).hexdigest() or
         (replacement and (q.get('requested_owners',0)<6 or q.get('seen_owners')!=q.get('requested_owners') or
             q.get('commits',0)<=0 or q.get('suppressed',0)<=0 or q.get('invalid')!=0 or q.get('partial')!=0))):
@@ -56,7 +62,8 @@ def require_cohort_qualification(replacement=False):
     return q
 
 
-def run(exe,scene,consumer,fixture,output,*,replacement=False,disconnect=False,lifetimes=False,cohort=False,missing_member=False,owners=2,secondary_scene=None,late_member=False,oracle=False,resize=False,cohort_lifetimes=False,trace_mode='off',passive_ms=0,pipeline_timing=False,ue_latency='default',compact_viewer=False,no_main_view=False,readiness_probe=False,main_view_baseline=False,admission_probe=False,native_admission_probe=False,viewport=False,unavailable_member=False):
+def run(exe,scene,consumer,fixture,output,*,replacement=False,disconnect=False,lifetimes=False,cohort=False,missing_member=False,owners=2,secondary_scene=None,late_member=False,oracle=False,resize=False,cohort_lifetimes=False,trace_mode='off',passive_ms=0,pipeline_timing=False,ue_latency='default',compact_viewer=False,no_main_view=False,readiness_probe=False,main_view_baseline=False,admission_probe=False,native_admission_probe=False,viewport=False,unavailable_member=False,appearance_profile=None,appearance_live_check=False,comparison_check=False,damage_check=False,break_models=False):
+    if comparison_check and (not cohort or not replacement or not appearance_profile):raise ValueError("Comparison fixture requires profiled replacement cohort")
     if unavailable_member:
         if not cohort or not replacement or any((cohort_lifetimes,lifetimes,late_member,disconnect,resize,viewport)):
             raise ValueError('Unavailable-member fixture needs standalone replacement cohort')
@@ -66,9 +73,21 @@ def run(exe,scene,consumer,fixture,output,*,replacement=False,disconnect=False,l
     if ue_latency not in ('default','no-lag','gpu-complete'):raise ValueError('Unknown UE-only latency experiment')
     if not 0<=passive_ms<=10000:raise ValueError('Passive publication fixture bound0..10000ms')
     output=output.resolve();output.mkdir(parents=True,exist_ok=False)
+    if damage_check and (not cohort or not replacement or not appearance_profile):raise ValueError('Damage fixture requires profiled replacement cohort')
     definition=json.loads(scene.read_text(encoding='utf-8-sig'))
     packet=ROOT/definition['source_packet'];mesh=packet.read_bytes();refs=packet.with_suffix('.json').read_bytes();header=struct.unpack_from('<64I',mesh)
     definition['source_binding']=dict(model=header[10],source=header[12])
+    if damage_check:
+        # Explicit fixture-only bounds where the archived packet predates capture.
+        data=bytearray(mesh)
+        if header[29]!=1:
+            points=[struct.unpack_from('<3f',data,256+i*12) for i in range(header[16])]
+            struct.pack_into('<2fI',data,27*4,max(p[0] for p in points),min(p[0] for p in points),1)
+        struct.pack_into('<I',data,12,0);check=2166136261
+        for byte in data:check=((check^byte)*16777619)&0xffffffff
+        struct.pack_into('<I',data,12,check);mesh=bytes(data)
+        references=json.loads(refs);references['packet_fnv1a']=check;refs=json.dumps(references).encode()
+        header=struct.unpack_from('<64I',mesh)
     row=source_row(definition,definition['frames'][0],1,1,0)
     row_data=[row]
     if cohort and lifetimes:raise ValueError("Separate cohort and player lifetime fixtures")
@@ -125,10 +144,14 @@ def run(exe,scene,consumer,fixture,output,*,replacement=False,disconnect=False,l
         row_data.insert(0,unknown)
     rows=output/'rows.bin';rows.write_bytes(b''.join(struct.pack('<96I',*r) for r in row_data))
     from asset_budget import DEFAULT_BUDGET
-    streaming=len(mesh)+len(refs)>2*1024*1024 or bool(secondary_payload and sum(map(len,secondary_payload))>2*1024*1024)
-    receiver=Receiver(retain_assets=False,asset_budget=DEFAULT_BUDGET if streaming else None);native=None;service=None
+    # Debris fixtures must negotiate the same source stream as normal play,
+    # even when an individual captured piece fits a single slot.
+    streaming=break_models or len(mesh)+len(refs)>2*1024*1024 or bool(secondary_payload and sum(map(len,secondary_payload))>2*1024*1024)
+    receiver=Receiver(break_models=break_models,retain_assets=False,asset_budget=DEFAULT_BUDGET if streaming else None);native=None;service=None;live_control=None;live_updated=False
     try:
         channel=receiver.channel;initialize(channel,persistent=True);wire.initialize(channel)
+        from light_transport import initialize_native
+        initialize_native(channel,observe_effects=True)
         channel.write(12,struct.pack('<I',1))
         pending=[];streams={}
         if streaming:pending.append((mesh,refs,header[4],definition['asset']['revision']))
@@ -143,6 +166,10 @@ def run(exe,scene,consumer,fixture,output,*,replacement=False,disconnect=False,l
                 for offset,byte in enumerate(clone):checksum=((checksum^(0 if 12<=offset<16 else byte))*16777619)&0xffffffff
                 struct.pack_into('<I',clone,12,checksum)
                 associations=json.loads(captured_refs);associations.update(owner_epoch=variant[1],packet_fnv1a=checksum)
+                if break_models and 'break_piece' in associations:
+                    associations['break_piece']['owner_epoch']=variant[1]
+                    if 'break_damage' in associations:
+                        associations['break_damage']['owner_epoch']=variant[1]
                 references=json.dumps(associations).encode()
                 pending.append((bytes(clone),references,variant[1],variant[7]))
         if unavailable_member:
@@ -185,9 +212,22 @@ def run(exe,scene,consumer,fixture,output,*,replacement=False,disconnect=False,l
                 channel.write(65536+slot*2*1024*1024,clone+references)
                 channel.write(256+slot*64,struct.pack('<6I',generation+1,ack,len(clone),len(references),owner,revision))
         env={k:v for k,v in os.environ.items() if not k.startswith('SFC_')};env=(replacement_environment if replacement else additive_environment)(env)
+        if appearance_profile:
+            from appearance_profile import load as load_appearance
+            load_appearance(appearance_profile)
+            env['SFC_UE_APPEARANCE_PROFILE']=str(appearance_profile.resolve())
+        if appearance_live_check or comparison_check:
+            if not appearance_profile:raise ValueError('Live fixture requires its explicit appearance profile')
+            from qualify_live_appearance import Channel
+            live_control=Channel();live_profile=load_appearance(appearance_profile);live_control.publish(live_profile)
+            env['SFC_UE_APPEARANCE_LIVE']=live_control.name
+            if comparison_check:env['SFC_UE_COMPARISON']='1'
+            comparison_stage=0
         if cohort:
             env=cohort_environment(env,replacement=replacement)
             if os.environ.get('SFC_UE_OWNER_DIAG'):env['SFC_UE_OWNER_DIAG']=os.environ['SFC_UE_OWNER_DIAG']
+        if break_models:env['SFC_DAMAGE_TEXTURES']='1'
+        if damage_check:env.update(SFC_DAMAGE_TEXTURES='1',SFC_UE_DAMAGE_FIXTURE='1')
         if viewport:env['SFC_UE_VIEWPORT_FIXTURE']='1'
         if native_admission_probe:env['SFC_NATIVE_GATE_DIAGNOSTICS']='1'
         env.update(SFC_REMIX_CALIBRATION_SCENE=receiver.name,SFC_D3D9_MULTISCENE='1',SFC_D3D9_SOURCE_TIMING='1',SFC_D3D9_LIVE_TIMING='1',
@@ -209,6 +249,7 @@ def run(exe,scene,consumer,fixture,output,*,replacement=False,disconnect=False,l
                 service=AdditiveSourceService(receiver,CONTEXT.game_root,native.pid,output/'service',runtime_exe(exe),consumer=consumer,
                                               world_offset=(-15.897722721099854,0,0),environment=env)
             args=service.arguments()+['-SFCDiagnostics',f'-SFCOutput={output}']
+            if damage_check or break_models:args.append('-SFCDamageTelemetry')
             if ue_latency!='default':
                 values='r.OneFrameThreadLag=0'+(',r.FinishCurrentFrame=1' if ue_latency=='gpu-complete' else '')
                 args+=[f'-ForceDPCVars={values}',f'-ABSLOG={output/"engine.log"}']
@@ -230,6 +271,15 @@ def run(exe,scene,consumer,fixture,output,*,replacement=False,disconnect=False,l
                     raise ValueError('Explicit trace exceeds64MiB fixture bound')
                 try:
                     if time.monotonic()>=passive_release:service.poll();feed()
+                    if comparison_check and live_control.word(36)>=1 and service.reader.assets:
+                        import native_gate as gate_wire
+                        count=gate_wire.header(receiver.channel.read(gate_wire.OFFSET,256))['commits']
+                        if comparison_stage<3 and count>=(20,30,40)[comparison_stage]*owners:
+                            changed=json.loads(json.dumps(live_profile));changed['values'].update(comparison_enabled=comparison_stage<2,comparison_separation=24 if comparison_stage==1 else 16)
+                            live_control.publish(changed);comparison_stage+=1
+                    if appearance_live_check and live_control and not live_updated and live_control.word(36)==1 and service.reader.assets:
+                        changed=json.loads(json.dumps(live_profile));changed['values'].update(exposure=1.5,metallic=.25,sky_enabled=True,sky_intensity=.2,filter='Nearest')
+                        live_control.publish(changed);live_updated=True
                 except RuntimeError as exc:
                     if not disconnect or service.process.poll() is None:raise
                     if not (output/'receiver-exit.txt').exists():(output/'receiver-exit.txt').write_text(str(exc))
@@ -244,6 +294,14 @@ def run(exe,scene,consumer,fixture,output,*,replacement=False,disconnect=False,l
         if native.returncode:raise RuntimeError((output/'native.log').read_text())
         report=json.loads((output/'native/result.json').read_text())
         report.update(scope='Standalone actual d3d9_game::Receiver Acquire/Commit; no SFC hook or gameplay',service=service.summary())
+        if damage_check:
+            applied=output/'applied-damage.jsonl'
+            events=[json.loads(line) for line in applied.read_text(encoding='utf-8-sig').splitlines()]
+            tiers={event['applied_tier'] for event in events}
+            if not {-1,0,1,2}.issubset(tiers):raise ValueError('Damage source progression not applied to UE')
+            report['damage_check']=dict(events=len(events),applied_tiers=sorted(tiers),telemetry_bytes=applied.stat().st_size,
+                source_scope='Existing synthetic native fixture progression and explicit bounds; original damage images')
+
         if report.get('first_commit_frame'):
             import numpy as np
             steady=report['timing_ms'][report['first_commit_frame']-1:]
@@ -272,7 +330,13 @@ def run(exe,scene,consumer,fixture,output,*,replacement=False,disconnect=False,l
             if not report.get('pipeline_ms'):raise ValueError('No independently joined source-to-output timing samples')
             import numpy as np
             report['source_to_pool_ready_ms']=dict(zip(('median','p95','p99','maximum'),map(float,np.quantile(report['pipeline_ms'],[.5,.95,.99,1]))))
+        report['appearance_profile']=str(appearance_profile) if appearance_profile else None
+        report['break_models']=break_models
         report['ue_latency_experiment']=ue_latency
+        if comparison_check:
+            if comparison_stage!=3 or report.get('comparison_draws',0)<=0 or report.get('suppressed',0)<=0:raise ValueError('Comparison switching failed to exercise both dispositions')
+            report['comparison_switching']=True
+            report['comparison_separation_change']=[16,24]
         report['explicit_pipeline_timing']=pipeline_timing
         report['passive_publication_ms']=passive_ms
         report['readiness_probe']=readiness_probe
@@ -305,15 +369,19 @@ def run(exe,scene,consumer,fixture,output,*,replacement=False,disconnect=False,l
             report['independent_pixels']=qualify(output/'oracle',service.publisher.folder,1280,720)
             report['fixture_oracle_bytes']=sum(p.stat().st_size for p in (output/'oracle').iterdir() if p.is_file())
         report['files']=qualification_files()
+        report['appearance_contract']=appearance_contract()
+        if appearance_live_check:
+            if not live_updated or live_control.word(36)!=2 or live_control.word(40)!=1:raise ValueError('Native live appearance update was not applied')
+            report['live_appearance']=dict(applied_revision=2,accepted=True,publication_during_admission=True)
         if 'Shipping' in str(exe):
             report['native_package_receipt']=hashlib.sha256((ROOT/'artifacts/ue-foundation/Shipping/build-receipt.json').read_bytes()).hexdigest()
         report['result']='UE_REPLACEMENT_NATIVE_GATE_QUALIFIED' if replacement else 'UE_ADDITIVE_NATIVE_GATE_QUALIFIED'
         report['evidence']=str(output.relative_to(ROOT))
         (output/'qualified.json').write_text(json.dumps(report,indent=2))
-        if 'Shipping' in str(exe) and not disconnect and not lifetimes and not cohort and not resize:
+        if 'Shipping' in str(exe) and not disconnect and not lifetimes and not cohort and not resize and not appearance_profile and not damage_check and not break_models:
             target=QUALIFICATION.with_name('replacement-qualification.json') if replacement else QUALIFICATION
             target.write_text(json.dumps(report,indent=2))
-        if 'Shipping' in str(exe) and cohort and owners>=6 and not any((disconnect,lifetimes,resize,cohort_lifetimes,oracle,missing_member,late_member,readiness_probe,admission_probe,native_admission_probe,main_view_baseline,compact_viewer,pipeline_timing,passive_ms,viewport)) and trace_mode=='off' and ue_latency=='default':
+        if 'Shipping' in str(exe) and not appearance_profile and cohort and owners>=6 and not any((break_models,disconnect,lifetimes,resize,cohort_lifetimes,oracle,missing_member,late_member,readiness_probe,admission_probe,native_admission_probe,main_view_baseline,compact_viewer,pipeline_timing,passive_ms,viewport)) and trace_mode=='off' and ue_latency=='default':
             mode='replacement' if replacement else 'additive'
             QUALIFICATION.with_name(f'cohort-{mode}-qualification.json').write_text(json.dumps(report,indent=2))
         print(json.dumps({key:value for key,value in report.items() if key not in ('timing_ms','pipeline_ms','files')},indent=2))
@@ -338,9 +406,14 @@ def run(exe,scene,consumer,fixture,output,*,replacement=False,disconnect=False,l
     finally:
         if native is not None and native.poll() is None:native.terminate();native.wait(timeout=5)
         if service:service.stop()
+        if live_control:live_control.close()
         receiver.close()
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     for name in ('exe','scene','consumer','fixture','output'):p.add_argument(name,type=Path)
-    p.add_argument('--ue-latency',choices=('default','no-lag','gpu-complete'),default='default');p.add_argument('--pipeline-timing',action='store_true');p.add_argument('--passive-ms',type=int,default=0);p.add_argument('--main-view-baseline',action='store_true');p.add_argument('--readiness-probe',action='store_true');p.add_argument('--admission-probe',action='store_true');p.add_argument('--native-admission-probe',action='store_true');p.add_argument('--no-main-view',action='store_true');p.add_argument('--compact-viewer',action='store_true');p.add_argument('--trace',dest='trace_mode',choices=('off','cpu','gpu'),default='off');p.add_argument('--trace-cpu',dest='trace_mode',action='store_const',const='cpu');p.add_argument('--cohort-lifetimes',action='store_true');p.add_argument('--resize',action='store_true');p.add_argument('--viewport',action='store_true');p.add_argument('--unavailable-member',action='store_true');p.add_argument('--oracle',action='store_true');p.add_argument('--late-member',action='store_true');p.add_argument('--secondary-scene',type=Path);p.add_argument('--owners',type=int,default=2);p.add_argument('--missing-member',action='store_true');p.add_argument('--cohort',action='store_true');p.add_argument('--lifetimes',action='store_true');p.add_argument('--replacement',action='store_true');p.add_argument('--disconnect',action='store_true');a=p.parse_args();run(a.exe,a.scene,a.consumer,a.fixture,a.output,replacement=a.replacement,disconnect=a.disconnect,lifetimes=a.lifetimes,cohort=a.cohort,missing_member=a.missing_member,owners=a.owners,secondary_scene=a.secondary_scene,late_member=a.late_member,oracle=a.oracle,resize=a.resize,cohort_lifetimes=a.cohort_lifetimes,trace_mode=a.trace_mode,passive_ms=a.passive_ms,pipeline_timing=a.pipeline_timing,ue_latency=a.ue_latency,compact_viewer=a.compact_viewer,no_main_view=a.no_main_view,readiness_probe=a.readiness_probe,main_view_baseline=a.main_view_baseline,admission_probe=a.admission_probe,native_admission_probe=a.native_admission_probe,viewport=a.viewport,unavailable_member=a.unavailable_member)
+    p.add_argument('--appearance-profile',type=Path)
+    p.add_argument('--live-appearance-check',action='store_true')
+    p.add_argument('--comparison-check',action='store_true')
+    p.add_argument('--damage-check',action='store_true')
+    p.add_argument('--ue-latency',choices=('default','no-lag','gpu-complete'),default='default');p.add_argument('--pipeline-timing',action='store_true');p.add_argument('--passive-ms',type=int,default=0);p.add_argument('--main-view-baseline',action='store_true');p.add_argument('--readiness-probe',action='store_true');p.add_argument('--admission-probe',action='store_true');p.add_argument('--native-admission-probe',action='store_true');p.add_argument('--no-main-view',action='store_true');p.add_argument('--compact-viewer',action='store_true');p.add_argument('--trace',dest='trace_mode',choices=('off','cpu','gpu'),default='off');p.add_argument('--trace-cpu',dest='trace_mode',action='store_const',const='cpu');p.add_argument('--cohort-lifetimes',action='store_true');p.add_argument('--resize',action='store_true');p.add_argument('--viewport',action='store_true');p.add_argument('--unavailable-member',action='store_true');p.add_argument('--oracle',action='store_true');p.add_argument('--late-member',action='store_true');p.add_argument('--secondary-scene',type=Path);p.add_argument('--owners',type=int,default=2);p.add_argument('--missing-member',action='store_true');p.add_argument('--cohort',action='store_true');p.add_argument('--lifetimes',action='store_true');p.add_argument('--replacement',action='store_true');p.add_argument('--disconnect',action='store_true');a=p.parse_args();run(a.exe,a.scene,a.consumer,a.fixture,a.output,replacement=a.replacement,disconnect=a.disconnect,lifetimes=a.lifetimes,cohort=a.cohort,missing_member=a.missing_member,owners=a.owners,secondary_scene=a.secondary_scene,late_member=a.late_member,oracle=a.oracle,resize=a.resize,cohort_lifetimes=a.cohort_lifetimes,trace_mode=a.trace_mode,passive_ms=a.passive_ms,pipeline_timing=a.pipeline_timing,ue_latency=a.ue_latency,compact_viewer=a.compact_viewer,no_main_view=a.no_main_view,readiness_probe=a.readiness_probe,main_view_baseline=a.main_view_baseline,admission_probe=a.admission_probe,native_admission_probe=a.native_admission_probe,viewport=a.viewport,unavailable_member=a.unavailable_member,appearance_profile=a.appearance_profile,appearance_live_check=a.live_appearance_check,comparison_check=a.comparison_check,damage_check=a.damage_check)

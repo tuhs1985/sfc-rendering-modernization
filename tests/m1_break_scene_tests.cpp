@@ -41,6 +41,7 @@ int wmain(int argc,wchar_t** argv){
             const float value=a==0x797278?12582912.f:(a==0xc6c004?1.f:0.f);memcpy(out,&value,4);return true;}
         return x.read(a,out,static_cast<std::uint32_t>(n));
     };
+    wordFloat(0x3024,10);wordFloat(0x3028,0);x.word(0x1815c,0);x.word(0x1855c,2);
     scene.breakBorn(0x18000,7,0x2000,0);scene.breakBorn(0x18400,7,0x2000,1);
     check_mesh(scene.owner_count==2&&scene.owners[0].identity.owner!=scene.owners[1].identity.owner,"independent child epochs");
     const auto owner=scene.owners[0].identity.owner;

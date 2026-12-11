@@ -1,5 +1,6 @@
 #include "SFCInspectionMode.h"
 #include "SFCAssetBudget.h"
+#include "SFCAppearance.h"
 #include "SFCGameOutput.h"
 #include "SFCAssetPreparation.h"
 #include "SFCGpuExchangeCheck.h"
@@ -13,6 +14,7 @@
 #include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/TextureRenderTarget2D.h"
+#include "Components/DirectionalLightComponent.h"
 #include "Engine/StaticMesh.h"
 #include "StaticMeshResources.h"
 #include "Engine/Engine.h"
@@ -24,6 +26,7 @@
 #include "Misc/FileHelper.h"
 #include "HAL/FileManager.h"
 #include "HAL/PlatformMisc.h"
+#include "HAL/IConsoleManager.h"
 #include "Serialization/JsonSerializer.h"
 #include "Widgets/Images/SImage.h"
 #include "Widgets/Layout/SConstraintCanvas.h"
@@ -32,6 +35,41 @@
 #include "Styling/SlateBrush.h"
 #include "Framework/Application/SlateApplication.h"
 #include "SFCInspectionView.h"
+#include "UObject/UObjectIterator.h"
+namespace {
+struct FShadowProbeField {const TCHAR* Argument;const TCHAR* Variable;double Maximum;};
+const FShadowProbeField ShadowProbeFields[]={
+    {TEXT("SFCNormalBias="),TEXT("r.RayTracing.NormalBias"),100},
+    {TEXT("SFCSelfIntersectionDistance="),TEXT("r.RayTracing.Shadows.AvoidSelfIntersectionTraceDistance"),100},
+    {TEXT("SFCShadowDenoiser="),TEXT("r.Shadow.Denoiser"),2},
+    {TEXT("SFCTwoSidedShadowGeometry="),TEXT("r.RayTracing.Shadows.EnableTwoSidedGeometry"),1},
+    {TEXT("SFCRayCulling="),TEXT("r.RayTracing.Culling"),3},
+    {TEXT("SFCRayCullingRadius="),TEXT("r.RayTracing.Culling.Radius"),1e9},
+    {TEXT("SFCUnbuiltShadowRadius="),TEXT("r.Shadow.UnbuiltWholeSceneDynamicShadowRadius"),1e10}
+};
+bool ApplyShadowProbe(FString& Error){
+    for(const auto& Field:ShadowProbeFields){
+        double Value=0;if(!FParse::Value(FCommandLine::Get(),Field.Argument,Value))continue;
+        if(!FMath::IsFinite(Value)||Value<0||Value>Field.Maximum){Error=TEXT("Invalid shadow diagnostic value");return false;}
+        auto* Variable=IConsoleManager::Get().FindConsoleVariable(Field.Variable);
+        if(!Variable){Error=FString(TEXT("Missing native shadow CVar: "))+Field.Variable;return false;}
+        // Float Set formats with fewer significant digits in this engine build;
+        // use a round-trip representation for exact diagnostic readback.
+        Variable->Set(*FString::Printf(TEXT("%.9g"),float(Value)),ECVF_SetByCode);
+        const double Expected=double(float(Value)),Actual=Variable->GetFloat();
+        if(!FMath::IsNearlyEqual(Actual,Expected,FMath::Max(1e-6,FMath::Abs(Expected)*1e-7))){
+            Error=FString::Printf(TEXT("Native shadow CVar override not accepted: %s expected %.12g actual %.12g"),Field.Variable,Expected,Actual);return false;
+        }
+    }
+    return true;
+}
+TSharedPtr<FJsonObject> ShadowProbeValues(){
+    auto Result=MakeShared<FJsonObject>();
+    for(const auto& Field:ShadowProbeFields)if(auto* Variable=IConsoleManager::Get().FindConsoleVariable(Field.Variable))
+        Result->SetNumberField(Field.Variable,Variable->GetFloat());
+    return Result;
+}
+}
 IMPLEMENT_MODULE(FDefaultModuleImpl,SFCBridgeRuntime);
 ASFCInspectionMode::ASFCInspectionMode() { PrimaryActorTick.bCanEverTick=true; DefaultPawnClass=nullptr; }
 void ASFCInspectionMode::Fail(const FString& Why) {
@@ -47,7 +85,20 @@ void ASFCInspectionMode::BeginPlay() {
     Super::BeginPlay(); Started=FPlatformTime::Seconds(); FString Input,Error;
     if(!SFCAssetBudget().Valid){Fail(TEXT("Invalid source preparation budget"));return;}
     Diagnostics=FParse::Param(FCommandLine::Get(),TEXT("SFCDiagnostics"));
+    StillLightingCheck=FParse::Param(FCommandLine::Get(),TEXT("SFCStillLightingProbe"));
+    if(StillLightingCheck){
+        FParse::Value(FCommandLine::Get(),TEXT("SFCStillLightingSamples="),StillLightingSamples);
+        if(StillLightingSamples<16||StillLightingSamples>64){Fail(TEXT("Still-lighting sample count must be16..64"));return;}
+        StillLightingPasses=TEXT("both");FParse::Value(FCommandLine::Get(),TEXT("SFCStillLightingPasses="),StillLightingPasses);
+        if(!Diagnostics||!(StillLightingPasses==TEXT("none")||StillLightingPasses==TEXT("depth")||StillLightingPasses==TEXT("owner")||StillLightingPasses==TEXT("both"))){Fail(TEXT("Invalid isolated still-lighting probe"));return;}
+    }
+    if(FParse::Param(FCommandLine::Get(),TEXT("SFCIndirectProbe"))&&!Diagnostics){Fail(TEXT("Indirect probe requires diagnostics"));return;}
     FParse::Value(FCommandLine::Get(),TEXT("SFCOutput="),OutputDirectory);
+    if(FParse::Param(FCommandLine::Get(),TEXT("SFCShadowBiasProbe"))){
+        if(!Diagnostics||!ApplyShadowProbe(Error)){Fail(Error.IsEmpty()?TEXT("Shadow probe requires diagnostics"):Error);return;}
+    }
+    LiveAppearanceCheck=Diagnostics&&FParse::Param(FCommandLine::Get(),TEXT("SFCLiveAppearanceCheck"));
+    if(!SFCAppearance().Valid){Fail(SFCAppearance().Error);return;}
     FParse::Value(FCommandLine::Get(),TEXT("SFCFrame="),Frame);
     if(Diagnostics&&OutputDirectory.IsEmpty()) { Fail(TEXT("Diagnostics requires a separate output directory")); return; }
     FParse::Value(FCommandLine::Get(),TEXT("SFCDefinitionDirectory="),DefinitionDirectory);
@@ -160,6 +211,10 @@ void ASFCInspectionMode::ActivateScene(const FString& Input){
     }
     ShadowCheck=Diagnostics&&FParse::Param(FCommandLine::Get(),TEXT("SFCShadowCheck"));
     if(ShadowCheck&&!SceneWorld->PrepareShadowFixture()) { Fail(TEXT("Hardware ray-traced shadow fixture unavailable")); return; }
+    if(Diagnostics&&FParse::Param(FCommandLine::Get(),TEXT("SFCIndirectProbe"))&&!SceneWorld->PrepareIndirectFixture(Error)){
+        Fail(Error.IsEmpty()?TEXT("Indirect fixture unavailable"):Error);return;
+    }
+    if(StillLightingCheck&&!SceneWorld->PrepareLightingStabilityProbe()){Fail(TEXT("Still-lighting probe needs one source ship"));return;}
     const auto& View=Session->Data().Frames[Frame].Viewport;
     if(GEngine&&GEngine->GameViewport&&Overlay.IsValid())GEngine->GameViewport->RemoveViewportWidgetContent(Overlay.ToSharedRef());
     Brush=MakeShared<FSlateBrush>(); Brush->SetResourceObject(SceneWorld->Target()); Brush->ImageSize=FVector2D(View[2],View[3]);
@@ -170,20 +225,84 @@ void ASFCInspectionMode::ActivateScene(const FString& Input){
 }
 void ASFCInspectionMode::Tick(float DeltaSeconds) {
     Super::Tick(DeltaSeconds);
+    if(SFCPollAppearanceLive()){
+        const uint32 Changes=SFCAppearanceChanges();
+        auto* AppearanceSession=GetGameInstance()->GetSubsystem<USFCSessionSubsystem>();
+        if(Changes&(2|8))AppearanceSession->ApplyLiveAppearance(Changes);
+        if(Changes&(1|2|4|8|32))for(TObjectIterator<USFCWorldSubsystem> It;It;++It)
+            if(It->AppearanceSession(AppearanceSession))It->ApplyLiveAppearance(Changes);
+    }
     if(SourceParent.IsValid()&&!FPlatformProcess::IsProcRunning(SourceParent)){FPlatformMisc::RequestExit(false);return;}
     if(auto* PC=GetWorld()->GetFirstPlayerController()) if(PC->WasInputKeyJustPressed(EKeys::Escape)) { FPlatformMisc::RequestExit(false); return; }
     if(LiveSource){TickSource();return;}
     if(!SceneWorld||!SceneWorld->Target()) return;
+    if(StillLightingCheck){TickLightingStability();return;}
     if(StreamCheck){FString Error;if(!StreamCheck->BeforeCapture(SceneWorld,Error)){Fail(Error);return;}}
+    // Existing bounded live-appearance fixture only. No live source/game path
+    // enters here, and no damage library/readback is added to ordinary play.
+    if(LiveAppearanceCheck){
+        static FString DamageManifest;
+        static const bool DamageCheck=FParse::Value(FCommandLine::Get(),TEXT("SFCLiveDamageManifest="),DamageManifest);
+        if(DamageCheck){
+            int32 Tier=2;FParse::Value(FCommandLine::Get(),TEXT("SFCLiveDamageTier="),Tier);
+            FString Error;if(!SceneWorld->SetDamageFixture(Tier,DamageManifest,Error)){
+                Fail(Error.IsEmpty()?TEXT("Invalid live damage fixture"):Error);return;
+            }
+        }
+    }
     // Continue rendering while UE prepares proxies/PSOs. Readiness gates receipt,
     // not the work required to become ready.
     SceneWorld->Capture();
     // Public UE readiness, not a guessed warm-up duration or assertion side effect.
     if(!SceneWorld->RenderReady()) { Ticks=0; return; }
+    if(LiveAppearanceCheck&&LiveProbeImages<16){
+        const uint32 Revision=SFCAppearanceLiveReceipt();
+        if(Revision!=LiveProbeRevision){LiveProbeRevision=Revision;LiveProbeFrames=0;}
+        FString DamageManifest;
+        const bool DamageCheck=FParse::Value(FCommandLine::Get(),TEXT("SFCLiveDamageManifest="),DamageManifest);
+        const int32 Settle=FParse::Param(FCommandLine::Get(),TEXT("SFCIndirectLiveCheck"))?120:(DamageCheck?30:3);
+        if(Revision&&++LiveProbeFrames==Settle){
+            auto* Target=SceneWorld->Target();TArray<FColor> Pixels;FReadSurfaceDataFlags Flags(RCM_UNorm);Flags.SetLinearToGamma(false);
+            IFileManager::Get().MakeDirectory(*OutputDirectory,true);
+            const FString Base=OutputDirectory/FString::Printf(TEXT("live-%u"),Revision);
+            if(!Target->GameThread_GetRenderTargetResource()->ReadPixels(Pixels,Flags)||!FFileHelper::CreateBitmap(*Base,Target->SizeX,Target->SizeY,Pixels.GetData())){Fail(TEXT("Live appearance probe readback failed"));return;}
+            auto* Session=GetGameInstance()->GetSubsystem<USFCSessionSubsystem>();
+            const auto* Bias=IConsoleManager::Get().FindConsoleVariable(TEXT("r.RayTracing.NormalBias"));
+            const auto* Mode=IConsoleManager::Get().FindConsoleVariable(TEXT("r.RayTracing.Culling"));
+            const auto* Radius=IConsoleManager::Get().FindConsoleVariable(TEXT("r.RayTracing.Culling.Radius"));
+            const auto* Angle=IConsoleManager::Get().FindConsoleVariable(TEXT("r.RayTracing.Culling.Angle"));
+            const auto* Unbuilt=IConsoleManager::Get().FindConsoleVariable(TEXT("r.Shadow.UnbuiltWholeSceneDynamicShadowRadius"));
+            auto StatsObject=MakeShared<FJsonObject>();
+            StatsObject->SetNumberField(TEXT("revision"),Revision);StatsObject->SetNumberField(TEXT("asset_builds"),Session->AssetBuilds);
+            StatsObject->SetNumberField(TEXT("image_builds"),Session->ImageBuilds);StatsObject->SetNumberField(TEXT("material_builds"),Session->MaterialBuilds);
+            StatsObject->SetNumberField(TEXT("ray_normal_bias"),Bias?double(Bias->GetFloat()):-1.0);
+            StatsObject->SetNumberField(TEXT("ray_culling"),Mode?Mode->GetInt():-1);
+            StatsObject->SetNumberField(TEXT("ray_culling_radius"),Radius?Radius->GetFloat():-1);
+            StatsObject->SetNumberField(TEXT("ray_culling_angle"),Angle?Angle->GetFloat():-1);
+            StatsObject->SetNumberField(TEXT("unbuilt_shadow_radius"),Unbuilt?Unbuilt->GetFloat():-1);
+            TArray<TSharedPtr<FJsonValue>> ShadowDistances;
+            for(TObjectIterator<UDirectionalLightComponent> It;It;++It)if(It->IsRegistered()&&It->GetWorld()==GetWorld())
+                ShadowDistances.Add(MakeShared<FJsonValueNumber>(It->DynamicShadowDistanceMovableLight));
+            StatsObject->SetArrayField(TEXT("directional_shadow_distances"),ShadowDistances);
+            StatsObject->SetObjectField(TEXT("capture_lighting"),SceneWorld->IndirectProbeReceipt());
+            if(DamageCheck)StatsObject->SetObjectField(TEXT("damage"),SceneWorld->DamageReceipt());
+            FString Stats;FJsonSerializer::Serialize(StatsObject,TJsonWriterFactory<>::Create(&Stats));
+            FFileHelper::SaveStringToFile(Stats,*(Base+TEXT(".json")));++LiveProbeImages;
+        }
+    }
     if(StreamCheck){FString Error;if(!StreamCheck->Tick(SceneWorld,Error))Fail(Error);return;}
     if(!ReadySeconds) ReadySeconds=FPlatformTime::Seconds()-Started;
     ++Ticks;
-    if(Finished||!Diagnostics||Ticks<30) return;
+    const bool IndirectProbe=Diagnostics&&FParse::Param(FCommandLine::Get(),TEXT("SFCIndirectProbe"));
+    if(IndirectProbe&&(Ticks==1||Ticks==30||Ticks==60||Ticks==90||Ticks==91||Ticks==120)){
+        TArray<FColor> Sample;FReadSurfaceDataFlags Flags(RCM_UNorm);Flags.SetLinearToGamma(false);
+        auto* T=SceneWorld->Target();IFileManager::Get().MakeDirectory(*OutputDirectory,true);
+        if(!T->GameThread_GetRenderTargetResource()->ReadPixels(Sample,Flags)||
+           !FFileHelper::CreateBitmap(*(OutputDirectory/FString::Printf(TEXT("settle-%d"),Ticks)),T->SizeX,T->SizeY,Sample.GetData())){Fail(TEXT("Indirect settle readback failed"));return;}
+    }
+    if(IndirectProbe&&Ticks==60)SceneWorld->SetIndirectViewAway(true);
+    if(IndirectProbe&&Ticks==90)SceneWorld->SetIndirectViewAway(false);
+    if(Finished||!Diagnostics||Ticks<(IndirectProbe?150:30)) return;
     Finished=true;
     TArray<FColor> Pixels,SharedPixels; FReadSurfaceDataFlags Flags(RCM_UNorm); Flags.SetLinearToGamma(false);
     auto* Target=SceneWorld->Target();
@@ -198,7 +317,7 @@ void ASFCInspectionMode::Tick(float DeltaSeconds) {
             TArray<FColor> DepthBits;
             const auto& SourceFrame=GetGameInstance()->GetSubsystem<USFCSessionSubsystem>()->Data().Frames[Frame];
             if(!SFCCheckGpuExchange(Depth,DepthBits,ExchangeError,TEXT("depth"),
-                SourceFrame.Projection[2][2],SourceFrame.Projection[2][3],SourceFrame.Original->GetIntegerField(TEXT("owner")))) { Fail(ExchangeError); return; }
+                  SourceFrame.Projection[2][2],sfc_ue_units::DepthNumerator(SourceFrame.Projection[2][3]),SourceFrame.Original->GetIntegerField(TEXT("owner")))) { Fail(ExchangeError); return; }
         }
     }
     // Export completes through its own GPU fence before the reference readback.
@@ -225,6 +344,15 @@ void ASFCInspectionMode::Tick(float DeltaSeconds) {
     const bool RestartWorld=FParse::Param(FCommandLine::Get(),TEXT("SFCWorldRestart"))&&Session->WorldActivations==1;
     const FString ImageFile=RestartWorld?TEXT("ship-before-world-restart.bmp"):TEXT("ship.bmp");
     if(!FFileHelper::CreateBitmap(*(OutputDirectory/ImageFile),Target->SizeX,Target->SizeY,Pixels.GetData())) { Fail(TEXT("Diagnostic image write failed")); return; }
+    if(IndirectProbe){
+        FString CoverageError;SceneWorld->CaptureOwnerIndices(CoverageError);FlushRenderingCommands();
+        auto* Coverage=SceneWorld->CaptureOwnerIndices(CoverageError);TArray<FLinearColor> Owners;
+        if(!Coverage||!Coverage->GameThread_GetRenderTargetResource()->ReadLinearColorPixels(Owners)){
+            Fail(TEXT("Indirect source coverage readback failed"));return;
+        }
+        TArray<uint8> Mask;Mask.Reserve(Owners.Num());for(const auto& C:Owners)Mask.Add(C.R>.5f?1:0);
+        if(!FFileHelper::SaveArrayToFile(Mask,*(OutputDirectory/TEXT("physical-ship-mask.bin")))){Fail(TEXT("Indirect coverage save failed"));return;}
+    }
     auto Receipt=MakeShared<FJsonObject>();
     Receipt->SetStringField(TEXT("session"),D.Session); Receipt->SetStringField(TEXT("model"),D.ModelName);
     Receipt->SetStringField(TEXT("source_packet_sha256"),D.PacketHash);
@@ -247,6 +375,8 @@ void ASFCInspectionMode::Tick(float DeltaSeconds) {
         Receipt->SetNumberField(TEXT("shadow_darkened_pixels"),Changed);
         if(Changed<20) { Fail(TEXT("No qualified ray-traced shadow difference")); return; }
     }
+    Receipt->SetBoolField(TEXT("appearance_raytraced_shadows_requested"),SFCAppearance().RayTracedShadows());
+    Receipt->SetBoolField(TEXT("hardware_ray_tracing_available"),IsRayTracingEnabled());
     Receipt->SetNumberField(TEXT("built_vertices"),SceneWorld->BuiltVertices);
     Receipt->SetBoolField(TEXT("shared_geometry"),SceneWorld->SharedGeometry);
     Receipt->SetNumberField(TEXT("owner_identities"),SceneWorld->IdentityCount());
@@ -254,12 +384,43 @@ void ASFCInspectionMode::Tick(float DeltaSeconds) {
     Receipt->SetNumberField(TEXT("world_activations"),Session->WorldActivations);
     Receipt->SetStringField(TEXT("engine"),FEngineVersion::Current().ToString());
     // Exercise transform-only updates against an already-built shared mesh.
-    for(int i=0;i<100;++i) if(!SceneWorld->Apply(i==99?Frame:i%D.Frames.Num())) { Fail(TEXT("Transform replay failed")); return; }
+    if(!IndirectProbe)for(int i=0;i<100;++i) if(!SceneWorld->Apply(i==99?Frame:i%D.Frames.Num())) { Fail(TEXT("Transform replay failed")); return; }
     Receipt->SetNumberField(TEXT("transform_updates"),SceneWorld->TransformUpdates);
     Receipt->SetNumberField(TEXT("transform_seconds"),SceneWorld->TransformSeconds);
     const auto* Proxy=Session->Mesh()->GetRenderData()->RayTracingProxy;
     Receipt->SetBoolField(TEXT("ray_tracing_representation"),Proxy&&Proxy->LODs.Num()>0&&Proxy->LODs[0].RayTracingGeometry!=nullptr);
+    if(IndirectProbe){
+        auto R=SceneWorld->IndirectProbeReceipt();
+        const auto& LOD=Session->Mesh()->GetRenderData()->LODResources[0];
+        R->SetBoolField(TEXT("mesh_distance_fields"),LOD.DistanceFieldData!=nullptr);
+        R->SetBoolField(TEXT("mesh_surface_cards"),LOD.CardRepresentationData!=nullptr);
+        R->SetNumberField(TEXT("ready_capture_frames"),Ticks);
+        R->SetNumberField(TEXT("elapsed_wall_seconds"),FPlatformTime::Seconds()-Started);
+        Receipt->SetObjectField(TEXT("indirect_probe"),R);
+    }
+    if(FParse::Param(FCommandLine::Get(),TEXT("SFCShadowBiasProbe"))||(Diagnostics&&FParse::Param(FCommandLine::Get(),TEXT("SFCShadowControlReadback")))){
+        Receipt->SetObjectField(TEXT("shadow_probe_values"),ShadowProbeValues());
+        const auto& Render=Session->Mesh()->GetRenderData()->LODResources[0];
+        auto Audit=MakeShared<FJsonObject>();
+        Audit->SetNumberField(TEXT("render_vertices"),Render.VertexBuffers.PositionVertexBuffer.GetNumVertices());
+        Audit->SetNumberField(TEXT("render_indices"),Render.IndexBuffer.GetNumIndices());
+        Audit->SetNumberField(TEXT("render_sections"),Render.Sections.Num());
+        Audit->SetNumberField(TEXT("rt_lods"),Proxy?Proxy->LODs.Num():0);
+        if(Proxy&&Proxy->LODs.Num()>0){const auto& RT=Proxy->LODs[0];
+            Audit->SetBoolField(TEXT("shared_vertex_buffers"),RT.VertexBuffers==&Render.VertexBuffers);
+            Audit->SetBoolField(TEXT("shared_index_buffer"),RT.IndexBuffer==&Render.IndexBuffer);
+            Audit->SetBoolField(TEXT("shared_sections"),RT.Sections==&Render.Sections);
+            Audit->SetNumberField(TEXT("rt_vertices"),RT.VertexBuffers?RT.VertexBuffers->PositionVertexBuffer.GetNumVertices():0);
+            Audit->SetNumberField(TEXT("rt_indices"),RT.IndexBuffer?RT.IndexBuffer->GetNumIndices():0);
+        }
+        Receipt->SetObjectField(TEXT("shadow_geometry_audit"),Audit);
+    }
     Receipt->SetNumberField(TEXT("render_vertices"),Session->Mesh()->GetRenderData()->LODResources[0].VertexBuffers.PositionVertexBuffer.GetNumVertices());
+    Receipt->SetNumberField(TEXT("ue_centimeters_per_source"),sfc_ue_units::CentimetersPerSource);
+    const auto MetricSize=Session->Mesh()->GetBounds().BoxExtent*2;
+    TArray<TSharedPtr<FJsonValue>> MetricBounds;
+    for(double Value:{MetricSize.X,MetricSize.Y,MetricSize.Z})MetricBounds.Add(MakeShared<FJsonValueNumber>(Value));
+    Receipt->SetArrayField(TEXT("ue_mesh_extent_cm"),MetricBounds);
     FString Json; FJsonSerializer::Serialize(Receipt,TJsonWriterFactory<>::Create(&Json));
     const FString ReceiptFile=RestartWorld?TEXT("before-world-restart.json"):TEXT("result.json");
     if(!FFileHelper::SaveStringToFile(Json,*(OutputDirectory/ReceiptFile))) { Fail(TEXT("Diagnostic receipt write failed")); return; }
@@ -316,6 +477,7 @@ void ASFCInspectionMode::EndPlay(const EEndPlayReason::Type Reason) {
     if(SourceParent.IsValid())FPlatformProcess::CloseProc(SourceParent);
     if(GameOutput){GameOutput->Stop();GameOutput.Reset();}
     if(AssetPreparation){AssetPreparation->Stop();AssetPreparation.Reset();}
+    DamagePreparation.Reset(); // Drain value-only original image reads before module unload.
     if(StreamCheck){StreamCheck->Stop();StreamCheck.Reset();}
     LiveSource.Reset();
     RegistryTiming.Reset();

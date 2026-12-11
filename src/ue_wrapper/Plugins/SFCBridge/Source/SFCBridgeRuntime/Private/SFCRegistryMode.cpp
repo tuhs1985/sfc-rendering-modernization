@@ -6,6 +6,9 @@
 #include "SFCSceneTiming.h"
 #include "SFCInspectionView.h"
 #include "SFCSessionSubsystem.h"
+#include "SFCDamagePreparation.h"
+#include "Misc/Parse.h"
+#include "Misc/CommandLine.h"
 #include "SFCWorldSubsystem.h"
 #include "Engine/GameInstance.h"
 #include "Engine/Engine.h"
@@ -33,6 +36,12 @@ bool ASFCInspectionMode::TickRegistry(){
     if(!LiveSource->PollScene(Changed,Stopped,Error)){Fail(Error);return false;}
     if(Stopped){FPlatformMisc::RequestExit(false);return true;}
     auto* Session=GetGameInstance()->GetSubsystem<USFCSessionSubsystem>();
+    static FString DamageManifest;
+    static const bool HasDamage=FParse::Value(FCommandLine::Get(),TEXT("SFCDamageManifest="),DamageManifest);
+    if(HasDamage&&!DamagePreparationStarted){DamagePreparation=MakeShared<FSFCDamagePreparation>(DamageManifest);DamagePreparationStarted=true;}
+    if(DamagePreparation&&DamagePreparation->Ready()){
+        Session->AdmitDamageLibrary(DamagePreparation->Take());DamagePreparation.Reset();
+    }
     const auto& Snapshot=LiveSource->Snapshot();
     if(!AssetPreparation)AssetPreparation=MakeShared<FSFCAssetPreparation>();
     for(uint32 Epoch:Snapshot.Retirements){Session->Retire(Epoch);AssetPreparation->CancelOwner(Epoch);}

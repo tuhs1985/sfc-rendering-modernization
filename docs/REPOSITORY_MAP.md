@@ -1,5 +1,17 @@
 # Repository map
 
+Development Unreal MCP launch/client live only in tools/ue_wrapper/development_mcp.py
+and start_development_mcp.cmd. No normal-play import or permanent plugin enable;
+[procedure](UE_MCP.md). Local capture/connection receipts stay under artifacts.
+
+
+UE appearance controls: application metadata/profile validation live in
+`src/rendering/ue/appearance-controls.json` and `appearance_profile.py`; native
+material/light/capture application lives in the UE plugin's SFCAppearance.*.
+The calibration frontend and qualification commands are development tools under
+`tools/ue_wrapper/`. Saved profiles are user settings, not disposable evidence.
+[Launch/settings guide](UE_APPEARANCE.md).
+
 Budgeted source preparation: `src/assets/asset_budget.py` owns immutable settings
 and Python decoder scratch reservations; `src/transport/asset_stream.py` owns
 chunk assembly; `tools/scene_bridge/asset_stream.h` defines the negotiated native
@@ -307,3 +319,91 @@ See docs/runs/2026-11-23-codex-ue-additive-insertion.md for the verified boundar
 assignment/result format. The three project-owned briefs under .agents/roles/
 are separate from generated OpenSpec skills and excluded from the alpha.
 They are dispatch instructions, not runtime modules or permanent processes.
+
+UE material derivatives are prepared by src/rendering/ue/roughness_preparation.py
+using the shared src/assets/roughness_maps.py pixel function. Definitions/material
+binding stay backend-owned; neutral source identity excludes these generated files.
+
+
+## UE live appearance ownership
+
+Application wire: src/rendering/ue/ue_appearance_live.h; UE consumer: SFCAppearanceLive.cpp. Development WinForms producer: tools/ue_wrapper/appearance_live.cs. Standalone qualification: qualify_live_appearance.py and tests/ue_appearance_live_tests.cpp. Contract: docs/contracts/UE_APPEARANCE_LIVE.md.
+
+Development-only tools/ue_wrapper/run_calibration_session.py owns untimed calibration policy; shared application source/runtime/rendering remains unchanged. tests/test_ue_calibration_session.py covers its controller/CMD/cleanup boundaries.
+
+Development-only tools/ue_wrapper/qualify_ray_shadows.py owns bounded live shadow pixel checks; native appearance runtime keeps the real per-light/capture controls. No new shipped coordinator or renderer-neutral interface module.
+
+Development tools qualify_shadow_detail.py and qualify_shadow_bias_live.py own explicit bias/geometry diagnostics. The runtime field/application remain in existing appearance code; probe code in SFCInspectionMode is dual-flag gated, with no normal-path data collection.
+
+UE metric convention: src/rendering/ue/ue_scene_units.h owns the fixed FCA
+conversion used by UE geometry/transforms and its output receiver. Original source
+records stay native. tools/ue_wrapper/qualify_metric_scale.py owns offline actual
+metric mesh/pixel/depth qualification; --metric-culling on the existing shadow
+tool checks the mapped ray-participation window. None is a shipped diagnostic.
+
+
+Development tools/ue_wrapper/qualify_zoom_shadows.py owns bounded saved-camera
+fade reproduction and production-profile comparison. Existing appearance runtime
+owns the native field/setter; qualify_ray_shadows.py --fade-radius owns live pixel
+roundtrip. No shipped diagnostic or neutral source module added.
+
+
+- `tools/ue_wrapper/qualify_illumination.py`: development-only retained original-map
+  emission preparation/pixel/live/optional-resource qualification. Runtime owns
+  the publisher, material bindings and appearance controls in application source.
+
+- `tools/ue_wrapper/{build_bloom_probe.ps1,bloom_return_probe.h,qualify_bloom_return.py}`:
+  development-only GPU/native-composition diagnosis. Compile-time worker probe
+  excluded from normal receiver; no new runtime or public return interface.
+
+- `tools/ue_wrapper/{glow_candidate_probe.h,qualify_glow_candidate.py}`: development-only rejected glow semantics fixture; no normal-play imports. `build_bloom_probe.ps1 -Candidate` builds its isolated receiver.
+
+- `tools/ue_wrapper/qualify_indirect.py`: development-only native GI/reflection and live restoration qualification; not imported by normal play. Shared catalog/profile owns the optional production controls; UE capture interprets them.
+
+- `tools/ue_wrapper/qualify_lighting_stability.py` and private `SFCLightingStabilityCheck.cpp`: opt-in stationary GPU/history regression, not normal capture instrumentation. Production numeric-view ownership is in `SFCWorldSubsystem`.
+
+- `tools/ue_wrapper/qualify_emissive_spill.py`: development-only frozen-profile mapped-light/receiving-hull analysis; excluded from normal play.
+
+`tools/ue_wrapper/qualify_final_gather.py` is development-only: stationary native
+quality/noise/GPU comparison and live control/restore qualification; not shipped
+or imported by normal gameplay. Application fields/validation live under
+src/rendering/ue and UE runtime application source.
+
+`SFCBridgeDiagnostics` under the UE plugin is development instrumentation,
+LoadingPhaseNone:private pinned Renderer history readback behind its public
+probe interface. Normal runtime includes only the interface; no automatic load.
+`tools/ue_wrapper/qualify_lumen_history.py` and focused decoder tests own offline
+analysis/isolated trials, never imported by normal play.
+
+### Original transient-light consumers
+
+`src/transport/effect_light_source.py` and `source_effect_light_view.h` are neutral
+application transport readers; `light_transport.initialize_native` bootstraps
+source-only banks. UE component ownership lives in SFCWeaponLights.cpp, with
+optional controls in appearance-controls.json. `tools/ue_wrapper/qualify_weapon_lights.py`
+and tests/test_source_effect_lights.py + source_effect_light_view_tests.cpp are
+explicit development qualification, not shipped per-frame observation workers.
+
+### Damage/repair ownership
+
+Neutral source: src/transport/source_damage.py and source_damage_view.h; original
+resource inventory/manifest: src/assets/damage_resources.py. SourceReader and the
+existing definition publisher carry optional damage state/UVs. UE owns public
+image decoding, cached texture admission, per-owner MIDs and opaque surface
+layering in SFCDamagePreparation, SFCSessionDamage and SFCWorldDamage.
+Development-only: tools/ue_wrapper/run_damage_session.py/start_damage_session.cmd,
+qualify_damage.py, --damage-check in the existing native qualifier, and focused
+source/UE tests. No test orchestration is imported by normal source services.
+
+Optional editor inspection plugin: src/ue_wrapper/Plugins/SFCEditorTools contains
+Epic MCP damage-level and temporary orbit controls. Disabled-default/EditorOnly;
+no normal application import or SDK payload. See docs/UE_MCP.md.
+
+### Development fleet performance observation
+
+`tools/ue_wrapper/run_performance_session.py`, start_performance_session.cmd and
+performance_monitor.py are optional development orchestration/sensor consumers.
+They reuse existing source/native frame diagnostics. No normal application import,
+shipped alpha dependency, graphics callback or wire change. Tests live in
+tests/test_ue_performance_monitor.py; actual sensor/lifetime evidence stays generated
+under artifacts/ue-foundation/performance-monitor-20261211.

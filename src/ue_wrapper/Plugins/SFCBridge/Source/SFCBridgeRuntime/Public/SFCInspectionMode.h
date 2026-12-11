@@ -16,7 +16,10 @@ private:
     void ActivateScene(const FString& Input);
     bool TickSource();
     bool TickRegistry();
+    void TickLightingStability();
     UPROPERTY() TObjectPtr<class USFCWorldSubsystem> SceneWorld;
+    TSharedPtr<class FSFCDamagePreparation> DamagePreparation;
+    bool DamagePreparationStarted=false;
     TSharedPtr<class SWidget> Overlay;
     TSharedPtr<struct FSlateBrush> Brush;
     TSharedPtr<class FSFCStreamCheck> StreamCheck;
@@ -39,6 +42,11 @@ private:
     FString OutputDirectory;
     int32 Frame=0, Ticks=0;
     bool Diagnostics=false, Finished=false;
+    bool LiveAppearanceCheck=false;
+    bool StillLightingCheck=false;
+    int32 StillLightingSamples=16;
+    FString StillLightingPasses;
+    uint32 LiveProbeRevision=0,LiveProbeFrames=0,LiveProbeImages=0;
     bool ShadowCheck=false, ShadowSecondPass=false;
     TArray<FColor> ShadowPixels;
     double Started=0, ReadySeconds=0;

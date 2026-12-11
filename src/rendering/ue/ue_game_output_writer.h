@@ -7,6 +7,7 @@ class Writer {
     GameOutputWriter output;
     Activation activation{};
     bool bound=false,allowReplay=false;
+    const bool comparisonAllowed=[](){wchar_t v[2]{};return GetEnvironmentVariableW(L"SFC_UE_COMPARISON",v,2)==1&&v[0]==L'1';}();
     const bool cohortMode=native_cohort::requested();
     native_cohort::Manifest members{};
     sfc_ue_export::OwnerTable owners{};
@@ -26,6 +27,7 @@ public:
             native_cohort::requested(),replay),"UE replacement requires a live qualified native gate");
     }
     bool admit(const sfc_ue_export::Packet& p,output_wire::Packet& packetOut,game_output::Metadata& meta){
+        if((p.flags&sfc_ue_export::Comparison)&&(!comparisonAllowed||!cohortMode||allowReplay))return false;
         auto* base=reinterpret_cast<BYTE*>(output.source.mailbox)-sfc_calibration::Offset;
         auto* scene=reinterpret_cast<multi_scene::Store*>(base+multi_scene::Offset);
         const auto* live=reinterpret_cast<live_owner::Store*>(base+live_owner::Offset);

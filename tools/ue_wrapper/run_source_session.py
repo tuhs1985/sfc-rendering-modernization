@@ -30,6 +30,10 @@ class ReadOnlySession(Session):
     def _prepare(self):
         p=argparse.ArgumentParser(description=__doc__);p.add_argument('--execute',action='store_true');self.args=p.parse_args(self.argv)
         self.args.budget_seconds=285;self.args.native_resolution=False;self.args.damage_textures=False;self.args.break_models=False
+        from appearance_profile import load as load_appearance
+        if os.environ.get('SFC_UE_APPEARANCE_PROFILE'):load_appearance(os.environ['SFC_UE_APPEARANCE_PROFILE'])
+        from appearance_profile import live_channel
+        if live_channel(os.environ) and not os.environ.get('SFC_UE_APPEARANCE_PROFILE'):raise ValueError('Live appearance requires a selected profile')
         from asset_budget import load_budget
         self.asset_budget=load_budget(CONTEXT.setting('asset-preparation.toml'))
         self.service=None;self.inspection_summary={};self.ue_exe=package()
@@ -43,11 +47,12 @@ class ReadOnlySession(Session):
         from component_qualification import require_qualification
         self.light_qualification=require_qualification();self.q={'ue_read_only':True,'source_component':self.light_qualification['component_sha256']}
         self.checkout_backend={}
-        from evidence_storage import storage
-        from evidence_budget import AGGREGATE_BYTES
-        ue_evidence=sum(p.stat().st_size for folder in (ROOT/'artifacts/ue-foundation').iterdir()
-            if folder.is_dir() and folder.name not in ('Development','Shipping') for p in folder.rglob('*') if p.is_file())
-        if storage()+ue_evidence+544*1024**2>AGGREGATE_BYTES:raise ValueError('Observation reservation exceeds20GB evidence allowance')
+        if not getattr(self,"calibration",False):
+            from evidence_storage import storage
+            from evidence_budget import AGGREGATE_BYTES
+            ue_evidence=sum(p.stat().st_size for folder in (ROOT/'artifacts/ue-foundation').iterdir()
+                if folder.is_dir() and folder.name not in ('Development','Shipping') for p in folder.rglob('*') if p.is_file())
+            if storage()+ue_evidence+544*1024**2>AGGREGATE_BYTES:raise ValueError('Observation reservation exceeds20GB evidence allowance')
         if not self.args.execute:
             print(getattr(self,'preflight_message','UE read-only preflight PASS. No game or renderer started.'));return False
         return True
@@ -64,6 +69,10 @@ class ReadOnlySession(Session):
         import multi_scene
         self.receiver=Receiver(retain_assets=False,asset_budget=self.asset_budget)
         initialize(self.receiver.channel,persistent=True);multi_scene.initialize(self.receiver.channel)
+        # Bootstrap the existing native source-light bank before attaching hooks.
+        # Read-only inspection leaves the producer off; output modes enable it.
+        from light_transport import initialize_native
+        initialize_native(self.receiver.channel,observe_effects=True)
         self.env=source_environment(os.environ,self.session,self.receiver.name,TEST/'StarFleetOP.exe')
         self.component_path=CONTEXT.artifact('remix-runtime/native-light-tests/m1_light_component.dll')
         self.metadata['source_session']=self.receiver.name

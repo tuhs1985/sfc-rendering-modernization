@@ -25,7 +25,7 @@ struct Fixture {
  Dispatch dispatch=nullptr;bool baseline=false,armedVerification=false,rejectedTickets=false;unsigned checks=0,verified=0,draws=0;DWORD w=1920,h=1080;
  std::filesystem::path oracleDirectory;unsigned oracleSamples=0;multi_scene::Frame oracleSource{};
  float mappedViewport[4]{0,0,1920,1080};
- std::array<DWORD,multi_scene::Owners> frameOwners{},seenOwners{};unsigned frameOwnerCount=0,seenOwnerCount=0;
+ std::array<DWORD,multi_scene::Owners> frameOwners{},seenOwners{};unsigned frameOwnerCount=0,seenOwnerCount=0,comparisonDraws=0;
  void check(bool b,const char* why){++checks;if(!b)throw std::runtime_error(why);}
  void init(ID3D11Device* device,ID3D11DeviceContext* context,BYTE* base,DWORD* s,HMODULE addon,Dispatch provided=nullptr){
   d=device;c=context;session=s;store=reinterpret_cast<Store*>(base+Offset);pool=reinterpret_cast<game_output::Pool*>(base+game_output::Offset);ledger=reinterpret_cast<replacement::Store*>(base+replacement::Offset);
@@ -98,12 +98,15 @@ Texture2D<float4> image:register(t0);float4 copy(float4 p:SV_Position):SV_Target
       store->current.flags|=2; // Diagnostic readback frame,not a clean timing sample.
      }
     }
-    const bool insertedNow=dispatch(DWORD(Action::Commit),&t,&reply)==DWORD(Result::Inserted);inserted|=insertedNow;
-    if(!insertedNow){dispatch(DWORD(Action::Cancel),&t,&reply);if(!inserted)armedVerification=false;}
-    if(insertedNow){++draws;store->current.primary=store->current.secondary=1;check(frameOwnerCount<multi_scene::Owners,"Fixture owner bound");frameOwners[frameOwnerCount++]=t.owner;
+    const auto disposition=dispatch(DWORD(Action::Commit),&t,&reply);
+    const bool comparisonNow=disposition==DWORD(Result::Displayed);
+    const bool suppressNow=disposition==DWORD(Result::Inserted);
+    const bool insertedNow=suppressNow||comparisonNow;inserted|=insertedNow;
+    if(!insertedNow&&!comparisonNow){dispatch(DWORD(Action::Cancel),&t,&reply);if(!inserted)armedVerification=false;}
+    if(insertedNow){if(suppressNow){++draws;store->current.primary=store->current.secondary=1;}else ++comparisonDraws;check(frameOwnerCount<multi_scene::Owners,"Fixture owner bound");frameOwners[frameOwnerCount++]=t.owner;
      bool known=false;for(unsigned k=0;k<seenOwnerCount;++k)known|=seenOwners[k]==t.owner;if(!known){check(seenOwnerCount<multi_scene::Owners,"Fixture seen owner bound");seenOwners[seenOwnerCount++]=t.owner;}
-     if(native_cohort::requested())native_cohort::count(*reinterpret_cast<native_cohort::Store*>(reinterpret_cast<BYTE*>(store)-Offset+native_cohort::Offset),t,false,true);
-     replacement::Receipt r{};if(!native_gate::additive()&&replacement::sample(*ledger,t.frame,r)){r.owner=t.owner;r.revision=t.revision;r.flags|=replacement::Seen|replacement::Suppressed;replacement::write(ledger->receipt[t.frame%replacement::Frames],r);InterlockedIncrement(&ledger->suppressed);}}
+     if(suppressNow&&native_cohort::requested())native_cohort::count(*reinterpret_cast<native_cohort::Store*>(reinterpret_cast<BYTE*>(store)-Offset+native_cohort::Offset),t,false,true);
+     replacement::Receipt r{};if(suppressNow&&!native_gate::additive()&&replacement::sample(*ledger,t.frame,r)){r.owner=t.owner;r.revision=t.revision;r.flags|=replacement::Seen|replacement::Suppressed;replacement::write(ledger->receipt[t.frame%replacement::Frames],r);InterlockedIncrement(&ledger->suppressed);}}
    }
    }
   }

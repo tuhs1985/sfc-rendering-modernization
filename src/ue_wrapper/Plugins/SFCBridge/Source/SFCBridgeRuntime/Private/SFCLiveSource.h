@@ -1,6 +1,7 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "SFCSceneData.h"
+#include "source_damage_view.h"
 #include "Windows/AllowWindowsPlatformTypes.h"
 #include "source_scene_channel.h"
 #include "Windows/HideWindowsPlatformTypes.h"
@@ -8,12 +9,15 @@
 // CPU-only source receipt; all UObject work remains with the world/game thread.
 // A selected owner is supplied by the existing parent selector, never guessed.
 struct FSFCSourceInstance {
+    sfc_source_damage::State Damage{};
     uint32 Owner=0,Revision=0,Model=0,Source=0,SourceRow=UINT32_MAX;
     uint64 Sequence=0,CameraPoseHash=0;
     SFCSource::Matrix Pose{};
     bool PoseQualified=false;
 };
 struct FSFCSourceSnapshot {
+    sfc_source_lights::Frame EffectLights{};
+    sfc_source_lights::Status EffectLightStatus=sfc_source_lights::Status::Missing;
     FSFCFrame Camera{};
     uint32 Frame=0,Anchor=0,AnchorRevision=0,SourceCount=0;
     uint64 Sequence=0;

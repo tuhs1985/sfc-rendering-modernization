@@ -72,7 +72,7 @@ def run(exe, scene, output, *, frame=0, procedural=False, shared=False, expect_r
     if gpu_depth:
         import numpy as np
         _, coverage, interior, ndc = pixels.reference(source, scene.parent, frame, include_depth=True,image_origin='bottom')
-        actual = np.fromfile(output / 'depth.raw', dtype='<f4').reshape(ndc.shape)
+        actual = np.fromfile(output / 'depth.raw', dtype='<f4').reshape(ndc.shape) / report['ue_centimeters_per_source']
         projection = np.asarray(source['frames'][frame]['projection'])
         selected = coverage & interior
         if not selected.any():

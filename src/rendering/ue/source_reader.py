@@ -23,6 +23,7 @@ from scene_bundle import resolve_image, texture
 from asset_budget import AssetBudget, DEFAULT_BUDGET, ScratchBudget
 from analyze_live_camera import native_matrix
 from multi_scene import frame_snapshot, FRAME_BYTES, OFFSET, MAGIC, STORE_BYTES
+from source_damage import state as damage_state,projected_uv
 
 
 @dataclass(frozen=True)
@@ -45,6 +46,7 @@ class Asset:
     groups: tuple
     geometry_content: str = ''
     secondary_evidence: tuple = ()
+    damage_uv: tuple = ()
 
 
 class AssetUnavailable(ValueError):
@@ -169,10 +171,13 @@ class SourceReader:
                            second.original_sha256 if second else None,
                            mesh['refs'].get('secondary_role')))
         # Native unresolved IDs belong to each binding, not portable content identity.
+        geometry=mesh['geometry_sha256'];damage_uv=mesh.get('damage_uv',())
+        if damage_uv:
+            geometry=hashlib.sha256(bytes.fromhex(geometry)+b'sfc.damage-uv.v1'+b''.join(struct.pack('<2f',*uv) for uv in damage_uv)).hexdigest()
         binding = json.dumps(groups, separators=(',', ':')).encode()
-        identity = hashlib.sha256(bytes.fromhex(mesh['geometry_sha256']) + binding).hexdigest()
+        identity = hashlib.sha256(bytes.fromhex(geometry) + binding).hexdigest()
         return Asset(identity, mesh['refs']['model_filename'],tuple(mesh['points']),
-                     tuple(mesh['corners']),tuple(mesh['polygons']),tuple(groups),mesh['geometry_sha256'],tuple(unresolved))
+                     tuple(mesh['corners']),tuple(mesh['polygons']),tuple(groups),geometry,tuple(unresolved),damage_uv)
 
     def _admit_prepared(self, revision, mesh, asset):
         if mesh['header'][4] in self.retired_epochs:return
@@ -193,7 +198,13 @@ class SourceReader:
                 self.assets[asset.content] = asset
                 self.asset_bytes += mesh['memory_bytes']
         self.revisions[revision] = (asset.content, mesh['header'][4],mesh['header'][10],mesh['header'][12])
-        self.origins[revision] = dict(packet_sha256=mesh['packet_sha256'],packet_bytes=mesh['header'][2],fragment=None)
+        fragment = None
+        if mesh.get('source_kind') == 'break_piece':
+            # Per-binding provenance must not come from a shared cached asset.
+            # The source supplies unique child epochs, not a visual-lifetime token.
+            fragment = dict(mesh['piece'],visual_identity=mesh['header'][9],visual_epoch=None)
+            if mesh.get('break_damage'):fragment['damage']=dict(mesh['break_damage'])
+        self.origins[revision] = dict(packet_sha256=mesh['packet_sha256'],packet_bytes=mesh['header'][2],fragment=fragment)
         if asset.secondary_evidence:
             self.origins[revision]['secondary_evidence'] = asset.secondary_evidence
 
@@ -210,6 +221,8 @@ class SourceReader:
             from live_scene import decode_mesh
             data=decode_mesh(mesh,refs,max_bytes=self.asset_budget.mesh_bytes)
         if data['header'][4]!=owner:raise ValueError('Asset transfer owner mismatch')
+        data['damage_uv']=projected_uv(data,mesh)
+        data['memory_bytes']+=112*len(data['damage_uv'])
         digest=hashlib.sha256();digest.update(mesh);digest.update(refs)
         try: prepared = self._prepare_decoded(data)
         except AssetUnavailable as error: prepared = AssetUnavailable(str(error))
@@ -281,7 +294,7 @@ class SourceReader:
             rows.append(row)
         return rows
 
-    def snapshot(self,*,owners_observed=False):
+    def snapshot(self,*,owners_observed=False,include_lights=False):
         if self.source_header() is None:return None
         if not owners_observed:self.observe_owners()
         # The existing transport validates the sealed frame and checksum.
@@ -333,13 +346,18 @@ class SourceReader:
             content, owner, model, source = self.revisions[row[7]]
             if (row[1], row[5], row[6]) != (owner, model, source):
                 raise ValueError('Cross-associated source asset')
+            damage=damage_state(struct.unpack_from('<5I',raw,32+((FRAME_BYTES-40)//404)*384+index*20),owner,row[7])
             instances.append(dict(session=self.session, owner_epoch=owner, revision=row[7],
                                   asset=content, model=native_matrix(row[8:25]),
-                                  owner_sequence=row[94] | (row[95] << 32)))
+                                  owner_sequence=row[94] | (row[95] << 32),damage=damage))
         if not anchor_seen:
             raise ValueError('Source anchor missing')
         self.pending_retirements.clear()
         self.last_sequence = sequence
-        return dict(session=self.session, source_pid=self.source_pid, frame=number,
+        result=dict(session=self.session, source_pid=self.source_pid, frame=number,
                     sequence=sequence, offered=offered, camera=camera, instances=instances,
                     cohort_hash=struct.unpack_from('<Q',raw,len(raw)-8)[0], retirements=retirements)
+        if include_lights:
+            from effect_light_source import read
+            result['effect_lights']=read(self.receiver.channel,self.source_pid,number)
+        return result

@@ -1,5 +1,40 @@
 # Diagnostic tools reference
 
+## Damage live-control qualification
+
+qualify_damage_controls.py uses the existing bounded offline live-appearance
+fixture with optional SFCLiveDamageManifest/Tier and maximum16images. It renders
+undamaged/heavy original maps under private isolated-lighting profiles, checks
+live SI gain/restoration, duration readback, rejected feather updates and stable
+resource counters. No SFC launch or normal-play pixel logging. Existing source
+mode returns before this offline branch; flags require SFCDiagnostics. Post-stream
+[evidence](runs/2026-12-10-codex-damage-tuning-ui.md). Normal appearance calibration
+now enables accepted damage but remains untimed and recording OFF.
+
+## UE destruction checkout
+
+Development-only tools/ue_wrapper/start_break_session.cmd enables existing native
+indexed pieces and UE cohort replacement, keeping current lighting/damage/maps.
+Two friendly F-CAs destroyed in sequence exercise reuse.90s tactical window and
+existing285s preparation ceiling; exit normally at cue or earlier. No new discovery
+hook. source-breaks.jsonl logs first-source/retirement only within2MiB; aggregate
+changing poses and exact native owner counters diagnose movement/suppression.
+Retained in the run's ue-source directory; no screenshots. Other inherited damage/
+weapon logs remain bounded. Diagnostics are not imported by normal calibration.
+
+Standalone qualify_breaks.py <fresh output> reuses archived eight original packets,
+original game-copy images and a synthetic common camera/pose for four actual GPU/
+native piece fixtures. No SFC launch. Scene metadata reports unavailable visual
+lifetime epoch as null; do not substitute visual pointers or a canonical asset's
+parent. [Evidence and scope](runs/2026-12-10-codex-ue-break-lifecycle.md).
+
+## Unreal MCP development editor
+
+Use [the MCP procedure](UE_MCP.md) and tools/ue_wrapper/start_development_mcp.cmd.
+Existing Epic server, port18058/loopback; no SFC launch. One captured ship/camera
+and actual automation test verified. Close editor before other GPU campaigns.
+
+
 ## Budgeted source assets — December7
 
 Development cohort checkout prints each unavailable binding once. Session image
@@ -680,3 +715,410 @@ solely for that outcome. Keep the raw code/flag; abnormal game exit, live-game
 rollback, remaining helpers and failed restoration still require investigation.
 Current coordinator and real-child exit tests cover this path.
 [Reconciled evidence](runs/2026-12-07-codex-ue-multi-ship-closeout.md).
+
+## UE appearance qualification tools
+
+`tools/ue_wrapper/start_appearance_session.cmd` opens the calibration window;
+[workflow/profile ownership](UE_APPEARANCE.md). Its current game path remains the
+bounded development checkout. User profiles are not disposable captures.
+
+`qualify_native_gate.py ... --appearance-profile <JSON>` tests actual colour/depth/
+owner return and never publishes a profiled run as a no-profile baseline receipt.
+`--viewport` adds existing resize/UI-layout checks. Dark/graded profiles test that
+luminance and colour grading cannot become numeric ownership authority.
+
+`qualify_appearance.py <exe> <saved-scene> <new-output>` is standalone diagnostic
+only. It renders controlled material/light/image variants, with a camera-derived
+specular highlight and explicit image comparison references; no SFC launch.
+`generate_appearance_fields.py --check` verifies the shared/native field table.
+The frontend --self-test exercises local profiles and a harmless child fixture;
+--screenshot renders its own form only. No new normal-path per-frame probes.
+
+The appearance pixel campaign additionally checks above/below illumination of the
+saved above-plane FCA view. Direction-vector metadata alone cannot prove mesh
+facing; two-sided unlit rendering hid a winding defect. See the
+[light-facing investigation](runs/2026-12-08-codex-ue-light-facing.md). This remains
+a standalone test, not extra normal-play work.
+
+Sky Light variants in qualify_appearance render with key/fill disabled, proving
+actual surrounding illumination, monotonic Intensity Scale and Light Color tint.
+They are standalone diagnostic work; normal play does not load the qualifier.
+Native profiled qualification also exercises tinted/graded sky colour against
+independent numeric owner/depth output. Old saved profiles require no manual edit.
+
+Generated UE roughness qualification reuses the production worker in the standalone
+appearance campaign. Saved-source copies keep original image associations alongside
+ue_roughness, then rendered mapped/inverted results are compared against a controlled
+specular reference and each other. No diagnostic fixture generation runs during
+normal play. The runtime only prepares maps when the frozen profile enables them.
+The isolated FCA worker benchmark reports generation/cached reuse separately from
+live startup; do not label its timings end-to-end game performance.
+
+
+## Live appearance qualification
+
+tools/ue_wrapper/qualify_live_appearance.py exercises the actual persistent UE process, pixels, last-good/stale inputs, disconnect and normal exit. Explicit SFCDiagnostics plus SFCLiveAppearanceCheck enables bounded16-image readbacks; neither is enabled by normal play. qualify_native_gate.py --live-appearance-check requires --appearance-profile and checks control acknowledgement during native admission. Use desktop execution for native IPC/WM_CLOSE. See runs/2026-12-08-codex-ue-live-appearance.md.
+
+
+### UE calibration versus checkout
+
+The appearance window uses run_calibration_session.py: untimed, diagnostic recording off, normal CohortSourceService and recording-off finalized-session cleanup. Direct start_cohort_replacement_session.cmd without --calibration keeps the bounded diagnostic checkout. See runs/2026-12-08-codex-ue-untimed-calibration.md. No renderer provenance/safety checks were relaxed.
+
+
+### Live comparison qualification
+
+qualify_native_gate.py --comparison-check --appearance-profile <profile> requires replacement cohort. It uses a private live-control mapping and actual synthetic source/native GPU fixture to switch replacement -> camera-left comparison16 -> comparison24 -> replacement across60committed frames. Inspect comparison_draws and suppressed separately; metadata-only checks are insufficient. This is diagnostic-only, not loaded by untimed calibration. Fixture does not draw real SFC hulls; final original-ship visual comparison requires sponsor gameplay. Current receipts comparison-20261208-distance and normal player/cohort receipts are under artifacts/ue-foundation/native-insertion.
+
+
+### Ray-traced shadow qualification
+
+Development-only tools/ue_wrapper/qualify_ray_shadows.py runs one packaged UE process and six explicit bounded live readbacks: raster, ray, broader source, master shadows off, ray restored, raster restored. Existing diagnostic SFCLiveAppearanceCheck limit16 is unchanged. It checks actual pixel response, asset/image/material build counts and launch file bytes, stops the control channel and closes its owned window. The control-stop handshake is required before close, matching the existing live-appearance qualifier. No probes/readbacks added to normal calibration. Native ray-profile GPU runs remain separate from this colour-only fixture; real gameplay is sponsor checkout.
+
+
+### Fine shadow geometry and bias tools
+
+qualify_shadow_detail.py uses explicit SFCDiagnostics + SFCShadowBiasProbe only. Whitelisted startup args SFCNormalBias, SFCSelfIntersectionDistance, SFCShadowDenoiser and SFCTwoSidedShadowGeometry set native CVars through IConsoleManager, verify readback and audit actual render/RT buffer aliases. Normal playback does none of this. Each offline process has90s ceiling and one colour/JSON receipt; no game launch. Shipping command-line INI overrides are disabled, so do not treat unverified ExecCmds/INI experiments as applied settings.
+
+qualify_shadow_bias_live.py changes only bias0.01/0.1/0.01 in one renderer. It verifies actual native readbacks, fixed lighting, resource reuse, manually identified bridge ROI in the exact archived FCA camera, restored pixels within measured2LSB dither, unchanged launch file and normal close. ROI is not a generic part detector. The owned-window close helper rechecks HWND ownership and may use the existing Escape exit route after WM_CLOSE; never global input or another process. Current receipts shadow-probe-01 and shadow-bias-live-03.
+
+`qualify_shadow_detail.py --metric-culling` runs three bounded fixed-light cases:
+native distance culling, disabled culling, and the converted participation radius.
+Explicit dual-flag startup args `SFCRayCulling` and `SFCRayCullingRadius` are
+diagnostic-only whitelist entries. Native CVar writes use nine-significant-digit
+float round trips, avoiding the pinned float setter's shorter formatting. Early
+probe errors now write the requested bounded rejection receipt. Normal gameplay
+does not read back CVars or write diagnostic images.
+
+`qualify_metric_scale.py` checks the saved sponsor FCA complete bounds/rigid
+transform against the305m reference and actual packaged mesh bounds. Optional
+`--gpu-consumer` reuses the actual GPU transfer and independent source pixel/depth
+oracle; `--procedural` checks the alternate builder. No source mutation or game
+launch. Current evidence is under artifacts/ue-foundation/metric-scale and
+native-insertion/metric-final-20261208-*. Physical and normalized depth are
+reported separately; a build or metadata match alone does not qualify units.
+
+`qualify_ray_shadows.py --culling-controls` reuses one bounded live process and
+nine of the existing16readbacks to verify actual CVar mode/radius/angle, actual
+registered CSM distances, distance/angular exclusions, disabled/behind-only
+restoration, raster near/far coverage, stable assets and unchanged launch bytes.
+Normal playback does not load the tool or capture its diagnostic values/images.
+Passing controls do not establish the sponsor's exact zoom cause. The first
+owned-window close timed out after pixel checks; the repeat passed normal exit.
+
+
+`qualify_zoom_shadows.py` derives explicitly synthetic camera-depth fixtures from
+the saved FCA, holding source geometry/images fixed. Unique image aliases are
+hard-linked into owned input storage, never modified. Each170000/190000/230000cm
+pose compares shadows-off/native200000cm fade/extended fade with culling0 and
+SourceAngle0. Contrast ignores2LSB dither. Default mode uses dual-flag startup
+SFCUnbuiltShadowRadius overrides; `--production` uses ordinary profiles plus
+readback-only SFCShadowControlReadback. Each process90s ceiling, no SFC/fallback
+or fresh-camera claim. Original source hash verified.
+
+`qualify_ray_shadows.py --fade-radius` makes three live updates at a supplied far
+camera, checking native value, cutoff/restored pixels, stable resources, unchanged
+launch bytes and normal close. Evidence: appearance/zoom-fade-02,
+zoom-fade-production, zoom-fade-live and native-insertion/zoom-shadow-20261209-*.
+Normal gameplay loads no diagnostic tool or readback.
+
+
+## UE original illumination qualification
+
+`tools/ue_wrapper/qualify_illumination.py prepare <packet.bin> <saved-scene.json>
+<copied-game-root> <fresh-input-folder>` uses ordinary SourceReader/image decoding
+and DefinitionPublisher with an explicitly separate saved camera. It records
+packet/camera/original/decoded hashes. `run <packaged-exe> <scene.json> <fresh-output>`
+uses actual Shipping pixels and existing live-control diagnostics, dark scene
+lights, resource counters, optional missing/bad/inactive/policy cases, and normal
+owned-process exit. No SFC launch, source changes or capture. Readbacks/counters/
+images belong only to this explicit diagnostic command, not normal calibration.
+
+## UE bloom/native-return probe
+
+`tools/ue_wrapper/build_bloom_probe.ps1 [-OutputPath <exe>]` builds the receiver
+with explicit SFC_BLOOM_RETURN_PROBE. Its tools/ue_wrapper/bloom_return_probe.h
+uses receiver-owned normalized GPU textures and the unchanged DepthCompositor on
+bounded960x5408xMSAAlinearRGBA8/D32targets, then synthetic far/near/text draws.
+The macro and its readbacks are absent from the normal worker (byte-identical
+rebuild verified). It is NOT a live-game hook, shield replay or native gate test.
+
+`qualify_bloom_return.py <UE-exe> <probe-receiver> <illumination-scene.json>
+<accepted-profile-snapshot.json> <fresh-output>` runs four alternating poses with
+original FCA maps, isolated Emissive Strength20and native Standard Bloom off/on.
+UE bloom requires BOTH -SFCDiagnostics and -SFCBloomProbe; it sets only diagnostic
+Bloom Intensity3/Threshold1/Standard and never edits a user profile. Normal
+launchers do not request it. A package containing this diagnostic switch is needed.
+
+The actual raw export version is4(centimeter depth); the historical standalone
+packet validator's version3constant was corrected with a focused regression.
+No runtime layout changed. Positive-luminance exterior halo, native clipping,
+unchanged depth/owner, far-background drawing, near blending and text are checked;
+ordinary source receipts alone cannot pass the proof. Current ReShade preset was
+inspected read-only, not applied in this standalone fixture.
+
+Raw arrays may be losslessly compacted to .png/.npz with manifest SHA256 and
+exact reconstruction verification. load_pixels reads the original or compact
+representation; all140arrays in bloom-return-01andits disabled controls were
+verified. Comparison PNG is an enlarged diagnostic crop. No readback, file dump
+or extra image processing is added to normal play.
+
+### Rejected glow candidate probe
+
+`build_bloom_probe.ps1 -Candidate` adds SFC_BLOOM_CANDIDATE_PROBE only to a
+separate development receiver. `qualify_glow_candidate.py` takes the same five
+positional inputs as qualify_bloom_return.py. It derives a closer camera and
+private Offset profile, checks repeated additions and nearer native opaque
+foreground, and deliberately qualifies rejection of this shortcut. It is not
+production glow support. Normal receiver excludes these draws/readbacks.
+The existing load_pixels helper reads lossless PNG/NPZ after raw compaction.
+Evidence: [December 9 candidate](runs/2026-12-09-codex-ue-glow-contribution.md).
+
+## UE indirect-lighting capability fixture
+
+`qualify_indirect.py <UE-exe> <original-emission-scene> <saved-profile> <fresh-output>`
+observes an original FCA plus explicitly synthetic receiver. `--gi 0|1|2`,
+`--reflection 0|1|2`, `--hit 0|1|2`, `--screen 0|1` address pinned native methods;
+only proven modes enter normal controls. `--live` verifies GI/restoration and
+`--live-reflection` uses a mirror receiver to verify reflection/restoration.
+It never launches SFC or edits the input profile. Dual SFCDiagnostics and
+SFCIndirectProbe gates isolate fixtures, bounded GPU timestamps/readbacks and
+camera-away sampling; no normal-path query, wait or dump. 150 timestamp samples
+maximum. The diagnostic 100-transform replay is skipped to preserve fixture pose.
+
+`qualify_bloom_return.py ... --feature indirect|reflection` reuses the existing
+GPU receiver/native compositor checks without enabling bloom. A reflection test
+needs actual reflective geometry and an observable reflected source; normal-view
+-01 did not qualify, closer reflective -02 did. Do not lower pixel thresholds or
+claim all camera views must show reflection. Existing bloom invocation is unchanged.
+Saved reports, limits and failed fixture history are in the GI run record.
+
+## Stationary Lumen/Sky Light history regression
+
+`qualify_lighting_stability.py <UE-exe> <original-emission-scene> <saved-profile>
+<fresh-output> [--baseline <prior-observation-folder>]` runs seven bounded
+stationary cases with color-only/depth/owner/both passes and GI/Sky controls.
+Each has64warmup frames and16consecutive images, with90second process timeout;
+SFCDiagnostics + SFCStillLightingProbe isolate the native observer. Actual output
+capture methods are exercised, not simulated. No SFC launch or saved-profile edit.
+Original models/images remain unchanged; derived closer camera is explicitly
+labeled. Images are lossless pixel-verified PNGs and include checksums.
+
+`--baseline` requires unchanged input hashes, exact prior physical masks, stable
+mean lighting and no auxiliary-pass temporal amplification. Never accept a
+candidate merely because its own masks agree: the nonpersistent green-01
+prototype skipped the ownership blendable, is rejected and must not qualify.
+Use corrected green-02 and red-01 evidence in the history run record. Typical
+native sampling noise remains; the regression detects the integration-induced
+increase. Normal play performs none of these readbacks/files/deadlines.
+
+## Emissive spill versus self-emission
+
+`qualify_emissive_spill.py <UE-exe> <original-emission-scene> <saved-profile>
+<fresh-output>` freezes the user profile and runs12bounded stationary cases
+through the existing still-lighting observer. It compares GI/map activation,
+actual versus private strong emission, and saved reflection mode. Original rig,
+models/images and user profile remain unchanged. It excludes direct-glow pixels
+and reports a measured receiving-hull residual with noise guard in display RGB;
+this is not HDR radiometry or automatic tuning. No SFC launch. Sample BMPs are
+losslessly pixel-verified into PNGs; no normal-play imports or logging added.
+See [December9 measurement](runs/2026-12-09-codex-ue-emissive-spill.md).
+
+## Emission separation (development only)
+
+qualify_emissive_spill.py --separate performs12bounded stationary captures using
+original FCA and saved light rig. Compares native ray multiplier1/20 and saved
+reflections while holding visible strength fixed; tests direct camera invariance
+and stronger non-emissive receiving-hull response. No normal-play import.
+qualify_indirect.py --emission-separation checks live1→20→1 on the synthetic
+receiver; explicit diagnostic startup GI1/HitLighting1/screenTraces0 avoids probe
+mode overriding the initial profile without a changed live revision.
+qualify_illumination.py run includes direct-camera ray-boost invariance.
+qualify_bloom_return.py --feature emission compares1/20 through actual GPU return
+and native compositor, with unchanged visible strength and exact depth/owners.
+The command filename is historical; it does not enable bloom in emission mode.
+All probes are bounded development-only captures, not normal-play validators.
+See [run](runs/2026-12-09-codex-ue-emission-separation.md) for receipts and rejected
+harness initialization attempts. No diagnostic module added to the application.
+
+Strong-emission noise follow-up uses the existing qualify_lighting_stability.py
+with private fill-off multiplier20 and100stress profiles. No production observer
+added. It isolates color/depth/owner/Sky/GI, reflection None, and stores16lossless
+stationary samples after64warmup. See the December9 emissive-noise run; native
+Final Gather Quality remains1, quality/cost comparison is a next increment.
+
+## Final Gather quality/noise/cost (development only)
+
+qualify_final_gather.py runs ABBA quality1/2, or --compare-quality8, on retained
+FCA with private fill-off/emission20.64warmup/64chronological samples; physical
+masks and native quality readback verified. --live checks1→2→1 acknowledgements,
+no asset/image/material rebuild and normal detach/exit. No game launch.
+SFCStillLightingSamples defaults16, accepts16..64 only; optional
+SFCStillLightingTiming activates existing bounded GPU timestamp readback only
+inside SFCDiagnostics+SFCStillLightingProbe. At64samples the probe finishes128
+warmup/sample captures, below150timestamp capacity; failed readiness still has
+an external90second process ceiling. The receipt includes quality and samples.
+No timestamp, image readback, forced wait or extra observer is added to normal
+play. GPU samples bracket color CaptureScene, not numeric passes or gameplay
+presentation; compare native pipeline_timing separately. See
+[run](runs/2026-12-09-codex-ue-final-gather-quality.md).
+
+## Actual Lumen history (development only)
+
+qualify_lumen_history.py reads packed GPU history via SFCBridgeDiagnostics,
+LoadingPhaseNone. It requires SFCDiagnostics+SFCStillLightingProbe+
+SFCStillLightingHistory; normal play neither loads nor invokes the module. The
+pinned Renderer-private reader has no callbacks:read after color capture,
+render-thread pooled-reference lifetime and synchronous diagnostic completion.
+PF_R8 slice0, explicit native history-view crop, shader nibble decode/effective
+cap. Up to70observations,64warmup/64samples,128capture-tick exit/90souter timeout.
+Control arguments are process-local probe-only:MaxRay0.1..40,History1..32,
+Temporal0/1,ReflectionTonemap0..40; not normal settings or asset budgets.
+
+Baseline must establish useful warmed history before testing controls. Native
+TemporalOff is the negative control. Cases isolate GI clamp/history, reflections,
+ray-emission0reference and response(camera-away/return plus emission steps).
+Response data is NOT a stationary noise metric. Readback may use a larger pooled
+texture; never reshape or scale a physical mask without the observed view rect.
+Packed weights are quantized equivalents, not exact integer frame counts.
+Raw or lossless NPZ evidence supported. Probe-disabled unloaded-module/color
+comparison is required before activation. See the
+[run](runs/2026-12-09-codex-ue-history-controls.md) for results and limits.
+
+## UE weapon-light qualification
+
+`tests/test_source_effect_lights.py` and `tests/source_effect_light_view_tests.cpp`
+exercise stable source-bank publication, session/PID/frame, gate/prefix, slot63,
+bad-used versus opaque-unused values, stale/stop handling and the actual existing
+native capture/publish boundary. Run281 replay through the new reader retains
+802 original frame records, including 579 active and 223 inactive frames.
+
+`tools/ue_wrapper/qualify_weapon_lights.py <UE-exe> <original-emission-scene>
+<saved-profile> <Run281-jsonl> <new-output>` is a bounded standalone GPU check.
+It reuses original type/RGB/range and explicitly derives diagnostic placements
+against a separately captured FCA. It does not join those sessions or claim live
+weapon ownership. Six cases cover disabled, two positions, on/off, internal
+source and overlapping orange/blue contributions. Images and component receipts
+are read only under SFCDiagnostics + SFCStillLightingProbe; normal play performs
+no fixture file reads, per-frame receipts or pixel readbacks. The diagnostic
+Source Radius is UE's finite-source parameter, not a hull offset.
+
+Current evidence: appearance/weapon-lights-02 and weapon-lights-native-01,
+plus weapon-source-tests. Native qualifier and GUI self-tests are separate from
+sponsor gameplay. Normal copied-game check uses start_appearance_session.cmd:
+weapons fire, moving photons, camera changes and ordinary normal exit. No new
+recording/timing cap or general discovery campaign is required.
+
+## UE damage/repair checkout
+
+`tools/ue_wrapper/start_damage_session.cmd` uses the current saved calibration,
+existing copied-game cohort insertion, ExtraFrame and bounded90-second tactical
+checkout. It enables native damage capture and retained diagnostic recording;
+normal calibration/play remains untimed/recording-off. The dedicated service
+records source damage and source weapon-light changes, each at most2MiB. UE's
+explicit SFCDiagnostics + SFCDamageTelemetry branch records applied tier changes
+at most2MiB and writes a small final summary. Full detail stops at its byte limit
+with omission counters; play does not stop for those limits. Existing native gate
+detail stays separately bounded8MiB. No screenshots or native weapon replay.
+Geometry/image working files are necessary runtime inputs, not extra telemetry.
+
+`qualify_damage.py` tests original images, all tiers, repair and missing originals
+with actual GPU color plus numeric capture passes. Diagnostic projection/camera
+are identified explicitly. `qualify_native_gate.py --cohort --replacement --owners 2
+--appearance-profile <profile> --damage-check` drives120actual native insertion
+commits with two same-model owners and independent damage. The old synthetic
+source fixture supplies reversible states; no injected-game cadence is altered.
+Current results: appearance/damage-repair-05, damage-native-01 and
+ damage-baseline-native-01; damage-source-tests contains CPU/build/preflight logs.
+
+### Lossless archive of closed generated evidence
+
+Damage-checkout preflight required room within the existing20GB allowance. The
+compaction audit at damage-source-tests/evidence-compaction.json maps838closed
+raw outputs to adjacent.gz archives with raw SHA256/size verification, and BMP
+color images to pixel-identical PNG previews. It freed2800884118bytes. Input
+folders, current damage/weapon evidence, read-only files, packages/rollback and
+settings were preserved. Historical raw-file replay requires explicit restore:
+use the documented Windows Python to gzip.decompress the named archive, verify
+its raw SHA256 from the audit, and write the original path without overwriting
+an existing file. Do not restore all archives automatically during normal play.
+No game assets or reference bytes were lost and no game copies were created.
+
+## Fixed-heavy break damage saved-data qualification
+
+`tools/ue_wrapper/qualify_break_damage.py <new-output-folder>` exercises eight saved
+pieces through the actual native sender, then four shapes with shared owner
+bindings through UE/native insertion. Historical inputs lack mapping bounds:
+private fixture packets explicitly annotate bounds10..0/family0, recompute the
+checksum and retain original geometry body/UV0/images byte-for-byte. These are
+not live source measurements. Native deterministic capture separately checks
+original bounds and families0/2. The pixel fixture compares heavy versus clean,
+then damage-SI gain0/1/4 and restore with no asset/image/material rebuilds.
+Diagnostic telemetry, changed camera/lighting and generated images are fixture-only.
+Normal play does not load this module. Use current Windows Python and the actual
+Windows IPC/GPU permission path; no game launch occurs. Keep output below the
+existing aggregate evidence budget. Live checkout remains start_break_session.cmd,
+with existing bounded counters and the sponsor's unchanged saved appearance.
+
+## Large-fleet performance checkout — opt-in, December11
+
+```cmd
+cmd.exe /d /c call "C:\Project\SFC-Modernize Engine\tools\ue_wrapper\start_performance_session.cmd"
+```
+
+Same current calibration and replacement/lights/damage/break support;90s tactical
+cue,285s workflow. Use the large carrier battle, fighters, cameras and combat;
+exit normally at the cue or earlier. No extra manual timing or other window needed.
+The separate performance_monitor.py child samples1Hz from before game launch
+through UE teardown. `performance/samples.jsonl` has shared-machine monotonic ns
+and UTC ns for correlation; `summary.json` and result.json.performance_monitor
+retain mean/median/p95/max, helper cost, sensor errors and stop reason.
+
+Windows: total CPU and physical/commit RAM; exact coordinator/SFC/UE PID lifetime
+CPU, working set/private commit, plus observer itself. CPU core_percent100means
+one logical core, machine_percent100all cores. Receiver and other helper CPU/RAM
+are included in whole-system totals but not separately attributed. GetSystemTimes
+on >64logical processors covers the calling processor group (documented limit).
+NVIDIA: device UUID/name, total GPU utilization, memory-interface activity, VRAM
+used/free/total, powerW and temperatureC. These include other applications; WDDM
+VRAM is the driver's device-level report, not per-UE allocation accounting.
+Unavailable fields/errors remain absent, not zero. CPU/temperature sensors beyond
+these are not installed or inferred. No settings/driver/registry modifications.
+
+Uses installed Windows APIs and driver NVML DLL only, no packages/downloads/network
+or repeated nvidia-smi process creation. Byte8MiB and330s limits end only sampling,
+never gameplay. Existing32MiB run-log and20GB evidence bounds remain. Typical1Hz
+rows add well under1MB for this checkout; summary is small. Stop signals observer,
+waits3s, and terminates only that owned helper if unresponsive. Parent death is
+checked with an opened process handle; no PID-reuse follow. Native callbacks and
+normal calibration do not import the monitor. Existing NATIVE-GATE-001 records
+and source readiness diagnostics supply actual insertion/fallback/presentation
+intervals; utilization sample quantiles must never be presented as frame timing
+or display scanout latency. This is monitored integrated load, not a controlled
+SFC-only versus UE overhead comparison.
+
+Read-only preflight: same profile env as break launcher, run
+`tools/ue_wrapper/run_performance_session.py` without `--execute`.
+[Implementation/evidence](runs/2026-12-11-codex-fleet-performance-monitor.md).
+
+Upstream contracts:
+[NVML queries](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceQueries.html),
+[NVML Windows location](https://docs.nvidia.com/deploy/nvml-api/latest/nvml-api-reference.html),
+[Windows CPU times](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-getsystemtimes),
+[process CPU times](https://learn.microsoft.com/windows/win32/api/processthreadsapi/nf-processthreadsapi-getprocesstimes),
+[process memory](https://learn.microsoft.com/en-us/windows/win32/psapi/process-memory-usage-information).
+
+## December11 pre-closeout cleanup and historical replay
+
+Removed obsolete compiler PCHs/staged executable packages and two superseded private
+alpha ZIPs. Current Shipping/editor, all rollback folders, current release and
+source captures retained. New C++ build regenerates PCHs; normal launch does not.
+Older closed successful runs have1882duplicate .bgra working textures removed,
+each exacthash-matched to a retained qualification input. Before explicitly
+replaying such a historical definition, look up its exact relative path in
+artifacts/cleanup-20261211/duplicate-texture-plan.json, verify SHA256of
+retained_equivalent, copy only that requested file back to its recorded path and
+verify again. Never blanket-restore old outputs during normal launch. Source
+packets/original assets were not removed. Historical first-proof/shadow staged
+executables are retired; use current qualifiers or rebuild an explicitly required
+historical executable rather than silently substituting a different binary.
+[Audit and verification](runs/2026-12-11-codex-pre-closeout-cleanup.md).

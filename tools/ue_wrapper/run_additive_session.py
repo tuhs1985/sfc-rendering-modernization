@@ -30,7 +30,8 @@ class AdditiveSession(ReadOnlySession):
         super()._prepare_game()
         self.env=additive_environment(self.env)
         # Explicit bounded checkout timing, not normal-play diagnostic imports.
-        self.env['SFC_PLAY_SESSION']='0'
+        self.env['SFC_PLAY_SESSION']='1' if getattr(self,'calibration',False) else '0'
+        if getattr(self,'calibration',False):return
         from native_gate import Capture
         words=struct.unpack('<4I',self.receiver.channel.read(16,16))
         self.native_capture=Capture(self.receiver.channel,self.work,list(words))

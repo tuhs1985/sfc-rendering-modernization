@@ -63,5 +63,12 @@ int main(){try{
     layout.reserved[2]=game_output::CohortFlag;need(!game_output::valid_layout(layout),"Unmarked version4 accepted");
     layout.reserved[2]=game_output::NativePixelsFlag;layout.header.version=game_output::Version;need(!game_output::valid_layout(layout),"Native pixels silently accepted as legacy");
     layout.header.version=99;need(!game_output::valid_layout(layout),"Unknown pool version accepted");
+    auto comparisonPacket=packet(p);comparisonPacket.version_value=output_wire::ComparisonVersion;
+    comparisonPacket.handles[0]=1;comparisonPacket.handles[1]=2;comparisonPacket.handles[2]=3;
+    comparisonPacket.checksum=output_wire::checksum(comparisonPacket);
+    need(!output_wire::valid(comparisonPacket,comparisonPacket.session,comparisonPacket.producer_pid),"Comparison accepted without capability");
+    need(output_wire::valid(comparisonPacket,comparisonPacket.session,comparisonPacket.producer_pid,true),"Qualified comparison descriptor rejected");
+    ++comparisonPacket.version_value;comparisonPacket.checksum=output_wire::checksum(comparisonPacket);
+    need(!output_wire::valid(comparisonPacket,comparisonPacket.session,comparisonPacket.producer_pid,true),"Unknown comparison version accepted");
     std::puts("PASS UE/native pool admission, exact source/asset/camera/target/depth identity and unchanged legacy metadata");return 0;
 }catch(const std::exception& e){std::fprintf(stderr,"%s\n",e.what());return 1;}}

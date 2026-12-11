@@ -29,7 +29,7 @@ class CohortReplacementSession(AdditiveSession):
     def _prepare_game(self):
         super()._prepare_game()
         self.env = cohort_environment(self.env, replacement=True)
-        self.env['SFC_NATIVE_GATE_DIAGNOSTICS'] = '1'
+        self.env['SFC_NATIVE_GATE_DIAGNOSTICS'] = '0' if getattr(self,'calibration',False) else '1'
 
     def _after_launch(self):
         self.service = AdmissionCheckoutService(self.receiver, TEST, self.pid,

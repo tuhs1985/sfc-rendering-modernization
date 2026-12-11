@@ -1,4 +1,4 @@
-# UE raw paired-output transport v3
+# UE raw paired-output transport v4
 
 Experimental, private to the UE backend. This does not change the neutral source
 DLL wire, ordinary D3D9 submission or Remix output. It precedes the native-format
@@ -11,8 +11,14 @@ identity, producer/consumer PIDs, actual adapter LUID, tactical extent/offset,
 full native target extent, resource and slot epochs, three64-bit NT image
 handle fields, shared ready/ack fence handles/values, original P22/P23 and a
 256-bit source-row membership set. The mapped two-slot state is1280bytes
-inside the existing4096-byte mapping. Version1/2 or mixed endpoints reject before
+inside the existing4096-byte mapping. Version1/2/3 or mixed endpoints reject before
 claim/import; update both endpoint binaries together.
+
+Version4 defines raw linear depth in UE centimeters, with the fixed FCA unit
+conversion in `ue_scene_units.h`. Original P22/P23 remain source-unit metadata
+for independent native admission. The receiver multiplies P23 by
+1918.5137730147753 before normalizing centimeter depth, so returned depth retains
+the original SFC projection. No layout, queue, ownership or native pool change.
 
 Player mode uses B8G8R8A8_UNORM colour and R32_FLOAT linear depth, zero third
 handle and empty membership. Explicit cohort mode requires the third R32_FLOAT

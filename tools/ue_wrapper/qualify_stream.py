@@ -31,7 +31,7 @@ def fnv(raw):
 
 
 def validate_packet(packet):
-    if (len(packet)!=320 or struct.unpack_from('<3I',packet)!=(0x31584555,3,320)
+    if (len(packet)!=320 or struct.unpack_from('<3I',packet)!=(0x31584555,4,320)
             or fnv(packet[:-8])!=struct.unpack_from('<Q',packet,312)[0]):
         raise ValueError('Raw export packet checksum/layout')
 

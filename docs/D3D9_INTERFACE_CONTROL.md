@@ -482,3 +482,279 @@ zero for unrestricted aggregate retention; positive values explicitly opt into a
 restricted deployment. These fields are local consumer policy, not an AST1 wire
 change or an allocation promise. Per-transfer, scratch and hardware constraints
 remain separate. See [UE source contract](contracts/UE_SOURCE.md).
+
+### Optional UE appearance profile — December8
+
+UE-only launch configuration is independent of the neutral source and D3D9/Remix
+wire. The frontend uses SFC_UE_APPEARANCE_PROFILE plus explicit --appearance-profile
+at the development launcher; SourceService validates/freezes the profile and passes
+-SFCAppearance to the existing UE child. Version1 has57strict typed fields. Profiles
+are immutable per session and never parsed from native capture/render callbacks.
+
+Lit mode interprets original diffuse images as sRGB and emits display-encoded SDR
+final colour in the existing BGRA8 UNORM output; no-profile/Reference preserves
+original-colour byte fidelity. Depth and numeric owner capture remain independent
+linear data. Source frame/session/revision, projection, UVs, geometry, resource
+identity and exact native suppression/provenance rules are unchanged. Appearance
+is backend interpretation, not recovered SFC material/light state. No automatic
+SFC or weapon-light following is claimed for the manual calibration rig.
+[Guide](UE_APPEARANCE.md); [implementation/evidence](runs/2026-12-08-codex-ue-appearance-window.md).
+
+
+## UE backend live appearance
+
+Session-scoped appearance control is separate from neutral assets, source frames and native output. See [live contract](contracts/UE_APPEARANCE_LIVE.md).
+
+
+### UE calibration comparison (live, backend-specific)
+
+The upstream source DLL data stays unchanged. Opt-in UE output uses private Comparison16 and checksummed native descriptor version3 to retain original meshes for that committed image. Native commit result Displayed8 is cached per owner/frame for both lists; Inserted2 retains replacement semantics. Calibration GUI comparison/separation updates are independent controls, not source identity or an unqualified suppression flag. See [UE output contract](contracts/UE_OUTPUT.md#calibration-comparison-disposition). This is not a public renderer-neutral SDK extension.
+
+UE calibration now supports native per-light ray-traced shadows via the existing appearance control channel. It is a UE backend rendering option, not new captured SFC light data. Source identity, output geometry/depth/owner contracts and D3D9 submission behavior are unchanged. See docs/contracts/UE_APPEARANCE_LIVE.md.
+
+UE live appearance adds optional global r.RayTracing.NormalBias (backend field raytracing_normal_bias, category32, default0.01 for native-scale detail). It is a renderer tolerance, not recovered SFC data or a source-unit conversion. No source/output ABI changes. See docs/contracts/UE_APPEARANCE_LIVE.md.
+
+UE now applies a backend-only metric conversion from the sponsor's FCA reference:
+15.897722721099854 native units =305m. Geometry, translations, projection distances
+and light lengths convert together; original source records and relative ship sizes
+remain unchanged. Private UE export v4 carries raw centimeter depth and rejects old
+unit versions. Its receiver restores source-projection native depth before insertion;
+the renderer-neutral DLL, ordinary D3D9/Remix path and normalized native output
+contracts are unchanged. See docs/contracts/UE_EXPORT.md and the metric-scale run.
+
+UE backend calibration exposes native RT culling mode/radius/angle and per-light
+Directional movable raster-shadow distance via the existing live appearance
+channel/masks. Defaults preserve current participation; source records, owner
+eligibility/lifetime, frame matching and normalized output are unchanged. This is
+not a new neutral DLL payload or a D3D9/Remix setting. The reported zoom-dependent
+shadow loss remains unproven; culling0 permits a direct gameplay comparison.
+
+
+December9 isolates the UE final directional-lighting fade: it uses global native
+r.Shadow.UnbuiltWholeSceneDynamicShadowRadius even for RT, with200000cm cutoff.
+UE now converts this remaining range and exposes it live, independently of instance
+culling. Source DLL/frame identity, D3D9/Remix, geometry and normalized native
+colour/depth/owner contracts remain unchanged. Static/live old/new-radius sweeps
+reproduce and correct the cutoff; sponsor gameplay acceptance remains next.
+
+
+### UE adapter original-map emission (December9)
+
+The neutral upstream interface already exposes active group flags, original
+secondary resource/hash association and original pixels. UE DefinitionPublisher
+now carries optional original-secondary payloads under explicit
+active-secondary-original.v1 policy; the native UE loader binds them per group
+to Emissive Color. Source role evidence is preserved, including UNPROVEN. This
+does not change D3D9 submission, neutral wire, native insertion/depth/owner output
+or resource epochs. Optional missing emission retains base rendering.
+
+Independent live emissive_* settings reuse UE appearance material updates; no
+source/graphics callback, refresh cap or new image processing. Bloom/GI remain
+separate/unimplemented. qualify_illumination.py is development-only pixel and
+missing-resource qualification, never imported by normal play. See
+[UE source](contracts/UE_SOURCE.md) and [appearance live](contracts/UE_APPEARANCE_LIVE.md).
+
+### UE bloom coverage gap — diagnostic, not a new interface
+
+December9 actual shared-GPU receiver/native-compositor probe confirms postprocess
+RGB outside physical depth/owner coverage is preserved upstream but intentionally
+dropped at native surface insertion. Original source and D3D9 interfaces are
+unchanged. No supported additive-radiance mode exists in the current return.
+A separate glow contribution is proposed, not implemented; session/frame matching,
+GPU leases and physical coverage remain mandatory. Normal receiver is byte-
+identical with the probe macro absent; native bloom remains disabled in normal
+appearance. [Owning output contract](contracts/UE_OUTPUT.md),
+[evidence](runs/2026-12-09-codex-ue-bloom-return.md).
+
+## UE glow support boundary
+
+Glow remains unsupported; no neutral scene or public wire extension. Native
+visibility is missing upstream of bloom. See [UE output contract](contracts/UE_OUTPUT.md#glow-candidate-boundary-december-9) and the December 9 glow candidate run.
+
+## UE-native indirect-lighting interpretation
+
+Live, optional UE adapter settings now select native Lumen hardware GI/reflections
+under the existing appearance channel. This adds no renderer-neutral source
+payload and no new D3D9/native-return wire or lease. Original source geometry,
+images and units are unchanged; only UE-retained scene geometry contributes.
+Native surface-depth/owner semantics are preserved. This is standalone-qualified
+and awaiting sponsor gameplay acceptance; bloom remains parked. See
+[appearance contract](contracts/UE_APPEARANCE_LIVE.md#gireflection-fields) and
+[GPU evidence](runs/2026-12-09-codex-ue-gi-reflections.md).
+
+## UE capture history ownership
+
+Color capture exclusively owns its persistent Lumen/lighting view state. The
+existing depth and owner passes reuse one separate component/view state, attached
+at the same pose and synchronized to current projection, clipping distance,
+selection and target extent. Owner postprocess requires a persistent numeric
+view state; its lighting/GI/reflection/RT are disabled. Numeric state cannot reuse
+or reset color history. Both components and their target references retire with
+the owning world/camera. Existing color/depth/owner formats, source ticket,
+resource epochs, GPU completion and leases are unchanged; no extra normal pass,
+wait or queue. Stationary Sky Light/Lumen regression and viewport/resize/native
+coverage pass; sponsor gameplay confirmation remains pending. See
+[history investigation](runs/2026-12-09-codex-ue-lumen-skylight-ripple.md).
+
+### UE appearance: ray-traced emission interpretation (December9)
+
+Adapter-only optional emissive_raytraced_multiplier defaults1, live MID scalar;
+original neutral image/association/UV and source-interface records unchanged.
+Native UE RayTracingQualitySwitchReplace separates primary-camera map emission
+from ray contribution. It affects Lumen GI and reflections, not GI alone. No
+D3D9/UE source/output ABI or insertion-lifetime change. See
+[appearance contract](contracts/UE_APPEARANCE_LIVE.md#ray-traced-emission-scaling).
+
+### UE native Final Gather Quality (December9)
+
+Adapter appearance adds optional lumen_final_gather_quality, default1, live
+capture-settings update. It maps directly to UE's native postprocess property;
+source images/geometry/camera, D3D9-neutral interface and UE output ABI unchanged.
+Quality does not authorize different tickets or deadlines. See
+[appearance contract](contracts/UE_APPEARANCE_LIVE.md#final-gather-quality).
+
+### Diagnostic-only UE Lumen history reader (December9)
+
+SFCBridgeDiagnostics is explicitly loaded only by a bounded development probe;
+normal source capture, D3D9/UE input/output, replacement authorization and shared
+resource leases are unchanged. Public IModule interface accepts the color
+capture ViewState for synchronous read-only GPU observation. Renderer-private
+knowledge stays inside that module, pinned to UE5.8.4; it is not the neutral DLL
+consumer API. Capture/module/reference lifetimes drain before fixture shutdown;
+no observer callback or wait enters normal play. See
+[diagnostic procedure](DIAGNOSTICS.md#actual-lumen-history-development-only).
+
+### UE consumer of original transient-light bank
+
+The upstream source bank now has backend-neutral Python and C++ readers;
+`SourceReader.snapshot(include_lights=True)` is the independent inspection seam.
+UE consumes the same native source-frame light state directly, without routing
+it through Remix's encoded-light packet. Original position/RGB/range/type and
+raw records stay available to other adapters. Physical units, weapon-owner and
+shape attribution remain unknown. D3D9 remains the separate Remix submission
+backend; no new public SDK stability claim or visible weapon replacement is made.
+See [source contract](contracts/UE_SOURCE.md#game-driven-transient-lights).
+
+### Original damage state and reusable mapping
+
+Live/source-capable: version3's existing per-row five-word damage record is now
+consumed independently by Python and C++/UE, preserving scalar bits, source
+family and owner/revision identity. Repairs are direct source-state changes.
+Optional-invalid damage is ignored locally; mandatory frame integrity and pose
+association are unchanged. Native polygon-normal projection is an optional
+separate corner attribute, never a replacement for original UVs. Original resource
+family/name associations are carried in a source-resource manifest. UE-specific
+alpha interpretation, texture decoding and per-owner opaque material instances
+remain downstream of that interface. No new stable SDK or native wire revision.
+
+Diagnostic-only: the damage checkout retains bounded source transitions, source
+weapon-light changes, applied UE tier changes and existing native timing/fallback
+records. No normal callback loads diagnostic orchestration or reads back pixels.
+See [source contract](contracts/UE_SOURCE.md#reversible-original-damage) and
+[qualification](runs/2026-12-10-codex-ue-damage-repair.md).
+
+UE damage visual interpolation is adapter-local:150ms cached per-owner tier
+weights, no change to native five-word state or source lifetime/frame matching.
+Custom Primitive Data indices0..3 are private UE implementation, not DLL/SDK
+fields. Editor MCP damage/orbit tools are development-only, outside the public
+rendering interface. See docs/contracts/UE_SOURCE.md and docs/UE_MCP.md.
+
+### UE break-piece consumer (December10)
+
+UE's explicit destruction checkout now reuses the existing indexed break source
+and matching cohort insertion. Qualified per-binding original piece metadata is
+preserved through neutral SourceReader/definition publication, not copied from
+shared content. Session+child owner epoch owns live lifetime; parent retirement
+is independent. Native production metadata has no visual-lifetime epoch: the UE
+facade reports visual_epoch=null and retains raw visual_identity separately.
+This is not a new SDK field or an invented visual epoch. Original simulation poses,
+retirement rows, native indexed-list qualification, tickets and GPU leases are
+unchanged. Unknown/unready pieces retain native drawing. Current contract and
+qualification scope: [UE source](contracts/UE_SOURCE.md#live-break-piece-bridge--december10)
+and [run](runs/2026-12-10-codex-ue-break-lifecycle.md). Live gameplay acceptance pending.
+
+### UE damage tuning / UI follow-up (post-stream qualified)
+
+New optional damage feather, fade duration and damage-SI gain live solely in the
+UE appearance profile/adapter. No new source geometry/state, D3D9 connection,
+shared ticket or output version. Private appearance change bit64 marks duration;
+feather stays launch-time, damage gain updates material parameters. Existing
+setting keys/values are preserved by UI-only category grouping. Compilation, CPU/GUI/native automation and actual GPU/native-return checks pass
+after stream completion; qualified package active. Untimed appearance calibration
+now enables accepted damage without diagnostic capture.
+[Verification](runs/2026-12-10-codex-damage-tuning-ui.md).
+
+UE-only feather refinement: optional transparent-start percentage joins the
+existing opaque-stop percentage in one UI range control. Launch-time adapter alpha
+only, no source/output wire or D3D9 connection changes. Both endpoints validated
+and live-locked; original assets/state and saved stop values preserved. Actual
+0→5/2→7mask/native qualification: [run](runs/2026-12-10-codex-feather-range.md).
+
+UE-only damage roughness now derives shared linear maps in the existing launch
+worker from original damage RGB. Optional colour controls/preview alter no D3D9
+connection, neutral source image/state, ticket, output generation or lifecycle.
+Existing damage weights mask/fade/repair roughness independently from intact hull.
+No new callback or per-frame CPU image work. [Evidence](runs/2026-12-10-codex-damage-roughness.md).
+
+### Indexed break packets over negotiated source streaming (December11)
+
+The normal AST1 source transport now carries the existing indexed break packet
+and sfc.break.piece.v1 resource/partition metadata instead of rejecting that variant.
+Original fixed piece mesh is selected independently of allocated intact-budget
+scratch; owner/checksum/resource associations remain original. Legacy and stream
+use one serializer, and final ACK still owns release. This fixes the upstream DLL
+connection used by UE and independent consumers; no D3D9/UE output version or new
+renderer-specific source field. Existing native fallback/commit and appearance
+remain unchanged. Eight saved packets from two parents verified through the
+actual native worker/mapping/assembler; four shared shapes then qualify through
+negotiated UE/native insertion. Live destruction acceptance still pending.
+[Contract](contracts/UE_SOURCE.md) · [evidence](runs/2026-12-11-codex-break-streaming-fix.md).
+
+### Optional native fixed-heavy break damage (December11)
+
+Indexed break resource references may include `sfc.break.damage.v1` selection:
+child owner epoch, original family0..2 and fixed level2. Existing optional mesh
+header27..29 carries original whole-model mapping bounds. This is source semantics,
+not UE health inference; existing per-frame five-word health and output contracts
+are unchanged. Neutral consumers receive original UV0/images plus separate mapped
+damage UVs and per-binding selection. Old/malformed optional data leaves base
+geometry usable. Geometry sharing does not share owner selection. The UE adapter
+reuses current feather/roughness/SI controls. [Source contract](contracts/UE_SOURCE.md)
+and [verification](runs/2026-12-11-codex-break-damage-fix.md).
+
+### Optional integrated performance observation — December11
+
+Development-only fleet launcher adds read-only Windows/NVML1Hz sampling in an
+isolated process. No new interface field, callback, native/D3D9/UE rendering mode,
+GPU resource or timing policy. Existing native frame/fallback records remain timing
+authority; GPU utilization/VRAM are whole-device samples including background apps.
+Normal play does not import the tool. [Procedure and limits](DIAGNOSTICS.md#large-fleet-performance-checkout--opt-in-december11).
+
+### Simultaneous supported break lifetime — December11 acceptance
+
+Existing capture-first indexed source and native output contract now has sponsor
+acceptance for2FCAparents/8movingheavy-damaged pieces sharing4assets. Childsession/
+owner lifetime and perbinding provenance remain independent; no new wire/API or
+visualtoken invented. Bothretire; originals stop beforechildren;zeroinvalid/partial
+output. Twoisolated arrivalmisses retain existingnativefallback. Nativev1visualepoch
+absence and remainingcloak/formation coverage stay disclosed,not silently qualified.
+[Closeout record](runs/2026-12-11-codex-ship-closeout.md).
+
+### December11 final-review boundary
+
+Cloak now has sponsor functional compatibility acceptance; exact UE/native
+contribution is unmeasured. No new transparency API is claimed. The accepted
+indexed break connection remains enabled by explicit break/performance checkout
+only: normal untimed calibration still disables source capture and decoding.
+That activation omission must be corrected before claiming everyday integrated
+ship lifecycle. No interface/payload or runtime behavior changed in this review.
+[Final matrix and commit blockers](runs/2026-12-11-codex-ship-closeout.md).
+
+### Normal untimed activation resolved — December11
+
+Everyday UE appearance launch now enables the already-qualified indexed break
+source/decoder alongside damage. No source/output wire, GPU ownership or timing
+change. Diagnostics/recording remain OFF and duration stays untimed. The earlier
+normal-entry activation omission is resolved. Actual normal native IPC decode/ACK
+verified; accepted GPU/gameplay destruction reused without claiming a new live run.
+[Evidence](runs/2026-12-11-codex-normal-break-activation.md).

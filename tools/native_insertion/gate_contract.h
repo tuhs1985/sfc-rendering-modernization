@@ -7,7 +7,7 @@ namespace native_gate {
 constexpr DWORD Offset=replacement::Offset+50176,Magic=0x3147544e,Version=1,Capacity=64;
 enum class Policy:DWORD {Strict=1,ExtraFrame=2};
 enum class Action:DWORD {Acquire=1,Commit,Cancel};
-enum class Result:DWORD {Original=0,Acquired=1,Inserted=2,Timeout=3,Disconnected=4,Stopped=5,Invalid=6,Partial=7};
+enum class Result:DWORD {Original=0,Acquired=1,Inserted=2,Timeout=3,Disconnected=4,Stopped=5,Invalid=6,Partial=7,Displayed=8};
 struct Ticket {
  DWORD bytes=sizeof(Ticket),version=Version,session[4]{},pid=0,thread=0,frame=0,owner=0,revision=0,model=0,source=0;
  DWORD manager=0,count=0,primary=0,secondary=0,generation=0;

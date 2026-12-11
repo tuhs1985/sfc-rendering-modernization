@@ -52,8 +52,8 @@ inline bool valid(const Frame& f){
         if(r[1]==f.anchor&&r[7]==f.revision){if(sequence(r)!=f.sequence)return false;anchor=true;}
         for(uint32_t j=0;j<i;++j)if(f.rows[j][1]==r[1])return false;
         if(i&&std::memcmp(r.data()+49,f.rows[0].data()+49,40*4))return false;
-        const auto& d=f.damage[i];
-        if(d[4]&&(d[4]!=1||d[0]!=r[1]||d[1]!=r[7]||d[3]>=3))return false;
+        // Optional damage is interpreted against this row by its consumer.
+        // A bad enhancement does not invalidate otherwise sealed geometry/pose.
     }
     return anchor;
 }

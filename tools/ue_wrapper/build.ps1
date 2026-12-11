@@ -1,13 +1,14 @@
 param(
     [string]$Engine='C:/Project/Dependencies/UE_5.8',
     [ValidateSet('Development','Shipping')][string]$Configuration='Development',
-    [switch]$SkipEditor
+    [switch]$SkipEditor,
+    [string]$OutputPath
 )
 $ErrorActionPreference='Stop'
 $root=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $project=Join-Path $root 'src/ue_wrapper/SFCUEWrapper.uproject'
 $projectRoot=Split-Path $project -Parent
-$output=Join-Path $root "artifacts/ue-foundation/$Configuration"
+$output=if($OutputPath){[IO.Path]::GetFullPath($OutputPath)}else{Join-Path $root "artifacts/ue-foundation/$Configuration"}
 New-Item -ItemType Directory -Path $output -Force | Out-Null
 $version=Get-Content (Join-Path $Engine 'Engine/Build/Build.version') -Raw | ConvertFrom-Json
 if($version.MajorVersion -ne 5 -or $version.MinorVersion -ne 8 -or $version.PatchVersion -ne 4 -or $version.Changelist -ne 58902052) { throw 'Use qualified UE 5.8.4 CL 58902052.' }
@@ -28,7 +29,7 @@ function Source-Hashes {
     foreach($file in (Get-ChildItem (Join-Path $root 'src/rendering/ue') -Filter '*.h' -File | Sort-Object Name)) {
         $result["external/rendering/ue/$($file.Name)"]=(Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
     }
-    foreach($name in @('src/transport/source_scene_view.h','src/transport/source_scene_channel.h','src/transport/source_target_view.h','tools/scene_bridge/scene_capacity.h')) {
+    foreach($name in @('src/transport/source_scene_view.h','src/transport/source_scene_channel.h','src/transport/source_target_view.h','src/transport/source_effect_light_view.h','src/transport/source_damage_view.h','tools/scene_bridge/scene_capacity.h')) {
         $result["external/$name"]=(Get-FileHash -LiteralPath (Join-Path $root $name) -Algorithm SHA256).Hash.ToLowerInvariant()
     }
     return $result

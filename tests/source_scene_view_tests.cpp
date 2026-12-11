@@ -42,6 +42,8 @@ int main(int argc,char**){try{
     auto& slot=native->frames[47%8];slot.packet=f;slot.guard=2;native->header.frame=47;
     need(read()==view::Status::Ready&&std::memcmp(result.get(),&f,sizeof(f))==0,"Reader changed native source words");
     need(read(41)==view::Status::Unchanged,"Duplicate frame not recognized");
+    slot.packet.damage[0]={999,999,0x7fc00000,99,1};slot.packet.checksum=multi_scene::checksum(slot.packet);
+    need(read()==view::Status::Ready,"Bad optional damage rejected qualified base scene");slot.packet=f;
     need(view::find(*result,3,5,53,59)&&!view::find(*result,3,6,53,59),"Owner/revision association");
     std::array<double,16> model{};need(view::matrix(result->rows[0],8,model)&&model[0]==1&&model[15]==1,"Native affine decode");
     view::Pose pose{};need(!view::pose(result->rows[0],pose),"Zero camera/viewport accepted");

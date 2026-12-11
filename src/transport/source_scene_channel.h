@@ -3,6 +3,7 @@
 // asset decoding, pointer dereference or UObject access happens here.
 #include "source_scene_view.h"
 #include "source_target_view.h"
+#include "source_effect_light_view.h"
 #include <windows.h>
 #include <memory>
 #include <string>
@@ -11,6 +12,12 @@ namespace sfc_source_view {
 class Reader {
 public:
     Reader()=default;
+    sfc_source_lights::Status effect_lights(uint32_t frame,sfc_source_lights::Frame& value)const{
+        value={};
+        if(!base_||!process_)return sfc_source_lights::Status::Invalid;
+        if(WaitForSingleObject(process_,0)!=WAIT_TIMEOUT)return sfc_source_lights::Status::Stopped;
+        return sfc_source_lights::snapshot(base_,MappingBytes,session_,pid_,frame,value);
+    }
     Reader(const Reader&)=delete;
     Reader& operator=(const Reader&)=delete;
     ~Reader(){close();}

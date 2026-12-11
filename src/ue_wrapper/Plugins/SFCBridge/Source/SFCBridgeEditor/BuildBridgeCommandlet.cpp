@@ -1,4 +1,5 @@
 #include "BuildBridgeCommandlet.h"
+#include "damage_transition.h"
 #if WITH_EDITOR
 #include "Engine/World.h"
 #include "Engine/Engine.h"
@@ -7,8 +8,26 @@
 #include "Materials/MaterialExpressionTextureSampleParameter2D.h"
 #include "Materials/MaterialExpressionConstant3Vector.h"
 #include "Materials/MaterialExpressionSceneTexture.h"
+#include "Materials/MaterialExpressionMultiply.h"
+#include "Materials/MaterialExpressionAdd.h"
+#include "Materials/MaterialExpressionRayTracingQualitySwitch.h"
+#include "Materials/MaterialExpressionScalarParameter.h"
+#include "Materials/MaterialExpressionVectorParameter.h"
+#include "Materials/MaterialExpressionLinearInterpolate.h"
+#include "Materials/MaterialExpressionSubtract.h"
+#include "Materials/MaterialExpressionDivide.h"
+#include "Materials/MaterialExpressionMax.h"
+#include "Materials/MaterialExpressionSaturate.h"
+#include "Materials/MaterialExpressionPower.h"
+#include "Materials/MaterialExpressionDesaturation.h"
+#include "Materials/MaterialExpressionTextureCoordinate.h"
 #include "Misc/PackageName.h"
 #include "UObject/SavePackage.h"
+namespace {
+template<class T> T* Expression(UMaterial* Material){
+    auto* Node=NewObject<T>(Material);Material->GetExpressionCollection().AddExpression(Node);return Node;
+}
+}
 #endif
 
 int32 UBuildBridgeCommandlet::Main(const FString& Params)
@@ -40,6 +59,93 @@ int32 UBuildBridgeCommandlet::Main(const FString& Params)
         UE_LOG(LogTemp, Error, TEXT("Material save failed: %s"), *MaterialFile);
         return 1;
     }
+    UPackage* SourceLitPackage=CreatePackage(TEXT("/Game/Bridge/SourceLit"));SourceLitPackage->FullyLoad();
+    auto* SourceLit=NewObject<UMaterial>(SourceLitPackage,TEXT("SourceLit"),RF_Public|RF_Standalone);
+    SourceLit->SetShadingModel(MSM_DefaultLit);SourceLit->TwoSided=true;
+    auto* LitSample=NewObject<UMaterialExpressionTextureSampleParameter2D>(SourceLit);
+    LitSample->ParameterName=TEXT("SourceTexture");LitSample->SamplerType=SAMPLERTYPE_Color;
+    auto* LitWhite=NewObject<UTexture2D>(SourceLitPackage,TEXT("DisplayWhite"),RF_Public|RF_Standalone);
+    LitWhite->Source.Init(1,1,1,1,TSF_BGRA8,Pixel);LitWhite->SRGB=true;LitWhite->PostEditChange();LitSample->Texture=LitWhite;
+    SourceLit->GetExpressionCollection().AddExpression(LitSample);
+    auto Scalar=[&](const TCHAR* Key,float Value){auto* P=NewObject<UMaterialExpressionScalarParameter>(SourceLit);P->ParameterName=Key;P->DefaultValue=Value;SourceLit->GetExpressionCollection().AddExpression(P);return P;};
+    // Layer original damage inside the opaque hull. Alpha is a colour-layer
+    // weight only; it never enters Opacity or duplicates coplanar geometry.
+    auto* DamageCoord=Expression<UMaterialExpressionTextureCoordinate>(SourceLit);DamageCoord->CoordinateIndex=1;
+    auto DamageSample=[&](const TCHAR* Name){auto* T=Expression<UMaterialExpressionTextureSampleParameter2D>(SourceLit);
+        T->ParameterName=Name;T->SamplerType=SAMPLERTYPE_Color;T->Texture=LitWhite;T->Coordinates.Connect(0,DamageCoord);return T;};
+    auto* DamageWeights=Expression<UMaterialExpressionVectorParameter>(SourceLit);DamageWeights->ParameterName=TEXT("DamageWeights");DamageWeights->DefaultValue=FLinearColor::Black;
+    DamageWeights->bUseCustomPrimitiveData=true;DamageWeights->PrimitiveDataIndex=sfc_ue_damage::Transition::PrimitiveDataIndex;
+    auto* UseDamage=Scalar(TEXT("UseDamage"),0);
+    auto* DamageStrength=Scalar(TEXT("damage_emissive_strength"),1);
+    UMaterialExpression* Masks[3];UMaterialExpression* DamageColors[3];UMaterialExpression* DamageEmissions[3];UMaterialExpression* DamageRoughness[3];
+    for(int32 Level=0;Level<3;++Level){
+        auto* Damage=DamageSample(*FString::Printf(TEXT("DamageTexture%d"),Level));
+        auto* Rough=Expression<UMaterialExpressionTextureSampleParameter2D>(SourceLit);
+        Rough->ParameterName=*FString::Printf(TEXT("DamageRoughnessTexture%d"),Level);Rough->Texture=White;Rough->SamplerType=SAMPLERTYPE_LinearColor;Rough->Coordinates.Connect(0,DamageCoord);
+        auto* RoughMix=Expression<UMaterialExpressionLinearInterpolate>(SourceLit);RoughMix->ConstA=.9f;RoughMix->B.Connect(1,Rough);RoughMix->Alpha.Connect(0,Scalar(*FString::Printf(TEXT("UseDamageRoughness%d"),Level),0));
+        auto* DamageSI=DamageSample(*FString::Printf(TEXT("DamageEmissionTexture%d"),Level));
+        auto* Weight=Expression<UMaterialExpressionMultiply>(SourceLit);Weight->A.Connect(Level+1,DamageWeights);Weight->B.Connect(0,UseDamage);
+        auto* Mask=Expression<UMaterialExpressionMultiply>(SourceLit);Mask->A.Connect(4,Damage);Mask->B.Connect(0,Weight);Masks[Level]=Mask;
+        auto* R=Expression<UMaterialExpressionMultiply>(SourceLit);R->A.Connect(0,RoughMix);R->B.Connect(0,Mask);DamageRoughness[Level]=R;
+        auto* Color=Expression<UMaterialExpressionMultiply>(SourceLit);Color->A.Connect(0,Damage);Color->B.Connect(0,Mask);DamageColors[Level]=Color;
+        auto* SI=Expression<UMaterialExpressionMultiply>(SourceLit);SI->A.Connect(0,DamageSI);SI->B.Connect(0,Scalar(*FString::Printf(TEXT("UseDamageEmission%d"),Level),0));
+        auto* Boosted=Expression<UMaterialExpressionMultiply>(SourceLit);Boosted->A.Connect(0,SI);Boosted->B.Connect(0,DamageStrength);
+        auto* Emission=Expression<UMaterialExpressionMultiply>(SourceLit);Emission->A.Connect(0,Boosted);Emission->B.Connect(0,Mask);DamageEmissions[Level]=Emission;
+    }
+    auto Sum=[&](UMaterialExpression** Values){auto* A=Expression<UMaterialExpressionAdd>(SourceLit);A->A.Connect(0,Values[0]);A->B.Connect(0,Values[1]);auto* B=Expression<UMaterialExpressionAdd>(SourceLit);B->A.Connect(0,A);B->B.Connect(0,Values[2]);return B;};
+    auto* DamageMask=Expression<UMaterialExpressionSaturate>(SourceLit);DamageMask->Input.Connect(0,Sum(Masks));
+    auto* BaseWeight=Expression<UMaterialExpressionSubtract>(SourceLit);BaseWeight->ConstA=1;BaseWeight->B.Connect(0,DamageMask);
+    auto* Original=Expression<UMaterialExpressionMultiply>(SourceLit);Original->A.Connect(0,LitSample);Original->B.Connect(0,BaseWeight);
+    auto* Diffuse=Expression<UMaterialExpressionAdd>(SourceLit);Diffuse->A.Connect(0,Original);Diffuse->B.Connect(0,Sum(DamageColors));
+    auto* Tint=NewObject<UMaterialExpressionVectorParameter>(SourceLit);Tint->ParameterName=TEXT("DiffuseTint");Tint->DefaultValue=FLinearColor::White;SourceLit->GetExpressionCollection().AddExpression(Tint);
+    auto* TintMultiply=NewObject<UMaterialExpressionMultiply>(SourceLit);TintMultiply->A.Connect(0,Diffuse);TintMultiply->B.Connect(0,Tint);SourceLit->GetExpressionCollection().AddExpression(TintMultiply);
+    auto* Strength=NewObject<UMaterialExpressionMultiply>(SourceLit);Strength->A.Connect(0,TintMultiply);Strength->B.Connect(0,Scalar(TEXT("base_multiplier"),1));SourceLit->GetExpressionCollection().AddExpression(Strength);
+    SourceLit->GetEditorOnlyData()->BaseColor.Connect(0,Strength);
+    auto* RoughSample=NewObject<UMaterialExpressionTextureSampleParameter2D>(SourceLit);
+    RoughSample->ParameterName=TEXT("RoughnessTexture");RoughSample->SamplerType=SAMPLERTYPE_LinearColor;RoughSample->Texture=White;
+    SourceLit->GetExpressionCollection().AddExpression(RoughSample);
+    auto* RoughLerp=NewObject<UMaterialExpressionLinearInterpolate>(SourceLit);
+    RoughLerp->A.Connect(0,Scalar(TEXT("roughness"),.6f));RoughLerp->B.Connect(1,RoughSample);
+    RoughLerp->Alpha.Connect(0,Scalar(TEXT("UseRoughnessMap"),0));SourceLit->GetExpressionCollection().AddExpression(RoughLerp);
+    auto* HullRough=Expression<UMaterialExpressionMultiply>(SourceLit);HullRough->A.Connect(0,RoughLerp);HullRough->B.Connect(0,BaseWeight);
+    auto* RoughOutput=Expression<UMaterialExpressionAdd>(SourceLit);RoughOutput->A.Connect(0,HullRough);RoughOutput->B.Connect(0,Sum(DamageRoughness));
+    SourceLit->GetEditorOnlyData()->Roughness.Connect(0,RoughOutput);
+    SourceLit->GetEditorOnlyData()->Specular.Connect(0,Scalar(TEXT("specular"),.5f));
+    SourceLit->GetEditorOnlyData()->Metallic.Connect(0,Scalar(TEXT("metallic"),0));
+    auto* Emission=Expression<UMaterialExpressionTextureSampleParameter2D>(SourceLit);
+    Emission->ParameterName=TEXT("EmissionTexture");Emission->SamplerType=SAMPLERTYPE_Color;Emission->Texture=LitWhite;
+    auto* BaseEmission=Expression<UMaterialExpressionMultiply>(SourceLit);BaseEmission->A.Connect(0,Emission);BaseEmission->B.Connect(0,Scalar(TEXT("UseEmissionMap"),0));
+    auto* OriginalEmission=Expression<UMaterialExpressionMultiply>(SourceLit);OriginalEmission->A.Connect(0,BaseEmission);OriginalEmission->B.Connect(0,BaseWeight);
+    auto* CombinedEmission=Expression<UMaterialExpressionAdd>(SourceLit);CombinedEmission->A.Connect(0,OriginalEmission);CombinedEmission->B.Connect(0,Sum(DamageEmissions));
+    auto* Black=Scalar(TEXT("emissive_black"),0);
+    auto* Width=Expression<UMaterialExpressionSubtract>(SourceLit);Width->A.Connect(0,Scalar(TEXT("emissive_white"),1));Width->B.Connect(0,Black);
+    auto* SafeWidth=Expression<UMaterialExpressionMax>(SourceLit);SafeWidth->A.Connect(0,Width);SafeWidth->ConstB=.0001f;
+    auto* Lift=Expression<UMaterialExpressionSubtract>(SourceLit);Lift->A.Connect(0,CombinedEmission);Lift->B.Connect(0,Black);
+    auto* Levels=Expression<UMaterialExpressionDivide>(SourceLit);Levels->A.Connect(0,Lift);Levels->B.Connect(0,SafeWidth);
+    auto* Clamped=Expression<UMaterialExpressionSaturate>(SourceLit);Clamped->Input.Connect(0,Levels);
+    auto* InverseGamma=Expression<UMaterialExpressionDivide>(SourceLit);InverseGamma->ConstA=1;InverseGamma->B.Connect(0,Scalar(TEXT("emissive_gamma"),1));
+    auto* Gamma=Expression<UMaterialExpressionPower>(SourceLit);Gamma->Base.Connect(0,Clamped);Gamma->Exponent.Connect(0,InverseGamma);
+    auto* Desaturation=Expression<UMaterialExpressionDesaturation>(SourceLit);Desaturation->Input.Connect(0,Gamma);Desaturation->Fraction.Connect(0,Scalar(TEXT("emissive_desaturation"),0));
+    auto* Modulated=Expression<UMaterialExpressionMultiply>(SourceLit);Modulated->A.Connect(0,Desaturation);Modulated->B.Connect(0,Diffuse);
+    auto* Modulation=Expression<UMaterialExpressionLinearInterpolate>(SourceLit);Modulation->A.Connect(0,Desaturation);Modulation->B.Connect(0,Modulated);Modulation->Alpha.Connect(0,Scalar(TEXT("emissive_diffuse_modulation"),0));
+    auto* EmissiveTint=Expression<UMaterialExpressionVectorParameter>(SourceLit);EmissiveTint->ParameterName=TEXT("EmissiveTint");EmissiveTint->DefaultValue=FLinearColor::White;
+    auto* Tinted=Expression<UMaterialExpressionMultiply>(SourceLit);Tinted->A.Connect(0,Modulation);Tinted->B.Connect(0,EmissiveTint);
+    UMaterialExpression* EmissiveResult=Tinted;
+    for(const auto& Entry:{TPair<const TCHAR*,float>(TEXT("emissive_strength"),1),TPair<const TCHAR*,float>(TEXT("emissive_enabled"),1)}){
+        auto* Multiply=Expression<UMaterialExpressionMultiply>(SourceLit);Multiply->A.Connect(0,EmissiveResult);Multiply->B.Connect(0,Scalar(Entry.Key,Entry.Value));EmissiveResult=Multiply;
+    }
+    // Preserve directly viewed emission; scale only native ray-traced evaluation.
+    // This includes Lumen reflections, not exclusively diffuse GI.
+    auto* RayEmission=Expression<UMaterialExpressionMultiply>(SourceLit);
+    RayEmission->A.Connect(0,EmissiveResult);
+    RayEmission->B.Connect(0,Scalar(TEXT("emissive_raytraced_multiplier"),1));
+    auto* EmissionSwitch=Expression<UMaterialExpressionRayTracingQualitySwitch>(SourceLit);
+    EmissionSwitch->Normal.Connect(0,EmissiveResult);
+    EmissionSwitch->RayTraced.Connect(0,RayEmission);
+    SourceLit->GetEditorOnlyData()->EmissiveColor.Connect(0,EmissionSwitch);
+    SourceLit->PostEditChange();
+    const FString SourceLitFile=FPackageName::LongPackageNameToFilename(TEXT("/Game/Bridge/SourceLit"),FPackageName::GetAssetPackageExtension());
+    if(!UPackage::SavePackage(SourceLitPackage,SourceLit,*SourceLitFile,SaveArgs))return 5;
     UPackage* LitPackage = CreatePackage(TEXT("/Game/Bridge/FixtureLit"));
     LitPackage->FullyLoad();
     UMaterial* Lit = NewObject<UMaterial>(LitPackage, TEXT("FixtureLit"), RF_Public | RF_Standalone);

@@ -1,5 +1,7 @@
 #include "SFCLiveSource.h"
 #include "ue_source_identity.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 bool FSFCLiveSource::Start(const FString& Map,uint32 Pid,uint32 InOwner,uint32 InRevision,uint32 InModel,uint32 InSource,FString& Error){
     if(!InOwner||!InRevision||!InModel||!InSource){Error=TEXT("Incomplete source owner identity");return false;}
     if(!StartSession(Map,Pid,Error))return false;
@@ -53,10 +55,14 @@ bool FSFCLiveSource::PollScene(bool& Changed,bool& Stopped,FString& Error){
         if(!SFCSource::ValidAffine(Scene.Camera.View)){Error=TEXT("Invalid source camera affine transform");return false;}
         for(int32 I=0;I<4;++I)Scene.Camera.Viewport[I]=Common.viewport[I];
         Scene.SourceCount=Packet->count;Scene.Frame=Packet->frame;Scene.Sequence=Packet->sequence;Scene.Offered=Packet->offered;
+        Scene.EffectLights={};Scene.EffectLightStatus=sfc_source_lights::Status::Missing;
+        if(FParse::Param(FCommandLine::Get(),TEXT("SFCSourceEffectLights")))
+            Scene.EffectLightStatus=Reader.effect_lights(Scene.Frame,Scene.EffectLights);
         Scene.FrameHash=Packet->checksum;Scene.Anchor=Packet->anchor;Scene.AnchorRevision=Packet->revision;Scene.Instances.Reset(Packet->count);
         for(uint32 I=0;I<Packet->count;++I){
             const auto& Row=Packet->rows[I];if(Retired.Contains(Row[1]))continue;
             FSFCSourceInstance Instance;Instance.SourceRow=I;Instance.Owner=Row[1];Instance.Revision=Row[7];Instance.Model=Row[5];Instance.Source=Row[6];
+            FMemory::Memcpy(&Instance.Damage,Packet->damage[I].data(),sizeof(Instance.Damage));
             Instance.Sequence=sfc_source_view::sequence(Row);Instance.CameraPoseHash=sfc_ue_game::camera_hash(Row);
             sfc_source_view::Pose SourcePose;
             if(sfc_source_view::pose(Row,SourcePose)){
