@@ -33,3 +33,24 @@ retire UE feature branch. Historical divergent localmaster must be preserved und
 a recovery name before selecting a fresh origin/master tracking branch; never
 merge/push the old private publication lineage. Keep unrelated active alpha linked
 worktree. No release/tag/runtime/profile changes are part of this integration.
+
+## GitHub merge and local cleanup completed
+
+PR https://github.com/tuhs1985/sfc-rendering-modernization/pull/6 merged into
+GitHubmaster at8df5493df27074a67e26078d20df0348ad5d0312,2026-12-11T06:55:49Z
+(December11,01:55Eastern). Exact tested head2077434cb99086d3003c893ab67b9397f3311833
+verified ancestor of fetchedorigin/master. Initial merge command carried an invalid
+expectedhead value and was rejected before any GitHub change; repeated with
+verified gitrevparse fullSHA and succeeded. No branch protection bypass/forcepush.
+
+Primary checkout C:/Project/SFC-Modernize Engine now tracks master/origin/master.
+Old localmasterf0751b5 preserved as local-only
+codex/recovery-master-before-ue-merge-20261211; no old private lineage pushed.
+Merged codex/ue-native-insertion branch deleted locally/remotely after ancestry
+verification. Primary checkout retained with runtime/settings/evidence. Unrelated
+linked alpha-startup-indicator worktree remains active/registered and was not
+removed as part of UE cleanup. Private attachment and workstation note remain
+local/untracked. Published alpha tag/ZIP unchanged; OpenSpec change not archived.
+
+A documentation-only follow-up records this observed merge and checkpoint on
+master; no application source changed after the tested merge.

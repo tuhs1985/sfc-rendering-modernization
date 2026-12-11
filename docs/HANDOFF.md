@@ -5,6 +5,24 @@ Diagnostic tools, triggers, limits and known pitfalls: [diagnostic reference](DI
 The tracker is a sponsor-facing summary; the newest authoritative checkpoint below controls technical work.
 
 
+## UE ship integration merged into master — December11
+
+PR[#6](https://github.com/tuhs1985/sfc-rendering-modernization/pull/6) merged at
+8df5493df27074a67e26078d20df0348ad5d0312. C:/Project/SFC-Modernize Engine is now
+master trackingorigin/master; exact tested2077434tip verified included.110combined
+UE/alpha tests,native-worker requalification and3UEpreflights PASS. Normal untimed
+break source/decoder enabled,diagnosticsOFF,settings7e71c767 preserved.
+[Integration/cleanup record](runs/2026-12-11-codex-integration-merge.md).
+
+UE feature branch retired locally/remotely. Old divergent localmaster preserved
+local-only under codex/recovery-master-before-ue-merge-20261211; never pushed.
+Primary checkout and unrelated active alpha linked worktree retained; runtime/
+evidence/rollback preserved. Only private attachment/windows-memory-audit remain
+untracked. Published Remixalpha unchanged. No new UE release or fullOpenSpecarchive;
+formation/sourcevisualepoch/matchedtiming limits retained,bloom/noise deferred.
+Next newfeature belongs on a newcodex branch from updatedmaster,not the retired
+UE branch. No uncommitted implementation remains.
+
 ## Normal activation fixed; scoped commit/merge ready
 
 Sponsor authorizes enabling accepted breaks in normal untimed play. Calibration

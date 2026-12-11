@@ -1,13 +1,22 @@
 ---
 title: SFC Modernization — Status Tracker
 updated: 2026-12-11
-checkpoint: Normal untimed breaks enabled and verified; scoped commit/merge ready.
+checkpoint: UE ship integration merged into master via PR6.
 tags:
   - sfc-modernization
   - project-status
 ---
 
 # SFC Modernization — Status Tracker
+
+## UE ship integration merged
+
+[PR6](https://github.com/tuhs1985/sfc-rendering-modernization/pull/6) merged into
+master at8df5493. Primary checkout now master,featurebranch retired; historical
+localmaster retained as recoveryref.110combinedtests,native-workerqualification
+and3preflights pass. Normaluntimedbreaks enabled,settings/alpha unchanged. Existing
+limitations/deferredwork remain open; no fullOpenSpecarchive or UEalpha claim.
+[Record](runs/2026-12-11-codex-integration-merge.md).
 
 ## Normal untimed breaks enabled; scoped merge ready
 
