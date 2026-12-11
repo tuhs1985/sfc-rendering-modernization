@@ -2297,6 +2297,72 @@ pending run recovery remained, and the normal no-recording mode retained no
 frame trace. Use this ZIP for selected private testers. The November 15
 cleanup removed the superseded packages. [Package and checksum](releases/DEPENDENCY_CLOSURE.md#merged-alpha-tester-candidate).
 
+<!-- Historical alpha-branch checkpoints retained during integration. -->
+
+## Historical alpha checkpoint — November 18 public alpha published
+
+Published [v0.1.0-alpha.1](https://github.com/tuhs1985/sfc-rendering-modernization/releases/tag/v0.1.0-alpha.1)
+as a GitHub prerelease from `e747bd3`. The ZIP is 510,884,422 bytes, SHA-256
+`e93e7d55e75e174cfa75f6ba648c32b7495d36fe4b39e519af4e4d3a38009d52`.
+All three remote asset digests matched local files. Exact packaged preflight
+passed and protected game/profile files were unchanged. Public notes list
+driver 616.92+ and successful testing only on the author's machine.
+[Publication record](runs/2026-11-18-codex-public-alpha-release.md).
+
+The UE checkpoint remains separately committed at `43df260`. Return to
+`codex/expand-rendering-interface` after publication documentation is saved.
+Its first implementation stage remains pending. Do not move the release tag
+to a later documentation commit or mix UE binaries into this alpha.
+
+## November 18 public alpha preparation
+
+The sponsor requested a commit of the UE work and publication of the existing
+Remix alpha. UE source/review/plan are checkpointed locally at `43df260` on
+`codex/expand-rendering-interface`. Release preparation is isolated on
+`codex/publish-alpha-1` from merged alpha `370accf`, with no UE code in the ZIP.
+The public notes explicitly require NVIDIA driver 616.92 or later and state
+successful gameplay testing only on the author's Windows 11/4070 Ti machine.
+
+`tools/release/promote_alpha.py` promotes the qualified candidate's exact
+runtime bytes, verifying source text against the release commit and inheriting
+the unchanged vendor/native inventory from the reviewed merged candidate.
+Only README and package metadata change. Preserve original native build
+lineage rather than claiming fresh compilation. Promotion, exact archive
+preflight and GitHub upload/publication still follow this preparation commit.
+[Release notes](releases/v0.1.0-alpha.1.md).
+
+## November 16 tester graphics setup correction
+
+A tester's dgVoodoo configuration was rejected before setup could prepare it.
+The corrected package prepares the required settings from the game copy's SFC
+resolution, validates the GPU and backs up the original config before applying
+the change. Packaged first-run setup, repeat setup, read-only preflight, and
+byte-for-byte restoration passed from a mismatched 1280×720 fixture using the
+real GPU probes. The corrected private ZIP is in `artifacts/alpha`; its receipt
+and the rollback package are retained there. Tester gameplay on the corrected
+build is pending. [Setup record](releases/DEPENDENCY_CLOSURE.md#tester-owned-game-and-wrapper-settings).
+
+The tester's RTX 3090 Ti had NVIDIA driver 610.88, below the pinned Remix
+1.6.1 minimum of 616.92. The reported error was at Remix initialization. This
+is a deployment constraint and a reason to evaluate a second renderer through
+SFC-07. No renderer or package change was made for that assessment.
+[Driver floor and UE5 proof scope](releases/DEPENDENCY_CLOSURE.md#remix-driver-floor-and-renderer-portability).
+
+The November 17 local cleanup verified PR #3 on `origin/master` at `5c7df8f`
+and retired the already-integrated `codex/tester-graphics-setup` branch at
+`f71647b`. The PR #3 worktree was retained for this later graphics setup fix and
+local evidence. The original recovery branch and configured publication branch
+remain local. [Post-merge procedure](../CONTRIBUTING.md#post-merge-local-cleanup).
+
+## Current checkpoint — November 16 alpha startup indicator
+
+The sponsor confirmed the four-stage loading indicator worked in the packaged
+game and accepted that ZIP as the new private alpha baseline. The centered
+window reports the current startup stage and elapsed seconds. Standalone
+readiness, delay, failure and quiet-command checks passed, along with packaged
+read-only preflight. The SFC-07 checkpoint is `e07a025` on its separate branch.
+[Run record](runs/2026-11-16-codex-alpha-startup-indicator.md).
+
 ## Current checkpoint — November 12 rapid camera pans
 
 The standalone Bird-of-Prey replay reproduced a one-frame spatial lag in returned
