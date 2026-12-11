@@ -40,7 +40,7 @@ inline bool valid(const Frame& f){
  return anchor;
 }
 inline bool valid(const Asset& a){BYTE any=0;for(BYTE b:a.content)any|=b;return a.id&&a.id<=Assets&&a.path_id&&a.path_id<=Assets&&
- a.owner&&a.revision&&a.model&&a.source&&a.geometry_bytes&&a.geometry_bytes<=2*1024*1024&&a.image_bytes<=128*1024*1024&&any&&a.replay_hash&&a.textures_hash&&a.checksum==checksum(a);}
+ a.owner&&a.revision&&a.model&&a.source&&a.geometry_bytes&&a.geometry_bytes<=128*1024*1024&&any&&a.replay_hash&&a.textures_hash&&a.checksum==checksum(a);}
 inline bool matches(const Asset& a,const live_owner::Row& r){return a.owner==r[1]&&a.revision==r[7]&&a.model==r[5]&&a.source==r[6];}
 inline bool read(Store& s,DWORD frame,uint64_t sequence,Frame& out){auto& slot=s.frames[frame%Frames];
  const auto guard=InterlockedCompareExchange(&slot.guard,0,0);if(!guard||(guard&1))return false;

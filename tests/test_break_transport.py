@@ -175,19 +175,36 @@ class BreakTransportTests(unittest.TestCase):
         with self.assertRaises(ValueError):decode_runtime_mesh(packet,json.dumps(refs).encode(),allow_break=True)
 
     def test_native_worker_and_consumer(self):
+        self._native_worker_and_consumer(False)
+
+    def test_native_negotiated_worker_and_consumer(self):
+        self._native_worker_and_consumer(True)
+
+    def test_native_break_damage_bounds_and_family_cross_stream(self):
+        self._native_worker_and_consumer(True,damage=True)
+
+    def _native_worker_and_consumer(self,streaming,damage=False):
         binary=ROOT/'artifacts/break-live/bin/break_scene_tests.exe'
         self.assertTrue(binary.is_file(),'Build focused native break fixture first')
         with tempfile.TemporaryDirectory() as tmp:
             from present_calibration import Receiver
-            receiver=Receiver(break_models=True);channel=receiver.channel;child=None;pieces={}
+            sys.path.insert(0,str(ROOT/'src/assets'))
+            from asset_budget import DEFAULT_BUDGET
+            receiver=Receiver(break_models=True,asset_budget=DEFAULT_BUDGET if streaming else None);channel=receiver.channel;child=None;pieces={}
             try:
                 env={k:v for k,v in os.environ.items() if not k.startswith('SFC_')}
+                if damage:env['SFC_DAMAGE_TEXTURES']='1'
                 child=subprocess.Popen([str(binary),channel.name,tmp],env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
                 deadline=time.monotonic()+10
                 while child.poll() is None and time.monotonic()<deadline:
                     receiver.drain()
                     for revision,data in receiver.assets.items():
                         pieces[data['piece']['index']]=(data['header'][4],revision,data['piece']['count'])
+                        if damage:
+                            self.assertEqual(data['header'][27:30],(0x41200000,0,1))
+                            self.assertEqual(data['break_damage']['family'],0 if data['piece']['index']==0 else 2)
+                            self.assertEqual(data['break_damage']['level'],2)
+                        else:self.assertNotIn('break_damage',data)
                     time.sleep(.005)
                 output=child.communicate(timeout=2)[0].decode(errors='replace')
                 self.assertEqual(child.returncode,0,output)

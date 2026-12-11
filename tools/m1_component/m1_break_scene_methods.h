@@ -69,13 +69,16 @@ template<class Read>void observeBreak(DWORD child,DWORD manager,DWORD count,DWOR
         if(revisions==kSceneRevisions){o.failed=true;++capture_failures;return;}
         for(auto& a:assets)if(!InterlockedCompareExchange(&a.ready,0,0)){
             last_capture_frame=frame;++capture_attempts;
-            const auto status=sfc_break::capture(a.mesh,layout,e->piece,id.owner,child,manager,read,valid);
+            const auto status=sfc_break::capture(a.mesh,layout,e->piece,id.owner,child,manager,read,valid,damageEnabled);
             if(status!=MeshStatus::Complete){o.failed=true;++capture_failures;return;}
             a.mesh.header[MeshThread]=id.thread;a.mesh.header[MeshFrame]=frame;a.mesh.header[MeshElapsed]=elapsed;
             a.mesh.header[MeshHash]=a.mesh.checksum();capture_texture_references(a.refs,a.mesh,read,valid);
             if(a.refs.status!=1){o.failed=true;++capture_failures;return;}
             a.piece={id.owner,e->parent,e->piece,layout.pieceCount,part.first,part.count,layout.polygonCount,layout.polygons};
             if(!a.piece.valid()){o.failed=true;++capture_failures;return;}
+            a.breakDamageFamily=UINT32_MAX;DWORD family=0;
+            if(damageEnabled&&a.mesh.header[MeshDamageVersion]==1&&child<=UINT32_MAX-0x160&&
+               read(child+0x15c,&family,4)&&family<3)a.breakDamageFamily=family;
             a.revision=++revisions;o.revision=a.revision;
             if(!breaks.asset(child,o.breakEpoch,e->visual,e->piece,o.revision)){o.failed=true;++capture_failures;return;}
             MemoryBarrier();InterlockedExchange(&a.ready,1);return;
@@ -94,7 +97,7 @@ template<class Read>void appendBreakRows(const std::array<DWORD,40>& camera,DWOR
         if(!sfc_break::simulation_pose(o.identity.ship,world,read)||
            !breaks.pose(o.identity.ship,o.breakEpoch,frame,world)){++persistentFailures;continue;}
         std::array<DWORD,96> r{};r[1]=o.identity.owner;r[2]=frame;r[3]=elapsed;r[4]=1;
-        r[5]=o.identity.model;r[6]=o.identity.source;r[7]=o.revision;
+        r[5]=o.identity.model;r[6]=o.identity.source;r[7]=o.revision;r[45]=slot;
         memcpy(r.data()+8,world.data(),64);r[24]=0x100;memcpy(r.data()+49,camera.data(),160);
         sfc_scene::Matrix v{},p{};memcpy(v.data(),camera.data(),64);memcpy(p.data(),camera.data()+17,64);
         auto viewport=sfc_scene::identity();float values[6]{};memcpy(values,camera.data()+34,24);

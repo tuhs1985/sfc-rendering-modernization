@@ -16,6 +16,16 @@ static DWORD WINAPI fakeGate(DWORD action,const native_gate::Ticket* t,native_ga
 static __declspec(noinline) void invokeRecorder(const DWORD* saved){RecordHook(kWrapper,saved);}
 static __declspec(noinline) void collect(ThreadState* state,const EventRecord& event){state->wrapper_pending=1;observe_mesh_export(state,event,1,[](DWORD a,void* p,DWORD n){if(a==0xC69FF0||a==0xC69FF4||a==0xC74058){memset(p,0,n);return true;}return safe_copy(a,p,n);});state->wrapper_pending=0;}
 int main(){
+ // Exercise the real startup mode boundary before any engine hooks/config load.
+ SetEnvironmentVariableW(L"SFC_NATIVE_INSERTION_GATE",L"1");
+ SetEnvironmentVariableW(L"SFC_NATIVE_INSERTION_ADDITIVE",L"1");
+ SetEnvironmentVariableW(L"SFC_NATIVE_INSERTION_ALL_SHIPS",L"1");
+ SetEnvironmentVariableW(L"SFC_D3D9_PLAYER_REPLACEMENT",L"0");
+ test(M1StartW(const_cast<wchar_t*>(L"Z:\\SFC-intentionally-missing-test-config.ini"))==1);
+ SetEnvironmentVariableW(L"SFC_D3D9_PLAYER_REPLACEMENT",L"1");
+ test(M1StartW(nullptr)==3);
+ for(auto name:{L"SFC_NATIVE_INSERTION_GATE",L"SFC_NATIVE_INSERTION_ADDITIVE",L"SFC_NATIVE_INSERTION_ALL_SHIPS",L"SFC_D3D9_PLAYER_REPLACEMENT"})SetEnvironmentVariableW(name,nullptr);
+ g_native_additive=g_native_gate_requested=g_native_cohort_mode=false;
  InitializeCriticalSection(&g_lock);g_running=g_gate=1;g_frame=100;g_gate_tick=GetTickCount64();g_config.enable_mesh_export=true;
  std::array<DWORD,35> ship{};std::array<DWORD,100> visual{};std::array<DWORD,7> model{};
  std::array<DWORD,8192> manager{};std::array<DWORD,9> source{},positions{0,0,0,0x3f800000,0,0,0,0x3f800000,0};
@@ -86,7 +96,29 @@ int main(){
  // A freshly qualified next frame retries naturally,with no restart/asset reload.
  second.live=true;start(104);state->owner_id=firstOwner+1;state->ship=reinterpret_cast<DWORD>(otherShip.data());state->visual=reinterpret_cast<DWORD>(otherVisual.data());
  stack[0]=0x0042e55d;stack[1]=1;CoordinateAfterCapture(kWrapper,saved.data());test(stack[1]==0&&gateCommits==before+3&&!gate->header.stop);
+ // Cohort additive: each owner's primary/secondary remains native after commit.
+ const auto additiveCommits=gateCommits;const LONG additiveSuppressed=ledger->suppressed,cohortSuppressed=cohort->header.suppressed;
+ g_native_additive=true;g_native_gate_diagnostics=true;start(104);for(auto& d:g_native_owners)d={};
+ for(unsigned i=0;i<2;++i){
+  state->owner_id=firstOwner+i;state->ship=reinterpret_cast<DWORD>(i?otherShip.data():ship.data());state->visual=reinterpret_cast<DWORD>(i?otherVisual.data():visual.data());
+  for(DWORD caller:{0x0042e55du,0x0042e626u}){stack[0]=caller;stack[1]=1;CoordinateAfterCapture(kWrapper,saved.data());test(stack[1]==1);}
+ }
+ test(gateCommits==additiveCommits+2&&ledger->suppressed==additiveSuppressed&&cohort->header.suppressed==cohortSuppressed);
+ const auto& diagnostic=*reinterpret_cast<native_gate_diagnostics::Data*>(gate->header.recovery.reserved);
+ test(diagnostic.hooks==4&&diagnostic.qualified==4&&diagnostic.dispatches==2&&!diagnostic.receiverCalls);
+ g_native_gate_diagnostics=false;
+ g_native_additive=false;
  state->owner_id=firstOwner;state->ship=reinterpret_cast<DWORD>(ship.data());state->visual=reinterpret_cast<DWORD>(visual.data());g_native_cohort_mode=false;g_native_cohort=nullptr;
+ // Additive gate commits the same image without zeroing either original list.
+ const LONG previousSuppressed=ledger->suppressed;const auto previousAcquires=gateAcquires,previousCommits=gateCommits;
+ g_native_additive=true;start(105);stack[0]=0x0042e55d;stack[1]=1;invokeRecorder(saved.data());CoordinateAfterCapture(kWrapper,saved.data());
+ test(stack[1]==1&&g_native_inserted&&g_native_committed==105&&gateAcquires==previousAcquires+1&&gateCommits==previousCommits+1);
+ stack[0]=0x0042e626;stack[1]=1;invokeRecorder(saved.data());CoordinateAfterCapture(kWrapper,saved.data());
+ test(stack[1]==1&&gateAcquires==previousAcquires+1&&gateCommits==previousCommits+1&&ledger->suppressed==previousSuppressed);
+ test(!gate->current.primary&&!gate->current.secondary&&memcmp(mesh.data(),&g_mesh_packet,mesh.size())==0);
+ start(106);gateTimeout=true;stack[0]=0x0042e55d;stack[1]=1;CoordinateAfterCapture(kWrapper,saved.data());test(stack[1]==1&&!g_native_inserted);
+ stack[0]=0x0042e626;CoordinateAfterCapture(kWrapper,saved.data());test(stack[1]==1&&ledger->suppressed==previousSuppressed);
+ g_native_additive=false;gateTimeout=false;
  // Unload's conservative PC exclusion covers each complete naked hook stub.
  for(const auto& hook:g_hooks){const auto* bytes=reinterpret_cast<const BYTE*>(hook.destination);bool end=false;
   if(!strncmp(hook.name,"break_",6)){

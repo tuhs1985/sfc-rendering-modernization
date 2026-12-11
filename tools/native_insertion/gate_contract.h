@@ -7,7 +7,7 @@ namespace native_gate {
 constexpr DWORD Offset=replacement::Offset+50176,Magic=0x3147544e,Version=1,Capacity=64;
 enum class Policy:DWORD {Strict=1,ExtraFrame=2};
 enum class Action:DWORD {Acquire=1,Commit,Cancel};
-enum class Result:DWORD {Original=0,Acquired=1,Inserted=2,Timeout=3,Disconnected=4,Stopped=5,Invalid=6,Partial=7};
+enum class Result:DWORD {Original=0,Acquired=1,Inserted=2,Timeout=3,Disconnected=4,Stopped=5,Invalid=6,Partial=7,Displayed=8};
 struct Ticket {
  DWORD bytes=sizeof(Ticket),version=Version,session[4]{},pid=0,thread=0,frame=0,owner=0,revision=0,model=0,source=0;
  DWORD manager=0,count=0,primary=0,secondary=0,generation=0;
@@ -38,6 +38,7 @@ struct Store {Header header{};Record current{};Record records[Capacity]{};};
 static_assert(sizeof(Header)==256&&sizeof(Record)==128&&sizeof(Store)==8576);
 static_assert(Offset>=native_insertion::Offset+sizeof(native_insertion::Store)&&Offset+sizeof(Store)<=replacement::Offset+replacement::Bytes);
 inline bool requested(){wchar_t f[2]{};return GetEnvironmentVariableW(L"SFC_NATIVE_INSERTION_GATE",f,2)==1&&f[0]==L'1';}
+inline bool additive(){wchar_t f[2]{};return GetEnvironmentVariableW(L"SFC_NATIVE_INSERTION_ADDITIVE",f,2)==1&&f[0]==L'1';}
 inline uint64_t now(){LARGE_INTEGER q{};QueryPerformanceCounter(&q);return q.QuadPart;}
 inline bool valid(const Header& h,const DWORD* s,DWORD pid){return h.magic==Magic&&h.version==Version&&h.bytes==sizeof(Store)&&h.pid==pid&&
  !memcmp(h.session,s,16)&&h.frequency&&(h.policy==1||h.policy==2)&&h.generation;}
@@ -58,7 +59,7 @@ inline void terminal(Store& s,TerminalReason reason,DWORD owner){auto& r=s.heade
  InterlockedExchange(&s.header.partial,1);InterlockedExchange(&s.header.stop,1);}
 inline uint64_t deadline(const Header& h,uint64_t start){return start+(h.frequency*h.policy+59)/60;}
 inline bool valid(const Ticket& t,const Header& h){return t.bytes==sizeof(t)&&t.version==Version&&!memcmp(t.session,h.session,16)&&t.pid==h.pid&&t.thread&&
- t.frame&&t.owner&&t.revision&&t.model&&t.source&&t.manager&&t.count&&t.count<=65536&&t.primary&&t.generation==h.generation&&
+ t.frame&&t.owner&&t.revision&&t.model&&t.source&&t.manager&&t.count&&t.count<=UINT32_MAX/120&&t.primary&&t.generation==h.generation&&
  t.sequence&&t.hash&&t.offered&&t.frameStart&&t.deadline==deadline(h,t.frameStart)&&t.offered>=t.frameStart;}
 inline void begin(Store& s,DWORD frame,DWORD thread){auto& h=s.header;if(h.stop){InterlockedExchange(&h.frame,static_cast<LONG>(frame));return;}
  const LONG prior=InterlockedCompareExchange(&h.thread,static_cast<LONG>(thread),0);if(prior&&prior!=static_cast<LONG>(thread)){InterlockedIncrement(&h.invalid);return;}

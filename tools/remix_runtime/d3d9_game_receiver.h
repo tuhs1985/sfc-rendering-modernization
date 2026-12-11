@@ -15,12 +15,14 @@
 #include "../native_foreground/shield_controller.h"
 #include "../native_insertion/observer.h"
 #include "../native_insertion/gate_wait.h"
+#include "../native_insertion/gate_diagnostics.h"
 #include "ship_replacement_compositor.h"
 #include "../native_insertion/cohort_contract.h"
 #include <thread>
 #include <atomic>
 namespace d3d9_game {
 class Receiver {
+ static bool wantsComparison(){wchar_t value[2]{};return GetEnvironmentVariableW(L"SFC_UE_COMPARISON",value,2)==1&&value[0]==L'1';}
  static bool wantsBuffer(){wchar_t value[2]{};return GetEnvironmentVariableW(L"SFC_D3D9_SYNC_BUFFER",value,2)==1&&value[0]==L'1';}
  struct Source:sfc_calibration::Reader{~Source(){close();}};
  return_path::Mapping& mapping;Source source;game_output::Pool* pool=nullptr;
@@ -39,6 +41,8 @@ class Receiver {
  std::unique_ptr<native_foreground::ShieldController> foreground;
  std::unique_ptr<native_insertion::Observer> insertionProbe;
  bool nativeGateMode=false;native_gate::Store* gateStore=nullptr;native_gate::Events gateEvents;
+ const bool comparisonCalibration=wantsComparison();
+ const bool admissionDiagnostics=native_gate_diagnostics::requested();
  replacement::Store* nativePassiveLedger=nullptr;
  std::unique_ptr<ship_replacement::DepthCompositor> nativeCompositor;
  int gateSlot=-1;uint64_t gateToken=0,nextGateToken=0;native_gate::Ticket gateTicket{};live_owner::Row gateRow{};
@@ -57,7 +61,7 @@ class Receiver {
    const auto p=wire.packet;const auto meta=game_output::metadata(wire);
    const bool joined=cohortGate?(game_output::valid(meta,source.session)&&meta.source_sequence==t.sequence&&p.owner==cohortFrame.anchor&&p.revision==cohortFrame.revision&&p.source_frame==t.frame&&p.source_state_hash==t.hash&&
        native_cohort::read(cohortProof->slots[i],cohortMembers)&&cohortMembers.output==p.sequence&&native_cohort::qualifies(cohortMembers,*cohort,cohortFrame)):game_output::matches(p,meta,gateRow.data(),source.session,t.hash,t.sequence);
-   const bool identity=output_wire::valid(p,p.session,pool->header.receiver_pid)&&p.width==targetWidth&&p.height==targetHeight&&pool->reserved[1]==targetGeneration&&p.resource_epoch==game_output::slot_epoch(targetGeneration,i)&&
+   const bool identity=output_wire::valid(p,p.session,pool->header.receiver_pid,nativeGateMode&&comparisonCalibration)&&p.width==targetWidth&&p.height==targetHeight&&pool->reserved[1]==targetGeneration&&p.resource_epoch==game_output::slot_epoch(targetGeneration,i)&&
        !memcmp(p.handles,item.identity.handles,sizeof(p.handles))&&joined&&
        gateStore->header.ready[i].sequence==p.sequence&&gateStore->header.ready[i].qpc>=t.offered;
    if(identity){gateSlot=static_cast<int>(i);gateToken=++nextGateToken;gateTicket=t;if(cohortGate)item.held.store(true,std::memory_order_release);
@@ -213,7 +217,7 @@ class Receiver {
      }
      if(InterlockedCompareExchange(&wire.state,output_wire::acquired,output_wire::ready)!=output_wire::ready)continue;
      try{const auto p=wire.packet;
-      if(!output_wire::valid(p,p.session,pool->header.receiver_pid)||p.width!=targetWidth||p.height!=targetHeight||p.resource_epoch!=game_output::slot_epoch(targetGeneration,slot))throw std::runtime_error("D3D9 imported descriptor/generation");
+      if(!game_output::valid_layout(*pool)||!output_wire::valid(p,p.session,pool->header.receiver_pid,nativeGateMode&&comparisonCalibration)||p.width!=targetWidth||p.height!=targetHeight||p.resource_epoch!=game_output::slot_epoch(targetGeneration,slot))throw std::runtime_error("D3D9 imported descriptor/generation");
       Microsoft::WRL::ComPtr<IDXGIDevice> dx;Microsoft::WRL::ComPtr<IDXGIAdapter> adapter;DXGI_ADAPTER_DESC desc{};
       ship_triplet::checked(device.As(&dx),"game GPU interface");ship_triplet::checked(dx->GetAdapter(&adapter),"game GPU");ship_triplet::checked(adapter->GetDesc(&desc),"game GPU identity");
       if(desc.AdapterLuid.LowPart!=p.luid_low||desc.AdapterLuid.HighPart!=p.luid_high)throw std::runtime_error("D3D9/game GPU mismatch");
@@ -339,16 +343,33 @@ public:
  void nativeInsertionFailed(){if(gateStore){native_gate::terminal(*gateStore,native_gate::TerminalReason::DispatchException,gateTicket.owner);SetEvent(gateEvents.stop);}}
  DWORD nativeInsertion(DWORD action,const native_gate::Ticket* ticket,native_gate::Reply* reply){
   using namespace native_gate;
-  if(!reply||reply->bytes!=sizeof(Reply)||reply->version!=Version||!nativeGateMode||!gateStore||GetCurrentThreadId()!=thread)return DWORD(Result::Invalid);
+  const auto diagnostic=[&](native_gate_diagnostics::Stage stage,DWORD detail=0){
+   if(admissionDiagnostics&&gateStore)native_gate_diagnostics::record(*gateStore,stage,ticket?ticket->frame:0,ticket?ticket->owner:0,detail);
+  };
+  diagnostic(native_gate_diagnostics::Receiver);
+  if(!reply||reply->bytes!=sizeof(Reply)||reply->version!=Version||!nativeGateMode||!gateStore||GetCurrentThreadId()!=thread){
+   diagnostic(native_gate_diagnostics::Invalid,GetCurrentThreadId()==thread?1u:0u);return DWORD(Result::Invalid);}
   if(action==DWORD(Action::Cancel)){if(!cohortGate)gateCancel();reply->result=Result::Original;return DWORD(reply->result);}
   if(!ticket||!valid(*ticket,gateStore->header)||ticket->thread!=thread||ticket->frame!=DWORD(gateStore->header.frame)||
-     stopping.load()||gateStore->header.stop||!return_path::read(mapping.state->armed)||!return_path::read(mapping.state->enabled)||return_path::read(mapping.state->stop))return DWORD(Result::Original);
+     stopping.load()||gateStore->header.stop||!return_path::read(mapping.state->armed)||!return_path::read(mapping.state->enabled)||return_path::read(mapping.state->stop)){
+   if(admissionDiagnostics)diagnostic(native_gate_diagnostics::Disabled,(return_path::read(mapping.state->armed)?1u:0u)|(return_path::read(mapping.state->enabled)?2u:0u)|
+    (return_path::read(mapping.state->stop)?4u:0u)|(ticket&&valid(*ticket,gateStore->header)?8u:0u)|
+    (gateStore->header.stop?16u:0u)|(ticket&&ticket->thread==thread?32u:0u)|(ticket&&ticket->frame==DWORD(gateStore->header.frame)?64u:0u));return DWORD(Result::Original);}
   if(action==DWORD(Action::Acquire)){
    if(cohortGate&&gateSlot>=0&&gateTicket.frame!=ticket->frame)finishCohortLease();
-   const auto peer=gatePeer.load(std::memory_order_acquire);if((gateSlot>=0&&!cohortGate)||!peer)return DWORD(Result::Original);
+   const auto peer=gatePeer.load(std::memory_order_acquire);if((gateSlot>=0&&!cohortGate)||!peer){
+    if(admissionDiagnostics)diagnostic(native_gate_diagnostics::NoPeer,(peer?1u:0u)|(pool->header.ready?2u:0u)|
+     (pool->header.game_pid==GetCurrentProcessId()?4u:0u)|(pool->reserved[1]==targetGeneration?8u:0u)|
+     (pool->header.error?16u:0u)|(pool->header.stopped?32u:0u));return DWORD(Result::Original);}
    if(cohortGate&&gateSlot>=0){if(!native_cohort::contains(cohortMembers,*ticket)||!native_cohort::retainedRow(cohortFrame,*ticket,gateRow))return DWORD(Result::Original);gateTicket=*ticket;reply->result=Result::Acquired;reply->token=gateToken;reply->generation=gateStore->header.generation;return DWORD(reply->result);}
-   if(cohortGate&&cohortAttempt==ticket->frame)return DWORD(Result::Original);
-   if(!gateSource(*ticket))return DWORD(Result::Original);
+   if(cohortGate&&cohortAttempt==ticket->frame){diagnostic(native_gate_diagnostics::AlreadyAttempted);return DWORD(Result::Original);}
+   if(!gateSource(*ticket)){
+    if(admissionDiagnostics){DWORD detail=(cohort?1u:0u)|(cohortFrame.frame==ticket->frame?2u:0u)|
+      (cohortFrame.sequence==ticket->sequence?4u:0u)|(cohortFrame.checksum==ticket->hash?8u:0u);
+     for(DWORD i=0;i<cohortFrame.count&&i<multi_scene::Owners;++i){const auto& r=cohortFrame.rows[i];
+      if(r[1]==ticket->owner&&r[7]==ticket->revision&&r[5]==ticket->model&&r[6]==ticket->source){detail|=16u;if(r[47]==ticket->thread)detail|=32u;}}
+     diagnostic(native_gate_diagnostics::SourceMismatch,detail);
+    }return DWORD(Result::Original);}
    if(cohortGate)cohortAttempt=ticket->frame;
    const auto result=acquire(*ticket,*gateStore,gateEvents,peer,[&]{return gateTry(*ticket);});
    if(result!=Result::Acquired)gateCancel();reply->result=result;reply->token=gateToken;reply->generation=gateStore->header.generation;
@@ -360,6 +381,7 @@ public:
   if(!peer||WaitForSingleObject(peer,0)!=WAIT_TIMEOUT||!pool->header.ready||pool->header.stopped||pool->header.error){if(!cohortGate)gateCancel();gateStore->current.outcome=DWORD(Result::Disconnected);gateStore->current.ended=now();reply->result=Result::Disconnected;return DWORD(reply->result);}
   if(!cohortGate&&now()>=ticket->deadline){gateCancel();InterlockedIncrement(&gateStore->header.misses);gateStore->current.outcome=DWORD(Result::Timeout);gateStore->current.ended=now();reply->result=Result::Timeout;return DWORD(reply->result);}
   auto& item=imported[gateSlot];const auto& packet=pool->slots[gateSlot].packet;
+  const auto disposition=packet.version_value==output_wire::ComparisonVersion?Result::Displayed:Result::Inserted;
   Microsoft::WRL::ComPtr<ID3D11RenderTargetView> target;Microsoft::WRL::ComPtr<ID3D11DepthStencilView> z;context->OMGetRenderTargets(1,&target,&z);
   ship_triplet::Key key{};memcpy(key.session,source.session,16);memcpy(key.sourceSession,source.session,16);memcpy(key.asset,pool->asset,32);
   key.owner=key.objectId=ticket->owner;key.revision=ticket->revision;key.frame=ticket->frame;key.pose=key.camera=ticket->hash;
@@ -367,13 +389,13 @@ public:
   float viewport[4]{};memcpy(viewport,gateRow.data()+83,16);bool good=true;
   for(unsigned i=0;i<4;++i){good&=std::isfinite(viewport[i])&&viewport[i]>=0&&viewport[i]<=(i%2?key.height:key.width)&&fabs(viewport[i]-round(viewport[i]))<.001f;if(good)key.viewport[i]=DWORD(viewport[i]);}
   ID3D11ShaderResourceView* views[]{item.views[0].Get(),item.views[1].Get(),item.views[2].Get()};
-  if(!good||!nativeCompositor->draw(target.Get(),z.Get(),views,key)){if(!cohortGate)gateCancel();gateStore->current.outcome=DWORD(Result::Original);gateStore->current.ended=now();reply->result=Result::Original;return DWORD(reply->result);}
+  if(!good||!nativeCompositor->draw(target.Get(),z.Get(),views,key,game_output::native_pixels(*pool)?ship_replacement::ImageLayout::NativeTarget:ship_replacement::ImageLayout::CameraSurface)){if(!cohortGate)gateCancel();gateStore->current.outcome=DWORD(Result::Original);gateStore->current.ended=now();reply->result=Result::Original;return DWORD(reply->result);}
   // From this point submission is committed:retain ownership through GPU use.
   item.lease.signal(fencedContext.Get(),cohortGate);if(cohortGate){cohortWrites=true;native_cohort::count(*cohortProof,*ticket,true,false);}gateStore->current.inserted=now();gateStore->current.ended=now();
-  gateStore->current.outcome=DWORD(Result::Inserted);InterlockedIncrement(&gateStore->header.commits);
+  gateStore->current.outcome=DWORD(disposition);InterlockedIncrement(&gateStore->header.commits);
   if(cohortGate){InterlockedIncrement(&pool->stats.drawn);InterlockedIncrement(&mapping.state->drawCount);}
   if(nativePassiveLedger)InterlockedIncrement(&nativePassiveLedger->committed);
-  if(!cohortGate){gateSlot=-1;gateToken=0;}reply->result=Result::Inserted;return DWORD(reply->result);
+  if(!cohortGate){gateSlot=-1;gateToken=0;}reply->result=disposition;return DWORD(reply->result);
  }
  void observe(uint64_t native){if(!nativeGateMode&&!stopping.load()){if(insertionProbe)insertionProbe->draw(native,pool);else depth.observe(native,source.mailbox);}}
  void cleared(uint64_t native){if(!nativeGateMode&&!stopping.load())depth.cleared(native);}

@@ -5,6 +5,7 @@
 #include <cstddef>
 #include "output_extent.h"
 namespace output_wire {
+constexpr uint32_t ComparisonVersion=3; // Native-only additive comparison disposition.
 constexpr uint32_t magic=0x314f4653,version=2;
 constexpr unsigned verification_stride=59; // prime to 3/4snapshot cycles
 // Live source runs up to90s; receiver includes startup/shutdown margin without
@@ -35,8 +36,8 @@ inline uint64_t hash(const void* data,size_t bytes){
  for(size_t i=0;i<bytes;++i){h^=b[i];h*=1099511628211ull;}return h;
 }
 inline uint64_t checksum(const Packet& p){return hash(&p,offsetof(Packet,checksum));}
-inline bool valid(const Packet& p,uint64_t session,uint32_t pid){
- return p.magic_value==magic&&p.version_value==version&&p.bytes==sizeof(Packet)&&p.producer_pid==pid&&
+inline bool valid(const Packet& p,uint64_t session,uint32_t pid,bool comparison=false){
+ return p.magic_value==magic&&(p.version_value==version||(comparison&&p.version_value==ComparisonVersion))&&p.bytes==sizeof(Packet)&&p.producer_pid==pid&&
  p.session==session&&session&&p.resource_epoch&&p.sequence&&p.source_frame&&p.owner&&p.revision&&
  p.width&&p.height&&p.width<=1920&&p.height<=1080&&uint64_t(p.width)*p.height*12<=128ull*1024*1024&&
  p.handles[0]&&p.handles[1]&&p.handles[2]&&p.handles[0]<=UINT32_MAX&&p.handles[1]<=UINT32_MAX&&p.handles[2]<=UINT32_MAX&&p.source_state_hash&&p.scene_hash&&p.published_qpc&&p.checksum==checksum(p);

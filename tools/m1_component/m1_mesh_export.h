@@ -99,7 +99,7 @@ MeshStatus capture_mesh(Packet& out,const MeshIdentity& id,Read read,Validate va
        !word(id.ship,0x88,linked_visual) || !word(id.visual,0x158,linked_source))return MeshStatus::Read;
     if(model[0]!=0x007983E8 || vt!=0x007B8D4C || model[3]!=base || source!=id.source ||
        linked_source!=id.source || linked_visual!=id.visual || model[4]!=id.count || model[5]!=id.list)return MeshStatus::Identity;
-    if(!model[2] || model[2]>Packet::kPositions || !model[4] || model[4]>Packet::kPolygons ||
+    if(!model[2] || model[2]>out.kPositions || !model[4] || model[4]>out.kPolygons ||
        !lod[0] || lod[0]>64)return MeshStatus::Count;
     const auto selected=lod[1]!=0xffffffffu?lod[1]:(lod[0]>1?lod[2]:0);
     if(selected>=lod[0] || !word(id.visual,0x160+selected*4,child) || child!=id.model)return MeshStatus::Identity;
@@ -123,7 +123,7 @@ MeshStatus capture_mesh(Packet& out,const MeshIdentity& id,Read read,Validate va
         auto& poly=out.polygons[p];
         if(!word(id.list,p*4,poly.native_header) || !block(poly.native_header,0,poly.header.data(),28))return MeshStatus::Read;
         const auto count=poly.header[0],index=poly.header[1];
-        if(count<3 || count>8 || index>=256 || count>Packet::kCorners-h[MeshCorners])return MeshStatus::Count;
+        if(count<3 || count>8 || index>=256 || count>out.kCorners-h[MeshCorners])return MeshStatus::Count;
         poly.native_corners=poly.header[6];poly.header[6]=h[MeshCorners];
         if(!block(poly.native_corners,0,out.corners.data()+h[MeshCorners],count*28))return MeshStatus::Read;
         for(std::uint32_t c=0;c<count;++c) {
@@ -140,6 +140,7 @@ MeshStatus capture_mesh(Packet& out,const MeshIdentity& id,Read read,Validate va
             seen[index]=true;
         }
     }
+    if(out.byte_size()>out.kFileLimit)return MeshStatus::Count;
     // Bounded second pass. Detect changed inputs; this is not a global atomicity claim.
     std::array<std::uint32_t,1024> scratch{};
     const auto equal=[&](std::uint32_t address,const void* expected,std::uint32_t bytes){

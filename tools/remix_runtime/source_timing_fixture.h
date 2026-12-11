@@ -14,6 +14,8 @@
 struct SourceTimingFixture {
  sfc_calibration::Reader source;bool enabled=false;
  bool liveEnabled=false,rebindFixture=false,lateAssetFixture=false;live_owner::Source live;multi_scene::Source cohort;std::vector<live_owner::Row> rows;
+ DWORD ueViewportPhase=0;bool ueViewportFixture=false;
+ DWORD ueCohortPhase=0; // Standalone fixture-owned progress; never an injected-game cadence.
  bool effectFixture=false,damageFixture=false;
  SourceTimingFixture(){
   wchar_t effectMode[2]{};effectFixture=GetEnvironmentVariableW(L"SFC_EFFECT_LIGHT_FIXTURE",effectMode,2)==1&&effectMode[0]==L'1';
@@ -24,10 +26,10 @@ struct SourceTimingFixture {
   if(liveEnabled){
    wchar_t rebindMode[2]{};rebindFixture=GetEnvironmentVariableW(L"SFC_D3D9_REBIND_FIXTURE",rebindMode,2)==1&&rebindMode[0]==L'1';
    if(!enabled||!live.attach(reinterpret_cast<BYTE*>(source.mailbox)-sfc_calibration::Offset,source.session)||!GetEnvironmentVariableW(L"SFC_D3D9_FIXTURE_ROWS",path,1024))throw std::runtime_error("live fixture input");
-   std::ifstream f(path,std::ios::binary|std::ios::ate);const auto bytes=f.tellg();if(bytes<=0||bytes>384*16||bytes%384)throw std::runtime_error("live fixture row bound");
+   std::ifstream f(path,std::ios::binary|std::ios::ate);const auto bytes=f.tellg();if(bytes<=0||bytes>384*scene_capacity::Owners||bytes%384)throw std::runtime_error("live fixture row bound");
    rows.resize(static_cast<size_t>(bytes)/384);f.seekg(0);f.read(reinterpret_cast<char*>(rows.data()),static_cast<std::streamsize>(bytes));if(!f)throw std::runtime_error("live fixture rows");
    wchar_t multi[2]{};if(GetEnvironmentVariableW(L"SFC_D3D9_MULTISCENE",multi,2)==1&&multi[0]==L'1'){
-    if(rows.size()<2||rows.size()>16||!cohort.attach(reinterpret_cast<BYTE*>(source.mailbox)-sfc_calibration::Offset,source.session))throw std::runtime_error("multi-scene fixture input");
+    if(rows.empty()||rows.size()>scene_capacity::Owners||!cohort.attach(reinterpret_cast<BYTE*>(source.mailbox)-sfc_calibration::Offset,source.session))throw std::runtime_error("multi-scene fixture input");
     wchar_t late[2]{};lateAssetFixture=GetEnvironmentVariableW(L"SFC_MULTISCENE_LATE_ASSET",late,2)==1&&late[0]==L'1';}
   }
   // Standalone startup experiment only: publish the verified PID, but no
@@ -47,14 +49,31 @@ struct SourceTimingFixture {
    if(cohort.store){cohort.begin();live_owner::Packet anchor{};bool prepared=false;auto* base=reinterpret_cast<BYTE*>(source.mailbox)-sfc_calibration::Offset;
     auto* replacementStore=reinterpret_cast<replacement::Store*>(base+replacement::Offset);
     if(replacement::requested()&&replacement::valid(replacementStore,source.session,GetCurrentProcessId())){InterlockedExchange(&replacementStore->native_capable,1);replacement::begin(*replacementStore,frame,GetCurrentThreadId());}
+    wchar_t lifetimeMode[2]{};
+    const bool lifetimes=GetEnvironmentVariableW(L"SFC_UE_NATIVE_FIXTURE_LIFETIMES",lifetimeMode,2)==1&&lifetimeMode[0]==L'1';
+    const DWORD lifetime=lifetimes?(std::min)(2ul,static_cast<DWORD>(InterlockedCompareExchange(&reinterpret_cast<native_gate::Store*>(base+native_gate::Offset)->header.commits,0,0))/20):0;
+    if(lifetimes&&(!native_gate::requested()||rows.size()!=3))throw std::runtime_error("UE lifetime fixture requires three source bindings");
+    wchar_t cohortLifetimeMode[2]{};
+    const bool cohortLifetimes=GetEnvironmentVariableW(L"SFC_UE_COHORT_FIXTURE_LIFETIMES",cohortLifetimeMode,2)==1&&cohortLifetimeMode[0]==L'1';
+    const DWORD cohortPhase=cohortLifetimes?(std::min)(4ul,ueCohortPhase):0;
+    constexpr DWORD phaseRows[5][2]{{0,1},{2,1},{3,1},{4,1},{4,5}};
+    if(cohortLifetimes&&(!native_gate::requested()||rows.size()!=6||lifetimes))throw std::runtime_error("UE cohort lifetime fixture requires six bindings");
     for(DWORD i=0;i<rows.size();++i){
+     if(cohortLifetimes&&i!=phaseRows[cohortPhase][0]&&i!=phaseRows[cohortPhase][1])continue;
+     if(lifetimes&&i!=lifetime)continue;
+     const DWORD stateIndex=cohortLifetimes?(i==phaseRows[cohortPhase][0]?0:1):(lifetimes?0:i);
      if(lateAssetFixture&&i==2&&InterlockedCompareExchange(reinterpret_cast<LONG*>(base+11*1024*1024+128*1024+512),0,0)<120)continue;
-     auto row=rows[i];row[2]=frame;row[45]=i;row[47]=GetCurrentThreadId();row[94]=row[95]=0;
+     auto row=rows[i];row[2]=frame;row[45]=stateIndex;row[47]=GetCurrentThreadId();row[94]=row[95]=0;
      if(output_target::requested()){
       auto& target=*reinterpret_cast<output_target::Store*>(base+output_target::Offset);output_target::Notice notice{};
       if(output_target::read(target,notice)&&output_target::valid(notice,source.session,GetCurrentProcessId())){
        float viewport[6]{};memcpy(viewport,row.data()+83,24);
        for(unsigned k=0;k<4;++k)viewport[k]=roundf(viewport[k]*(k%2?float(notice.height)/1080.f:float(notice.width)/1920.f));
+       if(ueViewportFixture){
+        if(ueViewportPhase==1)viewport[3]-=200; // Fleet menu, same native target.
+        else if(ueViewportPhase==2){viewport[0]=viewport[1]=0;viewport[2]=float(notice.width);viewport[3]=float(notice.height);}
+        else if(ueViewportPhase==4){viewport[0]=10;viewport[1]=5;}
+       }
        viewport[4]=viewport[2]/2;viewport[5]=viewport[3]/2;
        memcpy(row.data()+83,viewport,24);
        sfc_scene::Matrix world{},view{},projection{};memcpy(world.data(),row.data()+8,64);memcpy(view.data(),row.data()+49,64);memcpy(projection.data(),row.data()+66,64);
@@ -67,8 +86,11 @@ struct SourceTimingFixture {
       // Fixture-only changing rigid pose. Recompute the independently checked
       // engine-composed projection rather than pairing old pixels with a pose.
       sfc_scene::Matrix world{},view{},projection{};memcpy(world.data(),row.data()+8,64);memcpy(view.data(),row.data()+49,64);memcpy(projection.data(),row.data()+66,64);
-      auto turn=sfc_scene::identity();const float angle=float(frame%600)*.002f;turn[0]=turn[10]=cosf(angle);turn[2]=sinf(angle);turn[8]=-sinf(angle);
+      wchar_t ueFixture[2]{};const bool phased=GetEnvironmentVariableW(L"SFC_UE_NATIVE_FIXTURE_PHASES",ueFixture,2)==1&&ueFixture[0]==L'1';
+      const auto delivered=phased?static_cast<DWORD>(InterlockedCompareExchange(&reinterpret_cast<native_gate::Store*>(base+native_gate::Offset)->header.commits,0,0)):0;
+      auto turn=sfc_scene::identity();const float angle=phased?(delivered<20?0.f:float(delivered-20)*.025f):float(frame%600)*.002f;turn[0]=turn[10]=cosf(angle);turn[2]=sinf(angle);turn[8]=-sinf(angle);
       world=sfc_scene::multiply(world,turn);world[3]+=sinf(angle)*.1f;memcpy(row.data()+8,world.data(),64);
+      if(phased&&delivered>=40){view[3]+=.25f*sinf(float(delivered-40)*.1f);memcpy(row.data()+49,view.data(),64);}
       auto screen=sfc_scene::identity();float viewport[6]{};memcpy(viewport,row.data()+83,24);screen[0]=viewport[4];screen[5]=-viewport[5];screen[3]=viewport[0]+viewport[4];screen[7]=viewport[1]+viewport[5];
       const auto composed=sfc_scene::multiply(screen,sfc_scene::multiply(projection,sfc_scene::multiply(view,world)));memcpy(row.data()+25,composed.data(),64);
      }
@@ -83,12 +105,18 @@ struct SourceTimingFixture {
       const auto delivered=InterlockedCompareExchange(reinterpret_cast<LONG*>(base+11*1024*1024+128*1024+512),0,0);
       const unsigned stage=delivered<30?0:static_cast<unsigned>((delivered-30)/100)%6;
       damage={row[1],row[7],sfc_damage::bits(stages[stage]),0,1};
+      wchar_t ueDamage[2]{};
+      if(GetEnvironmentVariableW(L"SFC_UE_DAMAGE_FIXTURE",ueDamage,2)==1&&ueDamage[0]==L'1'){
+       constexpr float ueStages[]{0,.2f,.5f,.9f,.5f,.2f,0};
+       const unsigned phase=static_cast<unsigned>((std::max)(0l,delivered-4)/8)%7;
+       damage.scalar=sfc_damage::bits(i?0.f:ueStages[phase]);
+      }
       // Negative case: an unavailable optional damage observation must still
       // deliver the qualified base hull. Later stages resume valid damage.
       if(i==0&&stage==0)damage.qualified=0;
      }
      cohort.offer(row,damage);
-     auto* guard=reinterpret_cast<LONG*>(base+scene_capacity::StateOffset+i*512);InterlockedIncrement(guard);memcpy(base+scene_capacity::StateOffset+4+i*512,row.data(),sizeof(row));InterlockedIncrement(guard);InterlockedExchange(reinterpret_cast<LONG*>(base+128),LONG(i+1));}
+     auto* guard=reinterpret_cast<LONG*>(base+scene_capacity::StateOffset+stateIndex*512);InterlockedIncrement(guard);memcpy(base+scene_capacity::StateOffset+4+stateIndex*512,row.data(),sizeof(row));InterlockedIncrement(guard);InterlockedExchange(reinterpret_cast<LONG*>(base+128),LONG(stateIndex+1));}
     if(effectFixture){auto* effects=reinterpret_cast<sfc_effect_lights::Store*>(base+sfc_effect_lights::Offset);
      if(!sfc_effect_lights::valid(*effects,source.session,0))throw std::runtime_error("Synthetic effect bank not initialized");
      effects->header.pid=GetCurrentProcessId();sfc_effect_lights::Frame light{};light.frame=frame;light.thread=GetCurrentThreadId();light.manager=1;light.gate=1;

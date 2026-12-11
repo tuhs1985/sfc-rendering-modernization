@@ -23,6 +23,15 @@ def header(raw):
         result['recovery']=dict(version=1,overlap=recovery[1],owner_changed=recovery[2],submission_changed=recovery[3],
             last_reason=recovery[4],last_frame=recovery[5],last_owner=recovery[6],
             terminal_reason=recovery[7],terminal_frame=recovery[8],terminal_owner=recovery[9])
+    diagnostic=struct.unpack_from('<14I',raw,200)
+    if diagnostic[0] and not diagnostic[0]&1 and diagnostic[1]==0x3144474e:
+        names=('hooks','qualified','dispatches','receiver_calls','precheck_rejected','peer_rejected',
+               'source_rejected','last_stage_code','last_frame','last_owner','detail','reject_mask')
+        d=dict(zip(names,diagnostic[2:]))
+        stages=('none','hook','unselected','unqualified','qualified','dispatch','receiver',
+                'receiver_invalid','receiver_no_peer','receiver_disabled','receiver_source_mismatch','already_attempted')
+        d['last_stage']=stages[d['last_stage_code']] if d['last_stage_code']<len(stages) else 'unknown'
+        result['admission_diagnostics']=d
     return result
 
 def record(raw):
@@ -46,6 +55,8 @@ class Capture:
         raw=self.channel.read(OFFSET,256)
         if struct.unpack_from('<I',raw)[0]==0:return
         h=header(raw)
+        if 'admission_diagnostics' in h and self.channel.read(OFFSET+200,4)!=raw[200:204]:
+            h.pop('admission_diagnostics') # One nonblocking diagnostic snapshot attempt.
         if h['session']!=self.session:raise ValueError('Gate evidence session')
         for n in range(h['read'],h['written']):
             b=self.channel.read(OFFSET+384+(n%CAPACITY)*128,128);record(b)
@@ -99,6 +110,7 @@ def analyze(folder,h):
             drift=(v[-1]['start']-origin['start'])*scale-(v[-1]['frame']-origin['frame'])*1000/60
             rolling.append(dict(second=bucket*5,frames=len(v),commits=sum(r['outcome']==2 for r in v),max_queue=max(r['queue'] for r in v),max_pending_source_slots=max(r['pending_source_slots'] for r in v),source_age_ms=stats(samples),reference_schedule_drift_ms=drift))
     return dict(result='PARTIAL_TERMINAL_STOP' if h.get('partial') else 'COMPARISON_REQUIRES_REVIEW',records=len(rows),raw_records=raw_count,repeated_source_records=raw_count-len(rows),measurement_frames=len(measured),header=h,policy='Strict' if h['policy']==1 else 'ExtraFrame',
+        primary_suppressed=sum(r['primary'] for r in rows),secondary_suppressed=sum(r['secondary'] for r in rows),
         commits=sum(r['outcome']==2 for r in rows),original_frames=sum(r['outcome']!=2 for r in rows),
         measured_commits=sum(r['outcome']==2 for r in measured),measured_fallbacks=sum(r['outcome']!=2 for r in measured),
         injected_overruns=sum(bool(r['flags']&4) for r in measured),injected_representative_delays=sum(bool(r['flags']&8) for r in measured),

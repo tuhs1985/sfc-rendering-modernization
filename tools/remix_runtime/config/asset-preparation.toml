@@ -1,0 +1,34 @@
+# Source resource budgets in bytes. Read once before startup; restart to apply.
+# These control acceptance and working storage, not appearance or image scaling.
+# They are not a cap on total process RAM/VRAM (engine/JSON/build overhead is extra).
+[assets]
+
+# Combined serialized geometry + reference data per model: 16 MiB.
+# Four capture buffers are preallocated; their byte budget is about 64 MiB here,
+# plus legacy buffers, transport/reassembly and worker encoding copies.
+mesh_bytes = 16777216
+
+# Original encoded file and decoded BGRA pixels per texture: 128 MiB each.
+# BGRA bytes = width * height * 4. No resizing; GPU hardware limits still apply.
+encoded_image_bytes = 134217728
+decoded_image_bytes = 134217728
+
+# Retained image/source caches grow with demand. Zero disables a fixed total cap.
+# Optional positive byte limits are available for intentionally restricted setups.
+# This does not preallocate memory or promise unlimited system/GPU capacity.
+image_session_bytes = 0
+source_session_bytes = 0
+
+# Shared Python image-decoding scratch allowance. Workers reserve actual sizes;
+# queued workers may wait, the rendering/polling callbacks do not.
+preparation_bytes = 536870912
+
+# One generated UE definition JSON, including its geometry arrays.
+definition_bytes = 134217728
+
+# For an 8192x8192 BGRA image, decoded_image_bytes must be at least 268435456.
+# An example opt-in budget (not an 8K gameplay qualification) is:
+# encoded_image_bytes=402653184, decoded_image_bytes=268435456,
+# image_session_bytes=0, source_session_bytes=0,
+# preparation_bytes=1610612736.
+# Leave the other values as above. Increase limits deliberately for available RAM.

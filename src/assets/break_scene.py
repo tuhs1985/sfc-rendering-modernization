@@ -25,6 +25,14 @@ def decode_runtime_piece(packet,references,*,checksum=None):
     if not data['refs']['model_filename'].replace('\\','/').lower().endswith('_brk.mod'):
         raise ValueError('Fresh break model filename')
     data['piece']=dict(meta,child=h[8]);data['source_kind']='break_piece'
+    # Optional native indexed-draw selection; never manufacture a health scalar.
+    damage=data['refs'].get('break_damage')
+    if (isinstance(damage,dict) and set(damage)=={'schema','owner_epoch','family','level'}
+            and damage['schema']=='sfc.break.damage.v1'
+            and type(damage['owner_epoch']) is int and damage['owner_epoch']==h[4]
+            and type(damage['family']) is int and 0<=damage['family']<3
+            and type(damage['level']) is int and damage['level']==2 and h[29]==1):
+        data['break_damage']=dict(damage)
     return data
 
 

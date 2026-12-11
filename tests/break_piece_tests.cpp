@@ -45,6 +45,13 @@ int main(){
     check(packet.polygons[0].header[1]==1&&packet.corners[0][0]==3,"group and corner membership preserved");
     check(packet.sources[0].index==1&&packet.sources[0].words[5]==11,"material assignment preserved");
     check(packet.checksum()==packet.header[sfc_m1::MeshHash],"packet checksum");
+    m.word(0x1024,std::bit_cast<Word>(10.f));m.word(0x1028,std::bit_cast<Word>(0.f));
+    check(sfc_break::capture(packet,l,1,9,0x900,0x8000,read,[]{return true;},true)==sfc_m1::MeshStatus::Complete,"optional original bounds capture");
+    check(packet.header[sfc_m1::MeshDamageVersion]==1&&packet.header[sfc_m1::MeshDamageUpper]==std::bit_cast<Word>(10.f),"whole model bounds retained");
+    m.word(0x1024,0x7fc00000u);
+    check(sfc_break::capture(packet,l,1,9,0x900,0x8000,read,[]{return true;},true)==sfc_m1::MeshStatus::Complete&&!packet.header[sfc_m1::MeshDamageVersion],"bad optional bounds keep base piece usable");
+    check(capture(1)==sfc_m1::MeshStatus::Complete&&!packet.header[sfc_m1::MeshDamageVersion],"disabled enhancement preserves legacy packet");
+
     check(sfc_break::capture(packet,l,0,9,0x900,0x8000,read,[]{return false;})==sfc_m1::MeshStatus::Identity,"lifetime qualification");
     m.word(0x7000+128,6);
     check(capture(1)==sfc_m1::MeshStatus::Index&&!packet.complete,"reject out-of-range corner");

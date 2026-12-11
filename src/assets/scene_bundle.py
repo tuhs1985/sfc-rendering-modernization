@@ -41,19 +41,24 @@ def flatten(matrix):return [x for row in matrix for x in row]
 
 
 
-def resolve_image(root,filename):
+def resolve_image(root,filename,*,max_encoded_bytes=16*1024*1024):
     name=filename.replace('\\','/');root=Path(root).resolve();candidate=root/name
     path=candidate.resolve()
     if not name or not path.is_relative_to(root) or any(p.is_symlink() for p in [candidate,*candidate.parents] if p!=root):
         raise ValueError('Unsafe original image path')
-    if not path.is_file() or path.stat().st_size>16*1024*1024:raise ValueError('Original image missing/bound')
+    if type(max_encoded_bytes) is not int or max_encoded_bytes<=0:raise ValueError('Original image byte budget')
+    if not path.is_file() or path.stat().st_size>max_encoded_bytes:raise ValueError('Original image missing/bound')
     return path
 
 
-def texture(raw):
+def texture(raw,*,max_decoded_bytes=None):
     from PIL import Image
     with Image.open(io.BytesIO(raw)) as image:
-        if not 1<=image.width<=4096 or not 1<=image.height<=4096:raise ValueError('Texture dimensions')
+        if max_decoded_bytes is None:
+            if not 1<=image.width<=4096 or not 1<=image.height<=4096:raise ValueError('Texture dimensions')
+        elif (type(max_decoded_bytes) is not int or max_decoded_bytes<=0 or
+              image.width<=0 or image.height<=0 or image.width*image.height*4>max_decoded_bytes):
+            raise ValueError('Decoded image byte budget')
         image.load();rgba=image.convert('RGBA')
         if rgba.getextrema()[3]!=(255,255):raise ValueError('Transparency unsupported by first opaque proof')
         pixels=rgba.tobytes('raw','BGRA')

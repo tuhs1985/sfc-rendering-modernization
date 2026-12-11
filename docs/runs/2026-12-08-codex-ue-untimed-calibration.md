@@ -1,0 +1,11 @@
+# Untimed UE appearance calibration — December8
+
+Sponsor confirmed live controls work and requested no timer or tracking during extended tuning. Settings-window launch now selects run_calibration_session.py through an explicit --calibration argument across the existing CMD/UAC path. Normal manual cohort checkout remains timed.
+
+Calibration subclasses existing cohort replacement to keep native insertion, ExtraFrame, settings snapshot/live controls, source transport and restoration unchanged. It uses normal CohortSourceService, not AdmissionCheckoutService; no readiness probe, output screenshots, native Capture, gate diagnostic records or polling log-budget checks. Existing PLAY_SESSION=1, controller MaxSeconds=0 and supervisor infinite deadline provide untimed play. Diagnostic aggregate-storage reservation is skipped. Rendering still necessarily tracks live source objects; this is functional work, not recording.
+
+Only essential bootstrap host/launcher streams and runtime/rollback/asset files remain temporarily. Other controller streams go to DEVNULL. Reuse existing recording-off marker/finalizer; normal or early game exit restores first, then deletes owned finalized working data. Interrupted/unrestored state is retained for recovery. Original assets and saved profiles are unchanged. No renderer/material code or UE package rebuild required.
+
+Qualification: initial6-test red/green covered missing mode, actual controller zero-duration file, no wall-clock stop and cleanup; actual CMD process fixture verifies calibration selection and separate timed route with spaced paths. Final90 UE tests plus8existing recording/retention tests pass. Frontend577checks pass including explicit UAC/control-channel routing. Normal timed and untimed read-only preflights pass; no SFC launched by agent. Source changes require sponsor live extended run for end-to-end confirmation.
+
+Preflight initially found copied proxy mismatch. Desktop process inventory confirmed no SFC/UE renderer; existing recover_pending restored20261208-230251-108752-in-game with verified rollback, then both preflights passed. Old user settings window remains open; never killed or discarded its edits. Save/close it and reopen the same start_appearance_session.cmd to rebuild the current frontend. Work remains uncommitted/unmerged.

@@ -1,0 +1,129 @@
+"""Explicit read-only UE backend service; no Remix preparation or game output."""
+import ctypes as C
+import os
+from pathlib import Path
+import struct
+import subprocess
+from dataclasses import asdict
+from asset_budget import DEFAULT_BUDGET
+from source_reader import SourceReader
+from background_preparation import PreparationPool
+from scene_definition import DefinitionPublisher
+import multi_scene as wire
+from owner_rebind import fnv
+
+
+def source_environment(inherited,session,source,game):
+    prefixes=('SFC_REMIX_','SFC_D3D9_','SFC_NATIVE_','SFC_LIGHT_','SFC_REPLACEMENT_','SFC_DAMAGE_','SFC_BREAK_','SFC_PERSISTENT_','SFC_LIFECYCLE_')
+    env={key:value for key,value in inherited.items() if not key.startswith(prefixes)}
+    env.update(SFC_REMIX_RETURN_SESSION=session,SFC_REMIX_EXPECTED_IMAGE=str(game),SFC_REMIX_PRELOAD_REQUIRED='1',
+        SFC_REMIX_CALIBRATION_SCENE=source,SFC_PLAY_SESSION='1',SFC_PIPELINE_MODE='performance',
+        SFC_D3D9_SOURCE_TIMING='1',SFC_D3D9_LIVE_TIMING='1',SFC_PERSISTENT_SCENE='1',SFC_D3D9_MULTISCENE='1',
+        SFC_D3D9_PLAYER_REPLACEMENT='0',SFC_NATIVE_INSERTION_ALL_SHIPS='0',SFC_NATIVE_INSERTION_GATE='0',
+        SFC_D3D9_GAME_OUTPUT='0',SFC_DAMAGE_TEXTURES='0',SFC_BREAK_SCENE='0')
+    return env
+
+
+class SourceService:
+    def __init__(self,receiver,game,pid,folder,executable,*,environment=None):
+        from appearance_profile import snapshot_from_environment
+        self.appearance_snapshot=snapshot_from_environment(environment if environment is not None else os.environ,folder)
+        self.receiver=receiver;self.reader=SourceReader(receiver,game,pid)
+        self.reader.enable_background()
+        self.folder=Path(folder);self.folder.mkdir(exist_ok=True)
+        from appearance_profile import load as load_appearance
+        self.publisher=DefinitionPublisher(self.folder/'definitions',appearance=load_appearance(self.appearance_snapshot) if self.appearance_snapshot else None)
+        self.process=None;self.executable=Path(executable);self.published=set();self.last=None
+        self.frames=0;self.anchor=None;self.environment=environment
+        self.damage_manifest=None
+        if (environment or {}).get('SFC_DAMAGE_TEXTURES')=='1':
+            from damage_resources import manifest
+            self.damage_manifest=manifest(game,self.folder)
+        self.definition_jobs=PreparationPool(1);self.discarded_definitions=set()
+
+    def arguments(self):
+        args=[str(self.executable),'-windowed','-ResX=1280','-ResY=800','-nosound','-nolog',
+            f'-SFCSourceMap={self.reader.session}',f'-SFCSourcePID={self.reader.source_pid}',
+            f'-SFCParentPID={os.getpid()}',f'-SFCDefinitionDirectory={self.publisher.folder}']
+        if getattr(self,'appearance_snapshot',None):args.append(f'-SFCAppearance={self.appearance_snapshot}')
+        if getattr(self,'damage_manifest',None):args.append(f'-SFCDamageManifest={self.damage_manifest}')
+        if (getattr(self,'environment',None) or {}).get('SFC_D3D9_SHARED_LIGHTS')=='1':
+            args.append('-SFCSourceEffectLights')
+        from appearance_profile import live_channel
+        channel=live_channel(getattr(self,'environment',None) if getattr(self,'environment',None) is not None else os.environ)
+        if channel:
+            if not getattr(self,'appearance_snapshot',None):raise ValueError('Live appearance requires a launch profile')
+            args.append(f'-SFCAppearanceLive={channel}')
+        return args+[f'-SFCAsset_{key}={value}' for key,value in asdict(getattr(self.reader,'asset_budget',DEFAULT_BUDGET)).items()]
+    def start(self):
+        self.process=subprocess.Popen(self.arguments(),env=self.environment,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+
+    def choose_anchor(self,candidates):
+        return next((r for r in candidates if (r[1],r[7])==self.anchor),candidates[0] if candidates else None)
+
+    def poll(self):
+        if self.process is not None and self.process.poll() is not None:
+            raise RuntimeError('UE inspection window closed; SFC drawing is unchanged')
+        self.reader.admit()
+        # Existing native cohort publication needs one scheduling anchor. This
+        # never selects a player for suppression: all native drawing stays on.
+        rows=self.reader.observe_owners()
+        for revision,_ in self.definition_jobs.ready():
+            if self.reader.revisions[revision][1] in self.reader.retired_epochs:
+                self.discarded_definitions.add(revision)
+            else:self._publish_catalogue(revision)
+        candidates=[r for r in rows if r and r[4]==1 and r[7] in self.reader.revisions and
+            self.reader.revisions[r[7]][1:]==(r[1],r[5],r[6])]
+        chosen=self.choose_anchor(candidates)
+        if chosen is not None and self.anchor!=(chosen[1],chosen[7]):
+            self.anchor=chosen[1],chosen[7]
+            # Same aligned x64 supervisor store used by the existing native host.
+            C.c_uint64.from_address(self.receiver.channel.view+10*1024*1024+32).value=chosen[1]|(chosen[7]<<32)
+        snapshot=self.reader.snapshot(owners_observed=True)
+        if snapshot is None:return
+        self.frames+=1;self.last=snapshot
+        for instance in snapshot['instances']:
+            revision=instance['revision']
+            if revision in self.published or revision in self.discarded_definitions:continue
+            if revision in self.definition_jobs.pending:continue
+            if not self.definition_jobs.submit(revision,
+                    lambda snapshot=snapshot,instance=instance:self.publisher.publish(self.reader,snapshot,instance)):break
+
+    def _publish_catalogue(self,revision):
+        content,owner,model,source=self.reader.revisions[revision]
+        origin=self.reader.origins[revision];asset=self.reader.assets[content]
+        images={g[2] for g in asset.groups}
+        image_bytes=sum(len(self.reader.images[name].bgra) for name in images)
+        # Keep shared-memory catalogue writes on its original owning poller.
+        image_identity=fnv(b''.join(bytes.fromhex(self.reader.images[name].decoded_sha256) for name in sorted(images)))
+        raw=wire.ASSET.pack(revision,revision,owner,revision,model,source,origin['packet_bytes'],image_bytes,
+            bytes.fromhex(content),int.from_bytes(bytes.fromhex(origin['packet_sha256'])[:8],'little') or 1,image_identity or 1,0)
+        wire.publish(self.receiver.channel,revision,raw[:-8]+struct.pack('<Q',fnv(raw[:-8])))
+        self.published.add(revision)
+
+    def stop(self):
+        self.receiver.channel.write(wire.OFFSET+32,struct.pack('<I',1))
+        # Stop jobs before receiver mapping/resource teardown. No worker owns IPC.
+        self.definition_jobs.close()
+        self.reader.close()
+        if self.process is not None and self.process.poll() is None:
+            try:self.process.wait(timeout=10)
+            except subprocess.TimeoutExpired:self.process.terminate();self.process.wait(timeout=5)
+
+    def summary(self):
+        return dict(appearance_profile=str(self.appearance_snapshot) if self.appearance_snapshot else None,
+                    source_frames=self.frames,definitions=len(self.published),assets=len(self.reader.assets),
+            asset_budget=asdict(self.reader.asset_budget),
+            original_images=len(self.reader.images),image_bytes=self.reader.image_bytes,asset_bytes=self.reader.asset_bytes,
+            last_frame=self.last['frame'] if self.last else None,last_sequence=self.last['sequence'] if self.last else None,
+            original_suppressed=False,native_output=False,diagnostic_images=False,
+            ue_exit=self.process.poll() if self.process else None,
+            preparation_workers=4,definition_workers=1,
+            preparation_jobs=self.reader.preparation.completed if self.reader.preparation else 0,
+            preparation_total_seconds=self.reader.preparation.total_seconds if self.reader.preparation else 0,
+            preparation_max_seconds=self.reader.preparation.maximum_seconds if self.reader.preparation else 0,
+            definition_total_seconds=self.definition_jobs.total_seconds,
+            definition_max_seconds=self.definition_jobs.maximum_seconds,
+            unavailable_assets=dict(self.reader.unavailable_assets),
+            secondary_evidence={revision:list(origin['secondary_evidence'])
+                for revision,origin in self.reader.origins.items() if origin.get('secondary_evidence')})

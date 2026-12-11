@@ -25,6 +25,20 @@ class SceneChannel(Channel):
     version=VERSION
     receiver_write=True  # explicit current-user-only acknowledgements
 
+    def __init__(self,*args,asset_budget=None,**kwargs):
+        self.assembler=None
+        super().__init__(*args,**kwargs)
+        if asset_budget is not None:
+            if not kwargs.get('create',False):
+                self.close();raise ValueError('Asset streaming must be negotiated by session creator')
+            from asset_stream import Assembler,capability,OFFSET
+            self.write(OFFSET,capability(asset_budget.mesh_bytes))
+            self.assembler=Assembler(asset_budget.mesh_bytes)
+
+    def close(self):
+        if self.assembler is not None:self.assembler.close()
+        super().close()
+
     def owner_indices(self):
         count=struct.unpack("<I",self.read(128,4))[0]
         if count>OWNERS:raise ValueError("Owner table high-water mark")
@@ -41,6 +55,16 @@ class SceneChannel(Channel):
     def asset_transfer(self,index):
         if not 0<=index<4:raise ValueError('Transfer slot')
         offset=256+index*64
+        if self.assembler is not None:
+            descriptor=self.read(offset,64)
+            generation,ack,size=struct.unpack_from('<3I',descriptor)
+            if not generation or generation==ack:return None
+            if not 1<=size<=STRIDE:raise ValueError('Asset chunk payload bounds')
+            payload=self.read(DATA+index*STRIDE,size)
+            if self.read(offset,64)!=descriptor:return None
+            result=self.assembler.consume(index,descriptor,payload)
+            if result is None:self.acknowledge(index,generation)
+            return result
         desc=self.read(offset,24);generation,ack,nmesh,nrefs,owner,revision=struct.unpack('<6I',desc)
         if not generation or generation==ack:return None
         if generation<ack or not 256<=nmesh<STRIDE or not 1<=nrefs<=256*1024 or nmesh+nrefs>STRIDE or not 1<=revision<=ASSETS or not owner:

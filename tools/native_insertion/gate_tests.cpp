@@ -1,4 +1,5 @@
 #include "gate_wait.h"
+#include "gate_diagnostics.h"
 #include <iostream>
 #include <thread>
 #include <atomic>
@@ -14,11 +15,25 @@ int main(){
  auto s=std::make_unique<Store>();DWORD session[]{1,2,3,4};initialize(*s,session,GetCurrentProcessId(),Policy::Strict);
  Events e;e.create(session);HANDLE process=CreateEventW(nullptr,TRUE,FALSE,nullptr);test(process!=nullptr);
  test(valid(s->header,session,GetCurrentProcessId()));auto t=ticket(*s,1);test(valid(t,s->header));
+ native_gate_diagnostics::record(*s,native_gate_diagnostics::Dispatch,1,7);
+ native_gate_diagnostics::record(*s,native_gate_diagnostics::Receiver,1,7);
+ native_gate_diagnostics::record(*s,native_gate_diagnostics::NoPeer,1,7);
+ auto& diagnostic=*reinterpret_cast<native_gate_diagnostics::Data*>(s->header.recovery.reserved);
+ test(diagnostic.magic==native_gate_diagnostics::Magic&&diagnostic.dispatches==1&&diagnostic.receiverCalls==1&&diagnostic.peerRejected==1&&!s->header.requests);
+ test(!(diagnostic.guard&1)&&diagnostic.lastStage==native_gate_diagnostics::NoPeer&&diagnostic.owner==7);
+ native_gate_diagnostics::record(*s,native_gate_diagnostics::Unselected,2,0);
+ test(diagnostic.lastStage==native_gate_diagnostics::NoPeer&&diagnostic.frame==1&&(diagnostic.rejectMask&(1u<<native_gate_diagnostics::Unselected)));
+ const auto calls=diagnostic.dispatches;diagnostic.guard|=1;
+ native_gate_diagnostics::record(*s,native_gate_diagnostics::Dispatch,1,7);test(diagnostic.dispatches==calls);++diagnostic.guard;
  test(t.deadline==t.frameStart+(s->header.frequency+59)/60);
  auto result=acquire(t,*s,e,process,[]{return true;});test(result==Result::Acquired&&s->header.active==0&&s->header.maxActive==1);
  auto bad=t;++bad.revision;bad.hash=0;test(acquire(bad,*s,e,process,[]{return true;})==Result::Invalid);
  t=ticket(*s,2);t.frameStart-=s->header.frequency;t.deadline=deadline(s->header,t.frameStart);t.offered=t.frameStart;
  test(acquire(t,*s,e,process,[]{return true;})==Result::Timeout);
+ // Exercise event/stop/recycle behavior with the supported ExtraFrame policy.
+ // Windows Sleep/thread startup can consume a 16.667ms Strict window even
+ // when asked for 2-3ms; Strict deadline arithmetic/expiry remain tested above.
+ s->header.policy=DWORD(Policy::ExtraFrame);
  t=ticket(*s,3);std::atomic<bool> available{false};
  std::thread producer([&]{Sleep(3);available.store(true,std::memory_order_release);SetEvent(e.ready);});
  result=acquire(t,*s,e,process,[&]{return available.load(std::memory_order_acquire);});producer.join();test(result==Result::Acquired);

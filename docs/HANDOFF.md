@@ -4,7 +4,2302 @@ Sponsor-facing current work and parked items: [status tracker](STATUS.md).
 Diagnostic tools, triggers, limits and known pitfalls: [diagnostic reference](DIAGNOSTICS.md).
 The tracker is a sponsor-facing summary; the newest authoritative checkpoint below controls technical work.
 
-## Current checkpoint — November 18 public alpha published
+
+## Normal activation fixed; scoped commit/merge ready
+
+Sponsor authorizes enabling accepted breaks in normal untimed play. Calibration
+now enables all3existing break flags (args/source/decoder),same normal service,
+recordingOFF/native diagnostics0,MaxSeconds0,no timing cap or checkout imports.
+[Verification/readiness](runs/2026-12-11-codex-normal-break-activation.md).
+
+82focused tests and all3preflights PASS. Actual normal parsed preflight/setup,
+native saved-piece sender/sharedmemory/Receiver decode/ACK PASS,heavy family0/level2
+and childidentity retained, workerexit0, mappings closed. No game/GPU/build launched;
+accepted simultaneous destruction/GPU tests reused for unchanged renderer.
+Settings7e71c767 unchanged. The earlier normal-entry blocker is RESOLVED.
+
+Ready for a scoped supported-ship code commit/merge with declared limitations;
+not an OpenSpec archive/fullchecklist completion,public SDK or UEalpha. Formation/
+independentvisualepoch/matchedreadiness gaps remain disclosed,bloom/noise deferred,
+cloak functional pass accepted. No repeat gameplay needed by this activation fix.
+Nothing staged/committed/pushed/merged. Stage new implementation deliberately,
+exclude private attachment/windows-memory-audit,assets/binaries/settings/captures.
+Dailybaseline34/latest32/stop19,nooverride. Cleanup14.62GB remains intact.
+
+## Final review complete; normal untimed break activation remains
+
+[Authoritative final matrix and findings](runs/2026-12-11-codex-ship-closeout.md#final-closeout-review--authoritative-disposition).
+Supported appearance/damage/lights/destruction accepted; sponsor now also reports
+cloak looks correct. Do not request repeated simultaneous-break or blanket cloak
+checkout. Exact UE/native cloak contribution and fighter formation count remain
+unqualified, independentvisual_epoch remains null, matchedreadiness limits explicit.
+
+Concrete blocker for a completed normal-play merge: CalibrationSession never
+turns on break source/decoder (damageON,breakOFF); successful break/performance
+launchers do. Actual method-boundary receipt in closeout-20261211. Next authorized
+implementation would enable same qualified flags in untimed normal path, keep
+recordingOFF/no timer/no checkout imports, and test actual entry activation.
+No such code change made during this review-only request. Review/docs finished,
+80tests and3preflights PASS. No build/game/GPU/staging/commit/push/merge.
+
+Prior evidence reused, no tests invented to erase unknowns. Full OpenSpec criteria
+remain open where unsatisfied; no runtime failure inferred for missing fields.
+Private attachment and windows-memory-audit excluded from prospective commit;
+new implementation source must be included deliberately (plain gitdiff omits it).
+Profile7e71c767 unchanged, cleanup14.62GBcomplete. Sharedbaseline34/latest32/stop19.
+
+## Simultaneous destruction accepted; final qualification/scope review
+
+Latest run20261211-062508-249919-in-game confirms sponsor success:2FCAparents,
+8moving/retired pieces,4shared contents,heavy tier2/family0 onall8. Minimum1772
+changingposes each;parent retirement4115/4125;intact native insertion stops before
+children.4108committed/4110requested,2isolated arrivalmisses,longest1,0invalid/
+partial/dropped,no unavailableasset,normalgame/UEexit/restoredfiles. Do not ask
+for repeated twoFCA destruction again. [Evidence/gaps](runs/2026-12-11-codex-ship-closeout.md).
+
+Preparedneutral→UEheavy58–372msfirstparent,21–138msreusedparent;not nativecapture
+or firstpixel timing. Existing modelsharing/mission/UI/recovery evidence can be
+reused. Independent review retains exact remaining gaps: productionvisual_epoch
+absent(null),cloakentry/exit/formationcountcharacterization,and matched readiness/
+destructionlightretirementcoverage. Do not invent missing fields or mark whole
+5.1/5.2/6checklists complete from successonly. Bloom/noise alreadydeferred.
+Next closeoutdisposition/evidence mapping,not another unchanged breakrun. No
+runtime/source/Git edits. Cleanup14.62GBandverifiedlaunchers unchanged.
+Dailybaseline34/latest33/stop19,nooverride. Agentread-onlyreviewcompleted.
+
+## Cleanup complete; resume ship closeout
+
+Removed14.62GB/2030obsolete files and162empty staging dirs; repository60.53→about
+45.90GB. Mostly generated PCHs, old staged executables/two private alpha ZIPs,
+and1882exact duplicate converted textures from old successful runs. Current
+Shipping/editor, all rollbacks, release, source/settings/raw captures and recent
+closeout evidence retained.43protected hashes verified; same7e71c767profile.
+[Deletion audit/limits](runs/2026-12-11-codex-pre-closeout-cleanup.md).
+
+Performance/break/calibration exact read-only preflights PASS; diffcheck PASS.
+Budgeted evidence18.87GB under20GB; full544MiBreservation plus560MBheadroom.
+Normal launches remain ready; next C++ build regenerates PCHs. Historical derived
+texture replay uses per-file retained equivalents in cleanupmanifest, not auto
+restoration. Older staged proof executables intentionally retired. No rebuild,
+source changes, game launch or Git actions. Existing fleet results below unchanged.
+Next ship closeout/evidence reconciliation and remaining repeated same-class live
+break case. Dailybaseline34/latest33/stop19,nooverride.
+
+## Large-fleet performance measured; awaiting visual feedback/next priority
+
+Latest run20261211-060502-538932-in-game logged normal game/UEexit and graphics
+restore.34owner bindings/16assets, no permanently unavailable model, all34owners
+inserted. No break pieces this run; previous targeted break appearance accepted.
+[Full report](runs/2026-12-11-codex-fleet-performance-results.md).
+
+98.31s replacement-active window:58.71averageFPS,16.586msmedian frame,
+p9520.800/p9926.759/max54.181.23frames>33.33ms,3>50ms,no>100ms. Raw10.029s
+terminalgap afterlastcommit retained/separatelydisclosed, not combat frame maximum.
+SystemCPU21.69%avg/34.54max;UE11.21%/15.09;SFC2.26%/3.12;coordinator2.39%/5.40,
+all-machine basis24logicalcores. WholeGPU69.22%/75%; VRAM4.53avg/4.81maxGiB,
+>=7.18GiBfree. SystemRAM21.71avg/21.87maxGiB,>=9.97free;UEworking1.61/1.67GiB,
+privatecommit3.28/3.61 (different measures). System/GPU include background apps.
+
+Requested5766/5771framescommitted,5misses,longest2,0invalid/partial/dropped,
+no growing replacement queue;source→Present14.31msmedian/18.06p95,not scanout.
+Sampler215rows/279KiB,query.256msmedianpersecond,noerrors,normalstop. Controller8
+indicates target normalexit beforecontrolledremoval; filesrestored,errorNone.
+No source/runtime/profile/Git changes. Analysis JSON retains hashes/window.
+Visual fleet acceptance still pending; don't close6.1/6.2entirely from these logs.
+Dailybaseline34/latest33/stop19,nooverride. Monitoring launcher remains available.
+
+## Break gameplay accepted; monitored large-fleet checkout ready
+
+Sponsor accepts break appearance. Run20261211-055250-450353-in-game confirms
+4pieces/oneparent,1326+changing poses each/allretired, heavy tier2/family0applied
+to all4, normal game/UEexit, graphics restored. Second same-class live destruction
+still not observed here; do not close5.2wholesale. Large battle is next.
+
+New optional tools/ue_wrapper/start_performance_session.cmd uses same current
+calibration/replacement/lights/damage/break path and90s tactical/285s workflow.
+Separate1Hz Windows/NVML observer records CPU/process/systemRAM, whole-GPU load,
+VRAM,power,temp and its own overhead. GPU totals include background apps; helper/
+receiver CPU outside known coordinator/SFC/UE is in total system only. Existing
+native gate/source readiness records remain frame timing/fallback authority.
+No new source hook, renderer settings, wire, frame cap or normal-play import.
+Sampler8MiB/330s limits/failure stop only sampling, parentdeath/normal teardown
+and forced owned-helper shutdown tested. [Procedure/evidence](runs/2026-12-11-codex-fleet-performance-monitor.md).
+
+24focused tests, actual Windows/NVML smoke,busyprocess/lifetime,parentdeath checks
+PASS; median sampling0.17ms/sec in short idlefixture (not battle proof), observer
+~43MBRAM. Exact fleet/calibration preflight and OpenSpec strict validation/diffcheck
+PASS. Settings7e71c767 unchanged. No GPU/game/processes left or Git actions.
+Sponsor runs start_performance_session.cmd for large carrier/fighter battle,
+changes cameras/fights/exits normally. Review result.json.performance_monitor,
+performance/samples.jsonl+summary.json alongside existing native/source timing.
+Daily baseline34/latest33/stop19,nooverride. Same20GB/32MiB bounds retained.
+
+## Break damage corrected; saved-data checks pass, live checkout ready
+
+New one-time indexed capture carries actual original model damage bounds and
+original family; native fixed-heavy rule is explicit, not inferred health. Neutral
+per-binding provenance reaches UE owner materials. Existing feather, damage-only
+illumination and roughness controls apply immediately to new fragments and survive
+appearance rebinding. Old/invalid optional data leaves base fragments usable.
+[Implementation and exact results](runs/2026-12-11-codex-break-damage-fix.md).
+
+Native capture33checks, hook/transport/replay/light/scene builds pass; Python54pass.
+Eight saved packets/twoparents pass actual native streaming;4shared shapes each
+60UE/native commits,0misses/invalid/partial. Heavy colour and SI pixels verified,
+no rebuilding on live gain, original inputs/settings unchanged. Historical saved
+bounds were explicitly diagnostic; live actual-bound appearance remains pending.
+Four normal player/cohort additive/replacement baselines60commits/0misses each;
+intact damage-repair120commits/2readiness misses,0invalid/partial. Independent
+read-only review found no defect. Full UE/native packages active with rollback;
+profile7e71c767... unchanged. Break/calibration preflight and diff check PASS.
+
+Run same start_break_session.cmd: destroy two friendly F-CAs separately, inspect
+heavy damage/emission on moving pieces and normal effects/HUD; exit normally.
+Task5.2 stays open for live acceptance/repeated destruction. No Git actions.
+297closed fixture definitions losslessly archived (613MBfreed); manifest/restore
+instructions in run record, current evidence/source inputs retained. Reservation
+passes existing20GBcap. Shared daily baseline34/latest33/stop19, no override.
+
+## Live fragments render/move correctly; native heavy damage missing
+
+Run20261211-051828-838962-in-game: sponsor saw UE pieces/specularity, but clean
+damage appearance. Four pieces from oneFCA admitted/native-inserted, each1051+
+changing poses and retired, no native requested misses/invalid/partial. Normal
+exit/graphics restoration. Previous run was native fragment visual reference.
+
+Pinned indexed renderer byte verification confirms heavy primary/SI selection
+(family-dependent) directly, not parent-health inference. Our explicit break
+exclusions supply neither damage UVs nor qualified damage selection. Next correct
+that omission using actual break-model bounds/projection plus fixed-heavy/family
+semantics and existing damage/SI/roughness controls; don't fabricate raw damage
+scalar or use guessed bounds. [Review/evidence](runs/2026-12-11-codex-break-damage-review.md).
+Runtime/settings unchanged by review; task5.2 remains partial/live appearance
+and second same-class destruction unresolved. No new discovery run required for
+native heavy rule; do not ask sponsor to rerun unchanged implementation.
+
+## Break streaming fixed and qualified; repeat live checkout next
+
+Normal negotiated asset streaming now selects original indexed fragment mesh and
+carries existing piece metadata instead of rejecting it. Legacy/AST1 share the
+serializer; descriptor identity and final-ACK lifetime remain exact. No renderer/
+material/settings/wire-version change. [Implementation/evidence](runs/2026-12-11-codex-break-streaming-fix.md).
+
+Actual native sender streamed all8saved packets/twoparents, exact geometry and
+resource/piece fields. Four shared shapes × twoowner UE/native AST1 checks each
+60commits, zero misses/invalid/partial; standard4native baselines also pass.
+Native component rebuilt/active a2148a9f..., rollback preserved. Focused38tests,
+hook/indexed and light/scene qualification pass; independent review no blocker.
+Saved7e71c767 settings unchanged. Exact break/calibration preflights PASS.
+No agents/game/render processes or Git actions.
+
+Sponsor run same tools/ue_wrapper/start_break_session.cmd: destroy two friendly
+F-CAs separately, inspect separating/moving pieces and normal effects/UI; exit
+normally. One destruction still useful. Source telemetry establishes UE admission;
+no need monitor another window. Task5.2/fleet acceptance stay open. Newday shared
+baseline34%, latest34%, stop19%; no override. Saved harness uses onechunk pieces/
+fresh processes; reuse inspected, multi-chunk separately tested, live timing unknown.
+
+## First live break checkout: native fallback, stream blocker identified
+
+Sponsor destroyed one friendly F-CA and saw pieces; UE appearance not confirmed.
+Run20261211-045233-187360-in-game admits no break owners/definitions. Intact/fighter
+replacement continues, game/UE exit normally and proxy restored. ExtraFrame
+median source-to-display15.45ms, zero requested misses/invalid/partial. Controller
+exit8 means target exited before controlled unload, not a UE crash.
+
+Current negotiated-budget sendStream explicitly rejects a.piece.owner and uses
+budgetMesh selection although break capture writes a.mesh. Must serialize the
+indexed captured mesh plus existing piece metadata through the streaming path;
+removing only guard is insufficient. Revisions4–7 missing is consistent, not
+individual rejected-packet proof. [Evidence and precise next fix](runs/2026-12-10-codex-ue-break-live-review.md).
+No runtime changes/new capture/Git actions. Task5.2 remains open.
+
+## Break checkout unblocked after evidence cleanup
+
+Sponsor-requested cleanup removed50verified obsolete files/381MB:25byte-identical
+old registry outputs (canonical retained) and25closed October fixture ZIPs.
+Current inputs/captures, summaries, appearance and rollback files preserved;
+no cap change. Exact break-launcher backend/profile preflight PASS, no game or
+renderer started. Full544MiB recording reservation covered plus~302MB headroom.
+[Deletion manifest/accounting and evidence](runs/2026-12-10-codex-brk-evidence-cleanup.md).
+
+Run same tools/ue_wrapper/start_break_session.cmd. Live break/full-fleet acceptance
+remain pending; installed damage roughness/window remain active. No Git actions.
+
+## Independent damage roughness qualified and installed
+
+UE damage now uses nine shared launch-derived linear maps, independent from hull
+roughness. Five optional launch-only dark/bright/red-orange/green/blue controls
+default .9/.35/.95/.85/.8; artistic heuristic based on actual originals, not native
+physical data. Same damage mask/fade/repair; RGB/SI/settings untouched. Read-only
+original/map preview on Damage roughness sub-tab. [Run](runs/2026-12-10-codex-damage-roughness.md).
+
+Editor/cook/Shipping, Python55, GUI5009/108fields, actual GPU isolation/linear-map/
+live-lock and SI regression pass. Native fourbaselines60commits each/damage120;
+zero invalid/partial; cohort has1isolated miss, others0. Runtime9files active with
+delta rollback. Untimed calibration preflight passes. Bounded break preflight
+exceeds20GB evidence+reservation by~79MB; cleanup needed before that later test,
+no cap changed/deletion. Current986ebaae profile preserved (newer than1fb).
+Sponsor saved/closed normally. Tested frontend installed with identical candidate SHA256; installed executable5009checks/108fields pass. Current986ebaae saved profile unchanged.
+No forced close/Git actions. Live break/full-scale gates remain pending.
+
+## Two-handle feather installed and qualified
+
+Damage Feather now uses one two-handle bar plus exact Start/Stop boxes. Defaults
+transparent0%→opaque5%;2→7% verified. Start cannot exceed stop; equal values make
+a hard cutoff. Both launch-time/locked live. Existing stop key retained, new start
+optional0, no source RGB/SI or illumination/fade changes. Native1030, Python54,
+GUI866 and actual packaged range/gain/restore checks pass; required native-return
+qualifiers and calibration/break preflights pass. [Run](runs/2026-12-10-codex-feather-range.md).
+
+Sponsor saved/closed the old UI; tested candidate installed normally without
+forced closure. Latest saved profile1fb26f3a...preserved, not earlier25bb/d6d8.
+Nine runtime/receipt files activated with verified delta rollback. No Git actions
+or running helpers. Same appearance launcher; range applies on relaunch. Pending
+live two-FCA destruction checkout then full-scale test remain next.
+
+## Damage tuning and organized UI qualified and active
+
+Post-stream tests/build/GPU checks passed; current package and appearance window
+are active. Seven categories with sub-tabs; Damage has launch-only Feather5%,
+live Transition Duration.15s and live Damage Emissive Strength1x. Damage gain
+changes original damage SI only before existing illumination masters. Actual
+undamaged pixels remain within2byte SDR dither while damaged SI responds/restores;
+retained resources do not rebuild. Native772/2016, UI855, native automation and
+required native-return fixtures pass. [Run](runs/2026-12-10-codex-damage-tuning-ui.md).
+
+Validation also fixed the normal appearance launcher's damage flag: untimed
+calibration now enables accepted damage through the normal service, recording OFF.
+All calibration/damage/break preflights pass, no SFC launched. Current saved
+profile d6d8e291...is byte-preserved. Choose that existing profile in the new UI;
+new optional defaults are memory-only until Save. Nine changed package/receipt
+files activated with verified delta rollback. No Git actions or running helpers.
+
+Next: sponsor can tune Damage using normal start_appearance_session.cmd; feather
+requires relaunch, duration/glow live. Then pending start_break_session.cmd for
+two F-CAs, followed by the requested full-scale test. Task4.3complete, task5.2live
+acceptance and task6remain open; visual-token source gap stays explicit in5.1.
+
+## Damage tuning/UI source wired; validation paused for sponsor stream
+
+Sponsor requests appearance-tool damage feather/duration and separate damage SI
+strength, plus smart UI reorganization, while streaming. Source now adds optional
+5%/.15s/1x controls (feather launch-time, duration/gain live) and seven categories
+with scoped sub-tabs. Existing saved d6d8e291...profile and current binaries are
+unchanged. New generated source and expected tests authored, but NO builds,
+tests, GPU/editor/game work, app restarts or package activation performed.
+[Pending checks](runs/2026-12-10-codex-damage-tuning-ui.md). Task4.3unchecked.
+
+Wait for sponsor stream completion before normal verification. First native/
+Python/GUI checks including nested layout/reset, then full editor/material/cook,
+actual damage SI isolation/live restore and required native qualification/preflight.
+Source is ahead of the current package; do not hand out a fresh launch command or
+bypass stale-package checks. Preserve any newer sponsor tuning. Then resume the
+pending break-model live checkout and full-scale test. No Git actions.
+
+## UE break-model checkout ready; damage appearance accepted
+
+Sponsor accepts the5% damage feather and requests breaks, then full-scale testing.
+Existing native indexed-piece capture/decoder now connects through the UE source
+registry and exact native cohort insertion in a dedicated launcher. Piece metadata
+stays per binding; meshes/images are shared and child retirement is independent.
+Original appearance/damage/weapon behavior remains. Native v1 lacks an independent
+visual-lifetime token: visual_epoch=null, raw visual_identity opaque, session+unique
+child owner epoch authoritative. Task5.1records this provenance gap; no new wire.
+
+Eight retained real piece packets share four assets/eight bindings; four actual
+GPU/native piece fixtures pass60commits each, zero invalid/partial/misses. Required
+normal baselines,56focused tests, two actual IPC tests, source-matched build and
+read-only launcher preflight pass. Independent review found no blocker. Previous
+long-test deferred proxy rollback recovered normally after confirming SFC closed.
+Current user-saved calibrationd6d8e291...preserved; do not restore historicalaa4.
+
+Next: tools/ue_wrapper/start_break_session.cmd; two friendly F-CAs, destroy each
+and inspect separating/moving pieces, native explosions/shields/text.90s tactical,
+285s preparation ceiling, normal early exit. Bounded damage/weapon/native plus
+2MiB break lifecycle telemetry; no images. Live acceptance/timing pending before
+full-scale test. [Run](runs/2026-12-10-codex-ue-break-lifecycle.md). No Git actions.
+
+## Damage feather now 5%; rebuilt launcher ready
+
+Sponsor widened the black-key feather from 2% to 5% encoded maximum-channel
+brightness. Original RGB/SI, hull opacity, 150 ms transitions and saved calibration
+are unchanged. All 769 native feather checks, full editor/Shipping build, four
+native insertion/additive baselines and damage/repair fixture pass. Normal damage
+launcher preflight passes; live 5% appearance acceptance remains pending.
+[Run](runs/2026-12-10-codex-damage-five-percent-feather.md). Same launcher, no Git actions.
+
+## Quick damage transitions implemented; gameplay appearance check next
+
+Damage and repair now use per-owner 150 ms smooth crossfades. Duplicate source
+updates do not restart them; another hit retargets the current mixture. Original
+images, narrow black feather, hull opacity and current aa4ac824...profile are
+preserved. Source tier remains authoritative; interpolation is UE presentation.
+
+2012 native transition checks and 23 focused Python checks pass. Corrected a stale
+editor dependency build, rebuilt/cooked SourceLit, inspected actual healthy/heavy
+MCP pixels and repair endpoints. Final actual-GPU player/cohort replacement and
+additive baselines pass (60 commits each), plus damage/repair120 commits, zero
+invalid/partial. Damage fixture had one isolated matched-output miss, not a live
+performance claim. Native receipt includes intermediate weight0.15029. Launcher
+preflight passes. Sponsor live fade acceptance remains open.
+
+[Run](runs/2026-12-10-codex-damage-transitions.md). Same start_damage_session.cmd;
+editor closed to free GPU. Next visual fade check, then agreed multi-ship weapon
+lighting. Existing dirty work preserved; nothing staged, committed or pushed.
+
+## Damage black key feathered; final preview checkout
+
+Sponsor requested clear at pure black, opaque at2%brightness. Existing UE image
+worker now computes a narrow maximum-channel smoothstep alpha for primary damage
+only; RGB/SI/source state and opaque hull are unchanged.769native checks pass;
+editor/Shipping builds pass,6changed package files activated with delta rollback.
+User's current aa4ac824...calibration is preserved, not historical bf33.
+[Run](runs/2026-12-10-codex-damage-black-feather.md).
+
+MCP editor tool holds original damage levels; mouse orbit is temporary PIE only.
+Horizontal yaw reversed after sponsor input; vertical and zoom unchanged. Next
+inspect feathered heavy FCA and orbit, then agreed larger multi-ship lighting.
+No source image rewrite, alpha GUI control, appearance save or Git actions.
+
+## Damage passes; MCP transparency preview and orbit available
+
+Sponsor damage functional pass; latest recorded owner2goes undamaged->light->
+undamaged on repair. Both recent game runs exit normally with renderer0/errornull;
+controller exit8/clean_unloadedfalse is separate from clean game restoration.
+Alpha appearance is under inspection; no mask tuning applied. Live medium/heavy
+not asserted. [Run](runs/2026-12-10-codex-mcp-damage-preview.md).
+
+Optional EditorOnly/disabled-default SFCEditorTools provides Epic MCP damage-level
+selection using existing production helper, and temporary left/right-drag orbit +
+wheel zoom over PIE only. User exercised orbit; horizontal direction was inverted,
+now reversed, editor rebuilt and heavy FCA reopened. Await direction confirmation.
+Original captured arrays/profile/project/package unchanged; new saved calibration
+hash aa4ac824... is sponsor tuning, not a reason to restore historical bf33.
+Actual MCP screenshots/state pass, one geometry build. Automated UI check blocked
+on wrong sky window handle; do not reuse it or claim automated mouse verification.
+Next sponsor inspect transparency, then multi-ship lighting checkout. No Git actions.
+
+## Unreal MCP development connection verified
+
+Sponsor-approved editor-only setup is active at127.0.0.1:18058/mcp, Codex
+registration sfc-unreal-dev. Epic server plus selected toolsets enabled only by
+start_development_mcp.cmd; uproject/packages/calibration unchanged. One captured
+FFF and source custom-projection camera were inspected through actual MCP calls,
+preview screenshot visually verified, existing ProfileValidation automation test
+passed. No SFC launched, runtime change, asset save, commit or push. The native
+Codex tool roster may need MCP reconnect; official HTTP client already works.
+Development procedure: [UE MCP](UE_MCP.md); [evidence](runs/2026-12-10-codex-unreal-mcp.md).
+Close editor normally before sharing GPU with SFC qualification. Damage/repair
+live checkout below is still pending; this editor proof does not replace it.
+
+## UE damage and repair wired — sponsor checkout ready
+
+Ship-plan4.1 complete;4.2 implemented and independently/source/GPU/native-qualified,
+with gameplay acceptance pending. Source damage words and separate native-equivalent
+UVs feed retained per-owner opaque material layers. Original maps load on an
+independent UE image worker; base readiness does not wait, and repair updates
+parameters without rebuilding geometry. Same-model owners remain independent.
+Saved calibration is unchanged at bf33cf28dc276af0416bbe6561e9847e20a87687681fafa5eada859c5ea5db66.
+Normal untimed calibration/play remains recording-off; damage is explicit checkout
+scope pending acceptance. No bloom/noise, live-break or full-scene extension.
+
+Verified: seven source/five mapping Python tests,205native damage checks, native
+scene-reader optional-damage regression,110UE Python checks, x86/x64 output-boundary
+suites, actual GPU damage/repair/missing-images cases,120native two-owner damage
+commits with zero invalid/partial/pixel mismatches and one shared geometry asset,
+and five baseline native cases each60commits. Worker original-image load about9ms;
+that is not whole-game startup latency. Nine package files activated with rollback.
+A fixture readiness error (ineligible standalone instance records) caused repeated
+warmup; fixed without driver/renderer/appearance workaround. No actual GPU deadlock
+was established. The source-matched damage preflight passes.
+
+Next sponsor command: tools/ue_wrapper/start_damage_session.cmd. Familiar skirmish,
+hull damage through levels, repair if possible, camera/shields/pause, normal exit
+at the cue or earlier. Bounded source damage, source weapon lights and applied UE
+changes each2MiB, existing native gate detail8MiB; omission counts, no screenshots.
+Read the new run before claiming live results. First application/visible mapping/
+real repair and actual gameplay timing remain unverified. Then task5 live breaks.
+
+Evidence cap preserved:838closed raw outputs losslessly archived with byte checks,
+BMP PNG previews retained,2.8GB freed. Inputs/current damage+weapon/read-only fixtures/
+settings/packages/rollback protected. Historical raw replay needs adjacent.gz restore;
+see audit and DIAGNOSTICS. No game copy, Git staging/commit/push or setting rewrite.
+[Run record](runs/2026-12-10-codex-ue-damage-repair.md).
+
+## Weapon lighting visual pass; next damage and repair
+
+Sponsor reports weapon lights work. Untimed calibration recording was OFF;
+its working run/snapshot was removed by the normal restoration/retention path.
+No current gameplay trace remains, so no new timing, exact weapon ownership or
+complete lifecycle/performance claim follows. Do not analyse old retained runs
+as this test. Current saved profile contains new sponsor tuning; preserve it.
+
+Next ship increment is4: reversible damage, followed by5: live break models and
+6: integrated ship checkout. Sponsor authorizes bounded telemetry on diagnostic
+checkouts for damage/destruction and final data; normal untimed calibration/play
+remain recording-off. Use existing diagnostic orchestration, verify retained
+native gate/readiness/results plus needed weapon-light lifecycle data, and label
+instrumented cost separately from normal play. Existing3.2/3.3 unchecked portions
+include remaining lifecycle/performance proof, not a failure of the visual test.
+Bloom/emissive noise parked together; planet/asteroid support remains separate.
+[Review](runs/2026-12-10-codex-ue-weapon-lights.md#sponsor-visual-checkout-and-telemetry-disposition).
+
+## Weapon lights wired — awaiting focused combat checkout
+
+Emissive flicker/history/highlight follow-up is parked with bloom by sponsor.
+Current ship integration now consumes SFC's existing transient-light bank in UE.
+Source values remain neutral; metric positions, native UE Point Lights and
+explicit artistic controls live in the UE adapter. Manual key/fill/Sky and saved
+calibration are unchanged. Native weapon effects still draw normally.
+
+Source reader: 9 Python tests, 46 native checks and 802 saved Run281 frames.
+UE regressions: 105 passed. GPU fixtures prove hull lighting, differing positions,
+source-off cleanup, two overlapping colors and a deliberately internal source.
+Five native insertion fixtures each passed 60 commits with no invalid/partial
+commits. Window: 825 checks / 99 fields. Component process qualification refreshed;
+untimed calibration preflight passes. Seven package/window files activated with
+rollback. No game launched and no live weapon/performance acceptance claimed.
+
+Next: sponsor runs tools/ue_wrapper/start_appearance_session.cmd, fires phasers
+and photons (slowing game time can help observe moving photons), changes cameras
+and exits normally. New Weapon lights tab is live. Source Radius starts at prior
+Remix art value2; its metric size and UE finite-source behavior are not universal
+hardpoint/shape proof. No automatic positional offset. No settings changed,
+Git staging, commit or push. [Run record](runs/2026-12-10-codex-ue-weapon-lights.md).
+
+## December9 — Emissive follow-up parked with bloom; weapon lights active
+
+Sponsor explicitly parks emissive-flicker/history/highlight compression with the
+bloom follow-up. Preserve current settings and all measured history/control/
+response evidence. No candidate activated; highlight compression remains a
+proposal, not an existing qualified control.2.4partial/deferred, not complete.
+
+Proceed approved ship-plan3.1–3.3:reuse neutral source light/weapon transport,
+activation/movement/lifetime and prior Remix phaser/photon evidence, then map
+retained UE lights with metric conversion and explicit adapter overrides.
+Preserve calibrated scene/manual/Sky lights and original weapon drawing. Do not
+turn this into visible weapon-effect replacement or shaped-light research.
+No new discovery capture unless a named missing relationship requires it.
+
+## December9 — Actual history proven; controls tested separately
+
+GPU reader establishes useful default history:11,523hull pixels all reach cap10,
+no warmed fast-update marking; temporal-off loses history and increases
+fluctuation11.6times. Pooled640x360history correctly cropped to observed512x288
+capture view; shader packing/effective cap verified. Missing stationary history
+is ruled out, not every moving-game artifact.
+
+GI clamp10→5gains only5.8%flicker reduction while losing11%wanted indirect light.
+History10→20gains33%less fluctuation/46%less p99noise, preserving wanted light;
+but off-step after16captures retains48%old glow versus24%at default. Camera-away
+leaves no silhouette; return history resets/rebuilds correctly. Reflection-only
+is quiet in this view; no tonemap fix established. No settings/default changed.
+
+New diagnostic module LoadingPhaseNone/private Renderer access, loaded only by
+explicit bounded history probe; disabled check confirms unloaded/no readback and
+color within2levels.103Python checks, five native fixtures each60commits/0invalid/
+partial and untimed preflight pass. Package active with9-file rollback; no new
+UI controls or candidate activated. User settings byte-identical. Recommend an
+optional history/stability choice with response tradeoff, not automatic20.
+Middle15tested:22.5%less fluctuation, wanted light retained, but38%afterglow
+after16captures. No trial promoted.2.4acceptance remains open,bloom parked,
+no Git actions.
+[Evidence](runs/2026-12-09-codex-ue-history-controls.md).
+
+## December9 — Gather did not resolve flicker; targeted research
+
+Sponsor reports no meaningful flicker improvement. Do not accept2.4or keep
+raising ray count. Epic temporal guidance and pinned5.8.4source identify targeted
+bright-ray clamps (GI MaxRayIntensity10; reflection clamp40/tonemap range10) and
+history filtering. Important gap:component persistence/numeric noninterference
+are proven, actual useful per-pixel history accumulation is NOT. Do not assert
+all remaining flicker is unavoidable until history rejection/fast-update state
+is measured. No current code defect established, no settings changed.
+
+Next smallest diagnostic:GI/reflection split; effective clamp/temporal values
+and actual history-count/fast-update evidence, then one-variable clamp/history
+comparisons with hull brightness, motion trails and cost. Repair missing history
+first if found. Do not blindly force AA, add lights, dim wanted hull light or
+reuse older SceneCapture workarounds. UE396764targets our5.8.4; related distant
+Sky issues are not a current diagnosis. Research/documentation only, no GPU run,
+application/default/profile change or Git action.
+[Research](runs/2026-12-09-codex-ue-flicker-research.md). Bloom parked.
+
+## December9 — Final Gather Quality live and cost measured
+
+Sponsor authorizes native Final Gather Quality. Existing window Indirect lighting
+and reflections tab adds optional/default1/live field, slider0.25..2/numeric..8.
+Saved calibration bytes unchanged. No brightness, AA, source/output ABI or timing
+change; diagnostic GPU timestamps/samples stay outside normal play.
+
+ABBA original-FCA strong-emission20/fill-off512x288:quality2reduces adjacent
+fluctuation2.46%/p95noise8.96%, GPU color cost indistinguishable from variation;
+8reduces fluctuation13.8%/mean std19.3%, GPU color median+8.1%. Six-owner1280x720
+native source→pool medians5.62/5.93/8.26msfor1/2/8; each60commits,0invalid/partial,
+0misses after first. Gate tails/cost limitations explicitly retained in run;
+not live FPS/full-resolution gameplay qualification.
+
+Live1→2→1/no rebuild passes;100Python/789GUIchecks, five baseline native fixtures,
+source-matched Shipping build, normal untimed preflight pass. Package/window
+active with6-file rollback. Same appearance CMD; begin at2if desired, save only
+explicitly. Defaults/current values unchanged. Sponsor appearance checkout remains
+open (2.4); bloom parked, no Git actions.
+[Evidence](runs/2026-12-09-codex-ue-final-gather-quality.md).
+
+## December 9 — Emission control accepted; strong-light noise isolated
+
+Sponsor confirms control works, likes high emission/fill-off look, but sees
+noise/flicker at multipliers3/5/10/20. Stationary retained-FCA reproduction at20:
+color1.11653 versus full depth/owner1.11649adjacent RGB change; GIoff0.46194.
+100stress likewise1.59864/1.59852. All masks equal; numeric passes preserve
+history. Noise exists before native return with no SFC/live traffic. No repeat
+capture wiring failure found; this supports native small/bright emissive GI
+sampling noise. Reflections/moving-game artifacts not fully isolated.
+
+Native Final Gather Quality and Reflection Quality remain engine default1;
+no new quality controls/production change in this diagnosis. Next: qualify
+optional live Final Gather Quality1→2→restore with noise AND GPU/tail/native
+admission measurements, preserving all current brightness settings. Reflection
+quality separate if needed. Do not blindly increase update speed or force AA.
+Task2.4stays open for quality acceptance; bloom parked, no Git actions.
+[Evidence](runs/2026-12-09-codex-ue-emissive-noise.md).
+
+## December 9 — Visible glow and ray-traced emission separated
+
+Sponsor authorizes stronger hull lighting without brighter maps. Illumination
+now has Ray-Traced Emission Multiplier, optional/default1/live; existing strength
+and calibration bytes unchanged. Native RayTracingQualitySwitchReplace scales
+only ray evaluation (GI AND reflections), not primary-camera emission. No helper
+lights, engine edits, source/image/geometry/wire changes or bloom expansion.
+
+Cooked GPU:primary-camera maps and neutral prior baseline pixel-identical;
+receiving hull residual0.482→6.231display levels at multiplier1→20. Live changes
+restore exactly with build counters unchanged. Four-pose native return retains
+solid coverage/depth/owner/foreground behavior; five gate fixtures each60commits,
+0invalid/partial.99Python/778GUIchecks, OpenSpec/diff and normal untimed preflight
+pass. Package/GUI active with9-file rollback; source-matched receipt qualified.
+Same appearance CMD:Illumination→Ray-Traced Emission Multiplier. Lumen GI + Hit
+Lighting required for hull spill. Sponsor gameplay/appearance acceptance pending,
+2.4open. [Evidence](runs/2026-12-09-codex-ue-emission-separation.md).
+No Git actions; current saved settings unchanged.
+
+## December 9 — Emissive hull spill measured at saved settings
+
+Sponsor sees mapped glow/corner occlusion but no obvious hull illumination.
+Matched retained-FCA12case measurement separates direct map glow from receiving
+hull response: saved Strength1 yields mean positive GI residual0.48RGBlevels and
+350receiving pixels above the conservative noise guard. Private Strength20 yields
+6.24levels/4365pixels in the SAME saved light rig. Saved reflections on/off do not
+materially change this result. Current maps cast measurable, localized but weak
+light; strong isolated receiver proof was not evidence of an obvious calibrated
+look. Source/profile bytes unchanged. No new application behavior/settings change.
+Task2.4 remains open; visible-glow/indirect-strength separation is not implemented.
+No live-control failure established from this observation; bloom stays parked.
+[Evidence](runs/2026-12-09-codex-ue-emissive-spill.md).
+
+## December 9 — Lumen/Sky Light ripple traced and corrected
+
+Sponsor isolated whole-hull stationary/moving ripple to Lumen plus Sky Light.
+Actual matched stationary GPU reproduction shows numeric depth/owner passes
+inflate adjacent variation from0.737to7.228 display levels. They reused the color
+view and disrupted Lumen history. Fix: one separate numeric capture component
+with its own persistent state for owner postprocessing, identical pose/projection/
+selection; color history remains exclusive. No light-strength, AA, quality,
+settings, wire, wait, source data or capture-count change.
+
+Corrected all-pass variation0.73739 matches isolated0.73734; all masks byte-equal
+to the original11,523pixels and mean lighting preserved. First no-state prototype
+was rejected for incorrect coverage; corrected candidate/native checks pass.
+98 Python checks, eight native fixtures each60commits/0invalid/partial, four-pose
+GI return, viewport/resize and untimed preflight pass. Package active with rollback.
+Same appearance CMD for sponsor retest;2.4 remains open, normal Lumen noise can
+remain. Bloom parked; no commit/push/merge.
+[Evidence](runs/2026-12-09-codex-ue-lumen-skylight-ripple.md).
+
+## December 9 — Bloom parked; native GI/reflection checkout ready
+
+Sponsor defers bloom until after accepted ship integration/main merge and a new
+bloom branch; no current Git action. GI/reflections use pinned UE hardware Hit
+Lighting on retained runtime geometry, with no cooked cards assumed. Original-map
+receiver, camera-away, live toggle/restoration and actual native GPU return tests
+pass. Added three native-named live window controls, methods default None; saved
+calibration remains byte-identical. Hardware full Hit Lighting is required for GI.
+
+Ship plan4/16; bloom2.2 deferred and2.4 awaits sponsor gameplay acceptance. Native
+scene/weapon lights, damage and live breaks remain next stages. 98 Python tests,
+GUI770, five native modes60 commits each/0invalid/partial, disabled baseline2LSB,
+and untimed calibration preflight pass. Cold GPU spikes are measured, not hidden;
+512x512 timings do not establish full-resolution fleet cost. No live SFC run by
+Codex. Same untimed appearance CMD; no retuning required. Obsidian now available
+and Parking Lot/Tracker/two-paragraph Restart Brief read back. No commit/push/merge.
+[Evidence](runs/2026-12-09-codex-ue-gi-reflections.md).
+
+## December 9 — Sponsor parks bloom; continue ship integration
+
+Sponsor explicitly defers bloom until after ship integration, anticipated main
+merge, and a separate bloom branch. Task 2.2 remains unchecked/deferred, no longer
+a ship-completion blocker. No merge/commit is authorized now. Continue task 2.3:
+pinned UE runtime-mesh GI/reflection capability qualification, then supported
+scene/weapon lights, reversible damage, destruction and integrated checkout.
+Preserve current calibration; no broader presentation work or bloom activation.
+Obsidian CLI cannot find the application: Parking Lot, Tracker and Restart sync
+pending. See openspec/changes/complete-ue-ship-integration and glow run evidence.
+
+## December 9 — Glow candidate rejected; scope decision required
+
+Ship task 2.2 remains open. A real GPU candidate leaks glow through fully nearer
+native opaque geometry (1,766–1,880 pixels), while a private image Offset +0.2
+case paints the uncovered background. Native hull depth composition remains
+correct. Final RGB is not isolated bloom, and cohort membership is not native
+visibility. Epic bloom-only facilities help isolate the signal but do not solve
+native occlusion/order. No production, wire, calibration or ReShade change.
+
+The plan explicitly requires a scope decision before broader architecture.
+Pending sponsor choice: park bloom and continue ship integration, or expand the
+presentation path. Do not silently accept narrowed bloom behavior or mark 2.2
+done. 97 Python tests and untimed calibration preflight pass; timed diagnostic
+preflight is storage-blocked before launch. 220 arrays compacted losslessly,
+456,192,000 raw bytes removed. No gameplay run. Obsidian CLI unavailable; tracker
+and restart-note update pending. No Git actions.
+[Evidence](runs/2026-12-09-codex-ue-glow-contribution.md).
+
+## December 9 — Bloom return-path gap reproduced; calibration accepted
+
+Sponsor accepts current intact-ship calibration. Saved calibration snapshot SHA256
+ad3d328416a188dad6c9b65650ae7783042cd0a015d3728349ec8ca087e70af3
+is retained read-only in Shipping/bloom-check-stage; current settings unchanged.
+Appearance plan now16/16complete, ship plan3/16(checkpoint/calibration/bloom
+diagnosis). No archive/Git action or feature-parity claim.
+
+Actual UE5.8.4Standard Bloom through private GPU export/normalizer retains
+611/333/615/341positive-luminance halo pixels outside physical coverage; actual
+unchanged native DepthCompositor draws0of them. Interior bloom survives. Depth/
+owner unchanged, dark-covered pixels opaque, subsequent synthetic near/far/text
+draws pass on8xMSAAlinearRGBA8/D32targets. Not an actual SFC/ReShade gameplay run.
+No new discovery run needed to identify the surface-only return limitation.
+
+Diagnostic-only dual-flag UE switch and compile-time test receiver are repeatable
+tools; normal receiver remains byte-identical, normal bloom disabled. Source-
+matched Shipping package activated; accepted prior package/receipt retained in
+Shipping/bloom-check-stage/rollback. Default-off color matches prior within2LSB,
+depth/owner exactly.97current UE tests, Shipping build, five native modes each
+60commits0invalid/partial and both preflights pass. Raw-version diagnostic reader
+fixed from obsolete3to current4with a focused failing/passing test; no wire change.
+
+Step2.2next: define/version a distinct glow contribution tied to the same completed
+output and resource lifetime, with overlap/foreground rules. Do not grow the ship
+mask, fabricate depth or mistake comparison/additive disposition for light blending.
+No bloom UI enabled yet, no GI change. Saved profiles/presets and game files intact.
+Lossless PNG/NPZ retains all140diagnostic raw arrays exactly;439694243bytes of
+superseded raw/cache working files removed, all masters/reports/rollback retained.
+[Evidence](runs/2026-12-09-codex-ue-bloom-return.md). Uncommitted/unmerged.
+
+## December 9 — Ship completion plan proposed
+
+Sponsor requests a coherent remaining ship plan while testing illumination.
+`complete-ue-ship-integration` now has proposal/design/spec/tasks: six ordered
+stages,16unchecked implementation tasks. Close current calibration; qualify bloom
+and GI/reflections against actual runtime geometry/native output; game-driven
+scene/weapon lights; reversible damage; live break fragments; integrated ship
+coverage/cleanup/timing. No application, profile, binary or running-test changes.
+
+Source review confirms UE source setup disables damage/break and its instances
+do not yet expose damage/light state; cached fragment replay is not live break
+support. Bloom requires an actual halo/coverage test: current normalizer derives
+coverage from physical depth/owner. GI/reflection methods are0and their runtime
+mesh/SceneCapture support remains unqualified. Prefer pinned native facilities;
+report blockers before an engine change/custom substitute. Separate direct-
+producer plan and native-only effects remain outside this ship pass.
+
+OpenSpec strict validation and diff checks pass; this is planning evidence, not
+renderer verification or implementation approval. Illumination sponsor checkout
+remains next; its baseline and test stay untouched. Review proposed stages before
+beginning. [Design](../openspec/changes/complete-ue-ship-integration/design.md) /
+[tasks](../openspec/changes/complete-ue-ship-integration/tasks.md). Uncommitted.
+
+## December 9 — Original illumination wired into UE
+
+Sponsor confirmed zoom shadows stay on. Original active secondary images now
+reach SourceLit Emissive Color through the UE adapter, with ten independent live
+controls under Illumination. Default shaping is identity, diffuse modulation off;
+source geometry/UVs/images/evidence and saved tuning remain untouched. Missing
+optional maps keep the base ship. No GI, bloom, timing or output-wire change.
+
+98 UE Python tests,750 GUI assertions/89fields and full Shipping cook pass. Actual
+FCA31active groups/29maps: emission off changes1463pixels; diffuse off and live
+restoration change0above2LSB. Stable1asset/81images/1material builds. Separate
+explicit synthetic RGB proves Desaturation; black map remains max1atGamma4.
+Five native modes each60commits,0invalid/partial and both preflights pass.
+Independent read-only review found no new blockers; association checks are not
+payload-rehash proof. Original-map gameplay calibration is next (task5open).
+
+Shipping/package is activated with prior package/receipt in
+Shipping/illumination-stage/rollback. Old settings window is still locked/open;
+no process was killed or user edits discarded. Save/close it, then reopen the
+same appearance CMD to rebuild/load Illumination controls. Recording remains off
+and calibration untimed. Removed superseded service caches/duplicate input links
+and losslessly compacted45BMPs to PNG,742599253logicalbytes removed; original
+masters/reports/all rollback retained. Cleanup manifests explain exact aliases.
+Uncommitted/unmerged. [Evidence](runs/2026-12-09-codex-ue-illumination.md).
+
+## December9 — Zoom-out shadow fade reproduced and corrected
+
+Culling0 still lost shadows: pinned deferred lighting routes RT directional masks
+through native r.Shadow.UnbuiltWholeSceneDynamicShadowRadius200000cm. Fixed-light
+camera sweep1.7/1.9/2.3km fades to0pixels; changing only radius restores333at2.3km.
+Corrected optional metric default383702752cm applies through normal profiles and
+is exposed live in Quality. Saved lighting/materials/files unchanged. Live old/
+corrected restoration returns0pixel differences, stable1/56/1resources, normal exit.
+94UE tests,672GUI checks/79fields, Shipping, five native modes each60commits0invalid/
+partial and both preflights pass. Removed694.7MiB superseded caches/probe payload;
+all rollback retained. Same appearance CMD after saving/closing old window. Full
+zoom/shield/text sponsor check next; task5open, task15technical done. Uncommitted.
+[Evidence](runs/2026-12-09-codex-ue-zoom-shadows.md).
+
+## December8 — Live culling and shadow-distance controls ready
+
+Quality exposes native r.RayTracing.Culling codes0..3, Radius(cm) and Angle(deg);
+per-Directional light exposes separate movable raster-shadow distance(cm).
+Existing defaults and saved tuning preserved; all controls live, no asset rebuild.
+94UE tests,662GUI assertions/78fields, native old-profile parsing, Shipping build,
+actual native values/pixels and normal exit pass. Radius/angle each exclude515
+pixels; mode0/behind-only/restores reproduce baseline; raster distance changes1045.
+Four native output modes each60commits0invalid/partial and both preflights pass.
+Save/close old window and reopen same appearance CMD; select Quality culling0 and
+repeat zoom. Specific sponsor zoom cause remains unproven, not declared fixed.
+Removed137.1MiB superseded payloads; rollback retained. Task14technical complete,
+task5visual open. Uncommitted/unmerged.
+[Evidence](runs/2026-12-08-codex-ue-culling-controls.md).
+
+## December8 — FCA-calibrated metric UE scene qualified
+
+Sponsor FCA reference305m / full native length15.897722721099854 gives
+1918.5137730147753cm/source unit. UE geometry, translation, camera/projection and
+light lengths convert together; original data/identity and saved tuning untouched.
+Private raw export v4 restores centimeter depth to native source-projection depth.
+Actual FCA305m; static/procedural GPU depth pass (native max error2.5896e-6).
+Converted RT participation/CSM distances recover667shadow pixels; mapped radius
+matches unculled reference. Live ray/softness/master-off responses1385/381/515,
+raster restore0, stable1/56/1resources.6849math checks each architecture,93UE tests,
+619GUI assertions, Shipping/boundary tests and seven final native modes each
+60commits0invalid/partial pass. Both untimed/timed preflights pass. Removed561.6MiB
+of this task's superseded payloads; all rollback folders retained. Save/close old
+settings window and reopen same appearance CMD; check bridge shadows, alignment,
+shields and text. Gameplay calibration task5 remains open; task13 technical done.
+Uncommitted/unmerged. [Evidence](runs/2026-12-08-codex-ue-metric-scale.md).
+
+## December8 — Fine bridge-shadow cause verified; bias corrected
+
+RT uses exact full render buffers/sections (19110vertices/indices,58sections,1LOD), not a simplified mesh. Native CVar readback confirms max normal bias0.1 suppresses small shadows at current scale;0.01 recovers bridge pixels with fixed saved lights. Epsilon/denoiser/two-sided changes did not recover detail in this scene. Quality r.RayTracing.NormalBias now applies live with corrective default0.01, without changing source geometry, physical scale, lights/maps/materials or user profile files. Live0.01/0.1/0.01 proves258changed/16darker bridge pixels and0restored differences above2LSB, builds1/111/1unchanged, normal exit.93UE tests,619frontend/73fields, Shipping build and six native GPU modes each60commits,0invalid/partial pass. Independent review gap on restored pixels fixed. Same untimed recording-off appearance CMD after saving/closing old window. Sponsor should orbit/inspect bridge and compare0.1; watch for fine self-shadow artifacts. Physical scale remains undefined, task5visual open. [Evidence](runs/2026-12-08-codex-ue-shadow-detail.md). Payload rollback retained; uncommitted/unmerged.
+
+## December8 — Fine shadow detail investigation remains open
+
+Sponsor sees large RT shadows but misses bridge-mound detail compared with Remix. Saved source size is already0; fill0.8 and Sky0.17 substantially mask contrast. Native-scale FCA is15.8977UEunits long versus engine normal bias0.1/minimum0.01 and epsilon check1.0: plausible scale/bias issue, not proven. Offline main-only Cast Shadows on/off changes332pixels; bridge-specific cast region not yet isolated. ExecCmds/INI attempts did not establish actual bias changes (Shipping disables INI command-line overrides), so identical output does not rule bias out. Next: verified IConsoleManager set/readback and bridge-region comparison before any renderer/scale change. [Investigation](runs/2026-12-08-codex-ue-shadow-detail.md). No production/settings edits; RT wiring/output qualification stands, visual calibration open.
+
+## December8 — Ray-traced shadows wired live for calibration
+
+Key/Fill now expose Cast Ray Traced Shadows, live, with Cast Shadows as master. Optional false defaults preserve existing profiles; capture enables RT only when an enabled shadow-casting light requests it. No Lumen/GI/reflection/AA/default appearance changes.92UE tests,609frontend checks/72fields, Shipping build and actual live pixels pass: ray1784pixels, source-angle softness384, master-off406; raster restore0changed above2LSB. Builds1/111/1 remain constant; launch file unchanged and normal exit after existing control-stop handshake. Five native GPU modes including ray-enabled six-owner cohort each60commits,0invalid/partial. Both preflights pass. Save/close old window and reopen same appearance CMD, then enable Cast Shadows + Cast Ray Traced Shadows. Untimed/recording-off and comparison stay available. [Run record](runs/2026-12-08-codex-ue-ray-shadows.md). Technical task11done, real gameplay calibration/performance pending; no commit/push/merge.
+
+## December8 — Live camera-left comparison ready for gameplay checkout
+
+Comparison tab now offers live side-by-side toggle and separation (slider1..80, numeric1..1000native units). Default off preserves existing profiles. Originals stay for comparison output; matching replacement output retains existing suppression, cached per owner/frame for both lists. Private export flag16 and native packet version3 carry disposition with pixels; commit reply Displayed8. No neutral scene/source mutation. Shipping/staged adapters activated only after sponsor exited; previous payload retained under Shipping/comparison-stage/rollback.91UE tests,595frontend checks, x86/x64 math3845checks each, native boundary/component suites and six actual GPU native runs pass. Each GPU run60commits,0invalid/partial; switching/distance runs240suppressed versus120comparison draws, separation16->24 verified. Independent review found slider-range issue, corrected and tested; no other concrete blocker. Same appearance CMD, untimed recording off. Sponsor should toggle comparison, orbit and move separation, then return to replacement. Real original-hull visual checkout pending; synthetic fixture does not draw SFC hulls. [Run record](runs/2026-12-08-codex-ue-comparison.md). Uncommitted/unmerged.
+
+## December8 — Untimed calibration, recording off
+
+Sponsor confirms live controls work. Settings-window launch now uses untimed calibration with no tactical cue/deadline, diagnostic probes, screenshots or frame traces. Functional source/object state remains necessary. Runtime/recovery working files are deleted after verified exit/restoration using existing recording-off finalizer; unfinished recovery stays. Existing timed checkout remains separate.90UE tests,8retention tests,577frontend checks and both preflights pass. Previous copied-game transaction recovered after confirming SFC exited. No game launched; extended sponsor checkout pending. Save/close old window, reopen same appearance CMD. [Run record](runs/2026-12-08-codex-ue-untimed-calibration.md). Uncommitted/unmerged.
+
+## Current checkpoint — December8 live appearance wired and qualified
+
+Lighting/types, Sky Light, scalar materials, grading and filtering now apply live from the existing window. Map generation/Shading remain launch-time; Roughness locks only when baked into an enabled map. Saved profiles unchanged. Shipping build,146focused Python checks,576frontend assertions, x86/x64 wire tests, persistent UE pixel checks with maps off/on and five actual native GPU modes pass. See [run record](runs/2026-12-08-codex-ue-live-appearance.md) and [contract](contracts/UE_APPEARANCE_LIVE.md). Same appearance CMD; save unsaved edits and close old window before reopening. Sponsor gameplay tuning task5 remains open; technical task8 complete. Direct-producer plan remains next separate increment. Uncommitted/unmerged.
+
+## Current checkpoint — December8 UE generated roughness wired; calibration continues
+
+Sponsor requested existing roughness-map generation with current settings preserved.
+[UE map integration](runs/2026-12-08-codex-ue-roughness-maps.md) reuses existing
+roughness_maps.pixels in the definition worker. New Roughness map tab exposes enable,
+strength, black/white levels, invert and gamma (68total fields). Existing profiles
+normalize new fields disabled in memory, without rewriting saved files. Separate
+linear derivative textures share resources and existing origin correction; original
+images/geometry/content remain unchanged. Enabled maps add per-asset preparation;
+there is no new progressive-map promise or global scene barrier.
+
+163focused Python checks plus7existing generator tests,564frontend assertions,
+full Editor/content/Shipping build,23actual pixel variants and five native modes
+pass (60commits each,0invalid/partial). Current native prefix roughness-20261208.
+Normal, saved legacy and enabled-map preflights pass; native direct legacy rendering
+preserves file bytes and invalid levels reject. Same CMD after closing old settings
+window. Task7complete, task5sponsor visual calibration still open. Per-race settings
+recorded in existing Parking Lot, not implemented. No commit/push/merge.
+
+December8 sponsor agreed direct-producer audit refinements and requested recording
+only. Next separate interface increment is
+[add-direct-scene-producer](../openspec/changes/add-direct-scene-producer/proposal.md):
+small decoded assets/instances/camera/lifecycle facade, explicit ownership/threading,
+coherent snapshots (not mandatory multi-call transactions), synthetic no-capture
+producer, offline then UE parity and separately described AST1/scene capabilities.
+No implementation started; finish current appearance checkout and await instruction
+to begin. Stable SDK/full effects/rebuilt-game integration remain follow-on work.
+
+Sponsor confirmed the facing correction works, then requested surrounding dome-like
+fill. Native Sky Light is wired to the appearance window: Enabled, Intensity Scale,
+Light Color RGB (62total fields). Uniform linear-white specified cubemap, full
+sphere, movable, no real-time scene capture/sky geometry/occlusion changes. Default
+off preserves current tuning; old57-field profiles gain disabled defaults in memory
+without rewriting files. Native intensity is not an assumed Remix conversion.
+[Implementation/evidence](runs/2026-12-08-codex-ue-sky-light.md).
+
+161focused Python tests,517frontend assertions, Shipping build,21rendered variants
+and current sky-20261208 native player/cohort modes pass; each native mode60commits,
+0invalid/partial. Sky-only illumination, increasing intensity and red tint are
+proven pixels. Normal, old-calibration and enabled-Sky preflights pass. Existing
+settings window initially locked its EXE; alternate build was qualified without
+closing/discarding user edits. Close/reopen the same appearance CMD before tuning
+Sky Light. Technical task6 complete; task5 remains sponsor visual calibration.
+No commit/push/merge; original assets/settings/source/Remix alpha unchanged.
+
+Sponsor began tuning and reported negative elevation illuminating above the plane.
+[Investigation](runs/2026-12-08-codex-ue-light-facing.md) confirms angles/world axes
+were correct but determinant-1 UE conversion retained source triangle winding.
+Two-sided backface normal flipping inverted actual illumination. Reverse submitted
+triangles in static/procedural adapters; preserve original arrays/normals/UVs,
+angle formula and saved profiles. Positive elevation now lights the upper hull.
+Saved negative compensations remain negative; sponsor should change their signs.
+18actual rendered variants and source-matched native player/cohort additive/
+replacement checks pass (60commits each,0invalid/partial). Historical qualification
+below predates this facing correction; current native prefix is facing-desktop-20261208.
+Reference static/procedural pixels pass; source array diagnostics use mapped corners.
+
+Implemented OpenSpec `configure-ue-appearance` tasks1–4; task5 awaits actual
+frontend elevation/gameplay visual calibration. [Guide](UE_APPEARANCE.md) and
+[implementation/evidence](runs/2026-12-08-codex-ue-appearance-window.md).
+57 configurable fields: Lit/Reference, two manual Directional/Point/Spot/Rect lights,
+material roughness/specular/metallic/tint, manual exposure/grading and nearest/bilinear.
+Native Windows Forms profiles/reset/Save & Launch; launch snapshots are immutable.
+Settings apply next launch, not live. Defaults are a starting rig, not calibrated SFC
+conversion. Source-follow/weapon lights, illumination maps and advanced UE effects
+remain separate. Existing unlit Reference and no-profile behavior are preserved.
+
+Final160focused Python tests, frontend478assertions, one UE parser/axis automation,
+Shipping build,16rendered control profiles, original-colour pixel proof and current
+native/GPU receipts pass. Normal player/cohort additive/replacement and selected-profile
+read-only preflights pass. No SFC gameplay was launched by agents. Native worker
+qualification required desktop-session execution; sandbox mapping failure was not a
+runtime regression. Removed508.44MiB exact duplicate intermediate definition files,
+retaining current qualified copies, reports and a hash/removal inventory. User profile
+files are preserved. No budget increase or timing/render-interface change.
+
+Next sponsor command: `cmd.exe /d /c call "C:\Project\SFC-Modernize Engine\tools\ue_wrapper\start_appearance_session.cmd"`.
+Select Lit, save/launch, check lighting/material changes plus shields/text/camera
+alignment, exit normally at the existing90second tactical cue. Actual UAC/window
+interaction and in-game calibration remain unverified. Changes unstaged/uncommitted;
+branch codex/ue-native-insertion remains unmerged, GitHub backup c96f892 and public
+Remix alpha unchanged. Preserve private attachments and windows-memory-audit.md.
+
+## Previous checkpoint — December7 UE multi-ship increment complete (16/16)
+
+Sponsor requests reconciliation/closeout and confirms latest early exit. All four
+remaining tasks3.8/4.1/4.2/4.3 are complete on retained live/CPU/GPU evidence.
+[Acceptance map and timings](runs/2026-12-07-codex-ue-multi-ship-closeout.md):
+actual NCL/FCA/31fighters,49/49latest owners inserted, mixed/shared/late models,
+two missions with correct shields/text, adaptive viewport and chunked larger assets.
+147focused tests and three current launcher preflights pass. No new gameplay,
+build or source-code change needed for closeout. Raw reports remain untouched.
+
+Controller exit8/clean_unloaded=false on intentional normal game exit means
+process-exit reclamation, not failed cleanup; proxy/files/settings restored,
+controller exited. Preserve that distinction rather than rewriting native success.
+Latest first committed Present0.431s after first recorded Present (not all-owner
+readiness), source-to-Present median14.035ms/p9515.249ms; one isolated requested
+miss, no invalid/partial output. Output slots2/pending request1 remain bounded.
+
+December8 sponsor requests commit/push of this validated increment to
+codex/ue-native-insertion, preserving the unmerged branch. This checkpoint travels
+with that backup commit; prior GitHub backup was d8b0fe2. Public Remix alpha is
+untouched. Next action after verified push is selecting the next UE increment. Lights/damage/breaks/cloak/background
+coverage and stable SDK/UE release remain separate; do not claim the wrapper done.
+
+## Previous checkpoint — December7 fleet confirms FCA and31fighters loaded
+
+Run20261208-043945-946155-in-game:49/49bindings admitted; every owner has native
+insertion/suppression receipts. FCA3831insertions; all31FFT/HFT/IFT/KFT/ZFT fighter
+owners inserted. Both aggregate session limits0;147.12MiB images exceeds old128MiB
+cap without any asset preparation/UE rejection.3947committed frames,1requested
+miss,0invalid/partial. Original files/settings unchanged and proxy restored.
+Controller exit8: target exited before explicit module removal (not loading fault);
+no controller left running. [Evidence](runs/2026-12-07-codex-fca-scene-budget.md).
+Loading is verified from receipts; no independent full-scene visual claim. No new
+source edits/commit; wider OpenSpec gameplay gates stay open.
+
+## Previous checkpoint — December7 demand-grown retained caches
+
+Sponsor rejected merely increasing fixed cache ceilings. Retained image/source
+limits default to zero (no aggregate cap), coherently in TOML/Python/UE; positive
+values are optional restrictions. Assets allocate on demand and remain shared.
+Per-file/scratch/native/protocol/hardware checks are unchanged.73UE/7budget tests
+pass. Shipping rebuild and all four GPU/native modes pass (60commits each; mixed
+FCA/NCL442suppressions,0invalid/partial); three launcher preflights pass. See the [FCA record](runs/2026-12-07-codex-fca-scene-budget.md) for package
+qualification. Repeat the same fleet launcher for live acceptance. No commit.
+
+## Previous checkpoint — December7 FCA shared-cache default corrected; live recheck next
+
+Run20261208-041112 includes working NCL replacement (1111inserted/suppressed).
+FCA owner14/revision24 and10later fighter bindings lacked shared image-cache space:
+the scene hit134152400of134217728bytes. FCA pylin.bmp is only1MiB. All45saved packets
+now admit original images:19assetsets,264images,166852816imagebytes and31377360
+estimated geometry bytes, zero unavailable bindings.
+
+TOML/Python/UE defaults now512MiB retained images/1GiB estimated source, on demand;
+individual-image128MiB and other budgets unchanged. Session exhaustion reports
+used/incoming/limit separately, and diagnostic checkouts notify once per binding.
+71UE/24asset/9scene checks and rebuilt Shipping mixed FCA/NCL60-frame native/GPU
+replacement pass; all preflights valid. [Evidence](runs/2026-12-07-codex-fca-scene-budget.md).
+Next repeat the same fleet for corrected live appearance. No game assets/appearance/
+timing changes. Work remains uncommitted above GitHubd8b0fe2 on codex/ue-native-insertion.
+
+## Previous checkpoint — December 7 budgeted/chunked assets implemented; NCL checkout next
+
+Sponsor approved capacity correction for future model/texture mods. Startup-frozen
+asset-preparation.toml replaces inherited UE count/image-axis assumptions with byte
+budgets;16MiB combined asset default, larger values configurable. AST1 capability
+uses reserved base160 and extended descriptors on existing four2MiB slots. Partial
+ACKs release copied chunks only; final ACK follows whole consumption. Native buffers
+are preallocated; callback paths do not grow them. Python/UE/catalogue/native gate
+accept the coherent larger bounds. Original images and appearance remain unchanged.
+Independent review's diagnostic-only premature-anchor issue is corrected.
+
+Real x86 source worker -> Python larger-than-slot transfer passes alongside another
+owner; x86/x64 NCL-count and budget-bound capture tests pass. Packaged Shipping
+player/fleet modes and24,000-triangle2.92MiB chunked cohort replacement pass60frames
+with zero post-first misses/invalid/partial. Original-size4097x1 texture passes GPU
+colour/depth comparisons. [Detailed implementation/evidence/limits](runs/2026-12-07-codex-budgeted-source-assets.md).
+Current alpha is untouched; no new game copy/archive; all changes uncommitted.
+
+Next: run tools/ue_wrapper/start_cohort_replacement_session.cmd with the same NCL
+and other ships, camera/menu changes, shields/text and late fighters. Confirm its
+visible replacement and review retained owner counters. Actual NCL appearance is
+not claimed from larger synthetic fixtures. Task3.8/gameplay acceptance remain open.
+Source16-bit position indices/current256-group coverage and legacy break variants
+remain explicit limits; budgets do not promise unlimited RAM or8K gameplay.
+
+## Previous checkpoint — December 7 NCL exceeds inherited geometry capacity
+
+Run `20261207-223637-948521-in-game` now provides native per-owner counters.
+All29 published owners replaced; FBCH owner6/revision8 inserted/suppressed6,445
+times with no unavailable results. Sponsor identifies the native-only ship as
+Federation NCL. Shiplist maps it to fcl/fcl.mod; that file has13,988 triangles and
+41,964 corners, exceeding capture8,192/32,768. No FCL asset reaches UE. Native
+capture returns Count and latches owner failed until identity/LOD changes.
+This limit predates the FBCH fix (present at c9e85ca). Decoder, native suppression
+and UE definition import independently repeat those limits. The actual mesh packet
+is1,763,000 bytes before refs, below2MiB, but native preallocated-array memory must
+be accounted for when coordinating a capacity fix. No capacity/runtime changes
+made this review. [Exact evidence and required boundaries](runs/2026-12-07-codex-ue-fbch-live-review.md#next-live-run--ncl-exceeds-inherited-geometry-limits).
+Next correct those limits coherently and qualify NCL plus existing fleet paths;
+do not ask for another discovery run to re-establish this blocker. Uncommitted
+shutdown diagnostics from the previous increment remain; GitHub d8b0fe2 unmerged.
+
+## Previous live review — December 7 FBCH admitted; reported missing model unresolved
+
+Run `20261207-220907-198229-in-game` includes FBCH owner10/revision17.
+All 50 definitions were admitted by UE with zero asset rejections/unavailable
+assets; the earlier secondary-field preparation failure is absent. Fleet native
+insertion continues (4,234 committed frames; one readiness miss). Sponsor reports
+a model did not load, identity not yet confirmed. Aggregate admission/frame counts
+do not establish that owner's pixels or suppression. Per-owner counters exist in
+native shared memory but are not retained by the current live report. Next join
+the reported owner through eligibility/subset/native insertion rather than assume
+another texture failure. [Evidence and limits](runs/2026-12-07-codex-ue-fbch-live-review.md).
+Sponsor clarifies one ship stayed native while other replacements worked.
+Development checkout now saves existing per-owner insertion/suppression/unavailable
+counters once after stop, joined to model names under
+`source_inspection.native_owner_counters`. No per-frame logging, renderer/wire or
+appearance change. Seven focused tests (actual shared mapping included), full
+60-test UE discovery, replacement preflight and strict OpenSpec validation pass.
+Repeat the same larger scenario with the unchanged launcher; counter absence is
+inconclusive, not a diagnosis. No new commit; gameplay acceptance pending.
+
+## GitHub backup — December 7
+
+Sponsor authorized committing and pushing the accumulated approved work to
+`codex/ue-native-insertion`, without merging. Workflow instructions are committed
+separately from the UE integration checkpoint. Current tester alpha is unchanged.
+Fresh verification: 85 focused Python tests, ten x86/x64 CPU contract executables,
+three read-only launcher preflights and strict OpenSpec validation pass. These do
+not replace the pending live FBCH/larger-fleet checkout described below.
+Local research attachments, machine-memory notes, generated binaries, game assets
+and captures are excluded from this backup. No history rewrite or release update.
+
+## Technical checkpoint — December 7 FBCH loads; asset failures isolated; live checkout ready
+
+The saved FBCH is valid for current base rendering. Its four failing groups have
+flags 0x03 (secondary flag 0x20 clear). Native collection already skips those words;
+Python wrongly treated inactive values as required textures. Reader now respects
+the flag, tries valid primary images and retains per-binding secondary_evidence.
+Saved FBCH prepares and renders through actual packaged GPU/native cohort output.
+[Implementation, exact root cause and fixtures](runs/2026-12-07-codex-ue-asset-isolation.md).
+
+Genuine required-resource failures are now per asset: validated consumed transfer
+ACKs without publishing that owner, other ships and subsequent slots continue.
+Stale identity/session/checksum and other fatal errors are preserved. Failed image
+futures no longer pin decode tracebacks or prevent later retry. Native IDs do not
+split portable shared content; per-revision evidence stays separate. Memory budgets,
+source arrays/UVs, appearance, worker count, ExtraFrame and wires unchanged.
+
+56 UE / 10 native / 16 startup / 3 runtime checks pass. Actual mapped-slot bad/good/
+reuse proof passes. All 18 saved failing-run assets admit, including FBCH, within
+existing budgets. Final packaged player/cohort additive/replacement and six-good-
+plus-one-unavailable GPU/native fixtures each 60 commits, zero post-first misses/
+invalid/partial. Current mode receipts and all launcher preflights pass. No owned
+helpers remain. No SFC started by agent; live appearance/timing still needs sponsor.
+
+Repeat the larger failing scenario including FBCH, camera/menu/UI, shields/text and
+late fighters. Same 90-second cue and existing command:
+
+```cmd
+cmd.exe /d /c call "C:\Project\SFC-Modernize Engine\tools\ue_wrapper\start_cohort_replacement_session.cmd"
+```
+
+Approved follow-up 3.7 complete; 12/15 includes that added task. Gameplay 4.1–4.3
+remain open. Dirty work preserved above c9e85ca on codex/ue-native-insertion;
+no stage/commit/push/merge. Public Remix alpha unchanged.
+
+## Historical checkpoint - December6 FBCH association failure aborts fleet preparation
+
+Run20261207-045126-291816-in-game is PARTIAL. Parent error "Unresolved fresh image
+association" from saved asset16/owner12/assets/models/fbch/fbch.mod. Four groups
+reference secondary ID7582116 not present in captured resources; primary IDs resolve.
+Exact check exists in HEAD and saved packet reproduces with no texture-file I/O
+(metadata-only _image substitution). Not a sized-read regression or UE crash:
+parent catches preparation exception and shuts UE down normally. [Exact evidence,
+reproduction and limitations](runs/2026-12-06-codex-ue-carrier-preparation.md).
+
+14completed definitions/11assets; completed prep max356.789ms versus previous2.697s,
+but workload differs and failed job is absent from completed totals. No full-fleet
+visible-time qualification; FCV definition not admitted. Native765commits/2008mesh
+suppressions,0invalid/partial/dropped. Normal game/UE exit, proxy restored and all
+checked hashes/settings unchanged; no helpers remain. Original result retained.
+
+Next: qualified asset-specific failure isolation so unsupported FBCH stays native
+without aborting other ready ships, plus offline investigation of its missing
+secondary relationship. Preserve exact capture/ACK/source/session/revision/lease
+rules; do not swallow arbitrary fatal errors or guess materials. Saved asset16
+suffices for regression; no new gameplay discovery needed. Current image-read fix
+retained; no code change in this review.11/14, gameplay acceptance remains open.
+No stage/commit/push/merge; newer work unstaged/uncommitted on codex/ue-native-insertion
+above c9e85ca. Public Remix alpha unchanged.
+
+## Historical checkpoint - December6 carrier preparation improved; live timing check needed
+
+Saved carrier/fleet replay identifies oversized image reads as the dominant avoidable
+cost. Each image requested128MiB+1 although all59carrier originals total8.44MB. Reads
+consume~1.29sCPU; sized bounded reads~4.6ms in actual preparation. SourceReader now
+uses opened-file fstat size+1 with existing budgets and change rejection. No source/
+native wire, worker count, appearance, engine or scheduling change. [Exact stages,
+worker comparison and evidence](runs/2026-12-06-codex-ue-carrier-preparation.md).
+
+Measured actual reader+publisher: single carrier1.663s->0.340s; first12mixed transfers
+2.278s->0.648s, byte-identical definitions/images. All70saved transfers:1.059s,
+18assets/167images, threeFCVcarriers ready by0.898s. All92published image payloads
+match live originals. Fixture t0 makes all inputs ready; OS cache not reset, no
+concurrent SFC/UE; not an end-to-end visible-loading guarantee.
+
+Worker question:1/2/4workers give firstcarrier0.689/0.772/0.888s but whole70finish
+1.275/1.175/1.059s. Keep4: matches fournativeinput slots; moreexecutor workers alone
+cannot consume more transfers. Python contention/cache waits prevent applying the
+isolated0.340s to every ship in a busy fleet. Preconverted UE mod remains longer-term.
+
+Four file regressions RED/GREEN;44UE/10native/16startup tests pass. Actual packaged
+GPU/native player additive/replacement and6owner cohort additive/replacement each
+60commits,0post-first misses/invalid/partial. Current receipts refreshed from real
+runs, component offline qualification and all3read-only launcher preflights PASS.
+No owned helper remains. Sponsor needed to repeat larger battle and judge own-carrier
+swap (~4s previously) plus stability/newcomers/menu/UI/nativeforeground. Same command:
+
+```cmd
+cmd.exe /d /c call "C:\Project\SFC-Modernize Engine\tools\ue_wrapper\start_cohort_replacement_session.cmd"
+```
+
+Approved task3.6completed;11/14 includes that added follow-up. Broader4.1..4.3 remain
+open; prior two-mission visual pass retained. No SFC launched by agent, no stage/
+commit/push/merge; all newer work unstaged/uncommitted above c9e85ca on
+codex/ue-native-insertion. Public Remix alpha/settings unchanged.
+
+## Historical checkpoint - December6 large mixed fleet continuous; carrier prep delay identified
+
+Run20261207-042635-946003-in-game:70bindings/18sharedassetsets admitted,0rejects;
+11,505consecutive native frame commits28..11532,0requested misses/invalid/partial,
+360,042suppressed mesh submissions. Active59.94FPS; source-to-Present median13.40ms/
+p9514.96ms. Normal game/UE exit, proxy restored, accepted/copied hashes and launcher
+settings unchanged. No owned helpers remain. [Full evidence](runs/2026-12-06-codex-ue-cohort-replacement-launcher.md).
+
+Sponsor sees own ships swap at~4s. First any-ship insertion0.384s is a different
+metric: small LDD definitions came first; FCV carriers publish3.17..3.21s after
+first definition. Carrier owner7 geometry/resources already captured at frame19,
+but prepared definition snapshots frame202; file timestamp gap~2.82s. Significant
+pre-UE preparation interval is established. Queue wait vs decoding/image I/O vs
+publication is not isolated by aggregate stage sums/maxima. Parent maxprep2.697s,
+UE worker max419.5ms, owning-thread admission max18.47ms; no unproven summed critical
+path or GPU-stall claim. No code/performance fix yet.
+
+Next consume pending sponsor visual feedback for larger fleet/late arrivals; then
+profile this saved carrier asset through existing preparation boundaries to split
+queue/geometry/images/publication. No new gameplay discovery needed by default.
+Startup/per-owner readiness remains distinct from stable current-source frame timing.
+Checklist10/13;4.1..4.3 acceptance remains open. Existing larger replacement launcher
+unchanged, prior3.06GBduplicate cleanup retained allcurrent/live inputs. No stage/
+commit/push/merge; all newer work unstaged/uncommitted on codex/ue-native-insertion
+above c9e85ca; public alpha unchanged.
+
+## Historical checkpoint - December6 two-mission UE replacement passed; evidence cleaned
+
+Run20261207-041707-249413-in-game: sponsor confirms two missions, correct ships,
+shields and pause text. Real suppression6,898mesh submissions;3,768inserted frames.
+First mission2,640consecutive commits; second1,128consecutive after one readiness
+miss.404native-only records between them are confirmed mission transition/prep,
+not ordinary-camera flicker. No invalid/partial/dropped/terminal errors or rejected
+UE receipt.5bindings share3assets (KFF/F-CA/KDD), with0asset rejects.
+[Exact live phases and cleanup](runs/2026-12-06-codex-ue-cohort-replacement-launcher.md).
+
+First insertion0.788s from first recorded Present. Active segments each~60FPS;
+source-to-Present median15.37ms/p9516.33ms. No speedup causality or scanout claim.
+Normal game/UE exit, proxy restored; all accepted/copied critical hashes and
+launcher settings unchanged. Controller8 means process exit before controlled
+hook removal; no in-process unload claim. No owned helper remains.
+
+Requested cleanup removed3,057,709,056logical bytes of8,446SHA256-identical prepared
+BGRA copies in143superseded standalone experiment folders. Current/unique inputs,
+all reports and live captures retained; deleted-to-retained inventory in artifacts/
+ue-foundation/prepared-image-cleanup-20261206.json. Next-run reservation now has
+3.043GB headroom within existing20GB allowance. All3read-only launcher preflights pass.
+
+Next: larger six-ship mixed/shared replacement battle, with late shuttle/fighter,
+cameras/menu/UI and native foreground effects. Do not repeat the two-mission test
+unless a new issue warrants it. Existing command below, same90second cue/ExtraFrame.
+Task4.2 still needs broader fleet/late coverage; checklist10/13 remains open.
+No renderer edits, stage/commit/push/merge; all newer work unstaged/uncommitted on
+codex/ue-native-insertion above c9e85ca. Public alpha unchanged.
+
+```cmd
+cmd.exe /d /c call "C:\Project\SFC-Modernize Engine\tools\ue_wrapper\start_cohort_replacement_session.cmd"
+```
+
+## Historical checkpoint - December6 multi-ship replacement launcher ready
+
+Sponsor confirms aligned/visible ships through menu/UI changes; focused viewport
+checkout accepted. Authorized dedicated cohort replacement launcher is implemented
+using existing zero-offset cohort service/native commits. Only exact rendered and
+committed members suppress native meshes; unready/unsupported members stay native.
+Existing player replacement/offset launchers and appearance unchanged. No UE/native
+renderer rebuild or new wire/timing policy. [Implementation and evidence](runs/2026-12-06-codex-ue-cohort-replacement-launcher.md).
+
+New6launcher tests GREEN;40UE/16startup-recovery/3runtime/10native-gate checks pass.
+Actual Shipping GPU/native fixture:6owners/twoassets,60commits/835suppressed mesh
+submissions,0post-first misses/invalid/partial. Separate cohort replacement receipt
+binds current package/source/binary hashes. Exact qualified recovery mode registered;
+existing offline component receipt refreshed. All new/preserved launcher preflights
+pass. No owned game/UE/receiver helper remains. No live replacement acceptance yet.
+
+Sponsor test now required: familiar two-ship skirmish first, then six mixed/shared
+ships. Look for one aligned ship per position; camera/menu/UI, shields/pause text,
+and a late shuttle/fighter. Exit normally at90-second cue or earlier. Same285-second
+ceiling, ExtraFrame and bounded evidence. Broader mission/newcomer coverage remains.
+
+```cmd
+cmd.exe /d /c call "C:\Project\SFC-Modernize Engine\tools\ue_wrapper\start_cohort_replacement_session.cmd"
+```
+
+OpenSpec task4.2 implemented launcher portion only;10/13 unchanged,4.1..4.3 open.
+All newer work unstaged/uncommitted on codex/ue-native-insertion above c9e85ca.
+No stage/commit/push/merge. Public Remix alpha unchanged.
+
+## Historical checkpoint - December6 live adaptive viewport run reviewed
+
+Run20261207-040339-514324-in-game: sponsor exercised fleet-menu open/close and
+UI hide/show with camera movement. No target-generation rejection or runtime error.
+1,819 consecutive inserted frames208..2026, requested misses0/invalid0/partial0.
+Two instances reuse one geometry/material set. Live adaptation stays operational;
+sponsor confirms alignment and visibility throughout. Exact action tuples not saved.
+[Detailed live review](runs/2026-12-06-codex-ue-dynamic-viewport.md).
+
+First insertion3.318s after first recorded Present; active58.41FPS, source-to-Present
+median15.36ms/p9522.16ms. No startup speedup claim; differing workload/conditions from
+prior0.495s case. Final10.031s shutdown spacing excluded. Parent/UE worker and owning-
+thread admission timings remain separate in the run record. No renderer changes.
+
+Normal game/UE exit, proxy restored; accepted/copied critical hashes and launcher
+settings unchanged. Controller8 indicates process exit before controlled removal,
+not in-process unload. No owned helper remains. Focused viewport checkout accepted.
+Next review remaining shared/newcomer and prepare cohort replacement acceptance rather
+than repeat discovery. Checklist10/13;4.1..4.3 remain open. All newer work unstaged/
+uncommitted on codex/ue-native-insertion above c9e85ca; no commit/push/merge.
+
+## Historical checkpoint - December 6 adaptive tactical viewport; live checkout ready
+
+Sponsor confirms fleet-menu viewport shrink and UI-hide expansion. Reproduced the
+saved generation rejection and separated UE capture-layout epoch from native target
+lifetime. Private endpoints now version3; source/native wires unchanged. Raw exports
+recreate for changed viewport; independently verified unchanged native pools retain
+GPU leases. Real native resize still drains/recreates. Immutable allocation snapshots
+and coalesced pending layouts avoid asynchronous recreation races.
+
+Shipping/Development UI fixtures each60commits across five phases,0invalid/partial,
+0post-first misses, native generation1/no recreation. Combined UI+real resize60commits,
+1isolated miss, generation2/one recreation. Player/mixed6/replacement regressions each
+60commits/0post-first misses;6051GPU lease checks, x86/x64 CPU suites and34+10Python
+checks pass. Read-only cohort preflight, strict OpenSpec and git diff checks pass.
+No SFC gameplay claimed. [Implementation and exact evidence](runs/2026-12-06-codex-ue-dynamic-viewport.md).
+
+Next: sponsor launches the existing command below, waits for UE copies inside SFC,
+opens/closes fleet menu and hides/shows UI repeatedly with camera motion. Preserve
+same offset, settings, ExtraFrame and90second tactical window. Live acceptance remains
+open; no renderer speedup claimed. Checklist10/13 includes approved viewport follow-up;
+gameplay4.1..4.3 open. Work remains unstaged/uncommitted above c9e85ca on
+codex/ue-native-insertion. Public Remix alpha unchanged. No owned helpers remain.
+
+```cmd
+cmd.exe /d /c call "C:\Project\SFC-Modernize Engine\tools\ue_wrapper\start_cohort_additive_session.cmd"
+```
+
+## Historical checkpoint - December6 live target-generation rejection; copy recovered
+
+Run20261207-015524-579683-in-game failed with saved UE rejection "Output target
+generation did not advance".34definitions/10resources admitted with0asset rejects.
+3893consecutive inserted frames29..3921; sole timeout28 is pre-first insertion,
+followed by69disconnected records after UE exits. No invalid/partial/terminal
+native recovery. First insertion0.495s after first recorded Present. UE worker
+max435ms off-thread, game-thread admission max16.416ms. Do not equate UE exit0
+with success or summary longest_fallback69 with69loading timeouts.
+[Evidence, code branch and limits](runs/2026-12-06-codex-ue-background-preparation.md).
+
+Main failure remains unfixed. Producer SameTarget includes viewport/extent/device/
+epoch; Reconfigure demands advancing native target/resource epoch. BeforeCapture
+uses native generation for both but camera supplies viewport. Viewport-only change
+without native recreation can trigger it; exact live changed field is not saved.
+Successful resource epochs3/4 show some reconfiguration worked. Await sponsor
+menu/HUD/camera/window action context; reproduce viewport-only versus physical
+resize using existing standalone fixture, record exact old/new tuple before
+changing resource lifecycle. No speculative guard removal or repeat discovery.
+
+Deferred graphics rollback exposed missing recovery registration for exact known
+UE-COHORT-ADDITIVE-001 probe. Fixed only that allowlist entry, preserving qualification/
+hash/protected-setting checks. RED/GREEN two registration tests,34UE Python checks
+and actual source worker qualification pass. After verified game exit, existing
+recovery successfully restored proxy/config; recovery.json added, original result
+unchanged. Read-only cohort preflight passes. No normal game exit code available;
+no claim of controlled DLL unload. No SFC started by agent, no commit/push/merge;
+all newer work remains unstaged/uncommitted on codex/ue-native-insertion above
+c9e85ca. Public alpha unchanged. Task3.4implemented;4.1..4.3 still open (9/12).
+
+## Historical checkpoint - December6 background preparation ready for live comparison
+
+Sponsor approved decoupling preparation after73-instance run showed10timeouts,
+including six consecutive. Implemented parent raw-transfer preparation in4bounded
+background jobs, shared-image single-flight and1ordered definition writer off the
+poller. Parent alone revalidates live source identity, installs bindings/ACKs and
+publishes completed definitions into catalogue. Source camera/poses remain on
+existing shared memory. Python threads overlap I/O, not a GIL-free CPU promise.
+
+UE uses public Async ThreadPool/TFuture for LoadSFCScene,4distinct-content jobs,
+persisted descriptors, all-ready collection and same-content reuse. Completion
+rechecks source/session/owner/revision/content/model before unchanged game-thread
+Admit and draw/PSO/GPU readiness. Workers own values, never UObjects/IPC. Retirement
+and teardown cancel/drain jobs; no frame wait added. Original asset/appearance/
+ExtraFrame/offset/output budgets and public Remix alpha unchanged.
+[Implementation, memory caveats, exact tests and evidence](runs/2026-12-06-codex-ue-background-preparation.md).
+
+Both packages built.7parent and3actual UE NullRHI worker/file tests pass;32UE
+Python and native-gate10 checks, current launch preflights and strict OpenSpec/diff
+checks verified at completion. Shipping player,6mixed,late2,player replacement,
+five-phase lifecycle and Development6 each60commits, invalid0/partial0. Late2
+introduces its second asset after20commits and has0post-first misses. Shipping6
+still has2single-frame misses and lifecycle5single-frame misses; do not claim
+zero-stall live behavior or controlled performance improvement. Six-member UE
+worker max408ms is off game thread; maximum game-thread admission15.5ms remains.
+Parent prep max3.99s in that fixture; not a subsecond whole-fleet claim.
+
+NEXT SPONSOR CHECK (usual elevated terminal):
+
+~~~cmd
+cmd.exe /d /c call "C:\Project\SFC-Modernize Engine\tools\ue_wrapper\start_cohort_additive_session.cmd"
+~~~
+
+Repeat the same larger shared-model battle and launch a late shuttle/fighter.
+Check existing copies during new arrivals; exit normally. Same bounded diagnostic
+settings as prior run for comparison. New summary separates parent preparation,
+definition writing, UE loading and game-thread admission.4.1/4.2/4.3 still open;
+approved preparation follow-up3.4 adds one task (9/12 after qualification).
+No SFC started by agent.30byte-identical historical intermediate readbacks were
+removed (248.832MB), preserving equivalents/unique/boundary images/results to
+restore20GB next-run reservation. All work unstaged/uncommitted above c9e85ca
+on codex/ue-native-insertion; no commit/push/merge authorized.
+
+## Historical checkpoint - December6 shared-model and late-arrival timing reviewed
+
+Run20261207-002942-624353-in-game (December6 local evening) completed normally.
+73admitted definitions reuse15geometry/material sets; this is a total lifetime
+count, not proof of73simultaneous ships. Shared LDD/FCV/KCA and fighter owners
+plus late FFT captures at89.275s/90.588s are present. Source5711frames. First
+insertion0.800s after first recorded native Present, not launcher-click latency.
+5943committed frame records/5953requested attempts;10timeouts, invalid0, partial0,
+no terminal recovery. These are additive commits; originals stay visible.
+
+Active cadence51.95FPS, median interval19.067ms; source-to-Present median15.571ms,
+p9518.429ms. Gate median11.024ms, pool-ready5.106ms, continuation3.885ms;
+measurements overlap, not additive. Six-frame timeout burst about283ms at3.16s,
+one at3.50s, three isolated17.63..18.18s coincide with new captures. Correlation
+only; no specific asset/UE bottleneck established. Later arrivals cause no logged
+gap. Final10.012s Present spacing is shutdown, excluded from active cadence;
+reference60Hz drift is not queued-image latency. [Full timing table and scope](runs/2026-12-06-codex-ue-live-gate-admission.md).
+
+Game exit0/UE exit0, proxy restored and protected files/settings unchanged.
+Controller8 means game exit before controlled unload; no leak indicated by saved
+result, no controlled-unload pass claimed. Await sponsor appearance/continuity
+feedback for this larger shared/newcomer run before completing4.1 or moving to
+zero-offset cohort replacement4.2; clean timing4.3 remains.8/11 unchanged.
+No renderer change, repeat gameplay/build or staging/commit/push/merge this review.
+Public alpha and player-only baseline unchanged.
+
+## Historical checkpoint - December6 live two-ship insertion confirmed
+
+Sponsor run20261206-195038-908891-in-game confirms UE ships visible inside SFC
+with camera scrolling/rotation looking good. Early exit while multitasking is
+expected; this55.079s workflow is a focused regression check, not endurance.
+1722 consecutive committed frames198..1919 across two owner epochs; no gap between
+first and last commit, requested misses0, invalid0, partial0, no terminal recovery.
+Startup peer refusals end197;178 native-only records precede first commit and
+one native-only record follows the last at exit. Producer-slot fix is live-proven
+for this case. [Detailed record](runs/2026-12-06-codex-ue-live-gate-admission.md).
+
+Median diagnostic gate wait4.571ms, source-to-Present15.411ms; max slot occupancy2.
+No clean performance claim: probes enabled,10.033s final shutdown Present gap is
+retained, not attributed to camera movement. Game exit0 and UE exit0; controller8
+means game exited before controlled unload, not an in-process unload pass. Proxy
+restored, originals/protected launcher settings unchanged, no owned process left.
+
+Task4.1 remains partially validated: two mixed assets and camera observation pass;
+shared-model and late-newcomer additive coverage remain. Same launcher is now
+prepared with scenario instructions/manifest focus; two launcher tests and current
+read-only preflight pass. Use two same-model ships (two friendly F-CA are suitable)
+plus an opponent, wait until UE copies appear in SFC, then launch one shuttle or
+fighter. Move/turn and switch between the identical ships; watch newcomer admission
+without existing copies disappearing. Tactical window90s, workflow ceiling285s,
+normal early exit allowed. No renderer/timing/offset changes or duplicate launcher.
+
+~~~cmd
+cmd.exe /d /c call "C:\Project\SFC-Modernize Engine\tools\ue_wrapper\start_cohort_additive_session.cmd"
+~~~
+
+After additive coverage, prepare zero-offset cohort replacement (4.2), then clean
+timing/continuity comparison (4.3).8/11 remains checklist count. Removed only six
+byte-identical historical intermediate raw readbacks (49.77MB), retaining boundary
+frames/unique images/results, to restore next-run storage reservation; exact hash
+inventory retained. No live evidence removed, no allowance change. No staging,
+commit/push/merge; public alpha unchanged.
+
+## Historical checkpoint - December6 live producer owner-slot fix ready
+
+Latest sponsor run still had UE preview only. Run20261206-191049-886266-in-game
+shows3289 qualified receiver dispatches, all peer-missing with an uninitialized
+game pool. Root cause is now reproduced: live functional cohort rows all carried
+owner-table slot0; only a later by-value diagnostic copy stamped the correct slot.
+The receiver correctly rejected nonzero-slot members before binding its output.
+Previously working player-only slot0 and synthetic prefilled-slot tests masked it.
+
+Fixed intact, initial/fallback and debris publication to stamp the actual owner
+slot before direct anchor/cohort sealing. Existing lookup moved earlier; no new
+per-frame lookup, relaxed guard, ABI, timing or graphics change. Actual producer
+regression RED before/GREEN after on x86/x64 covers nonzero anchors, compaction,
+retirement and recycled slots. Fragment checks cover the same association.
+[Evidence and validation](runs/2026-12-06-codex-ue-live-gate-admission.md).
+
+Native component/adapter rebuilt; core1220 and cohort193 checks per architecture,
+actual hook129, debris transport7+replay4, Python10+25 pass. Clean packaged
+player/additive, six mixed cohort and replacement each60commits, zero invalid,
+partial or post-first misses. Actual capture-worker receipt and both launcher
+preflights current. OpenSpec/diff checks pass. Removed only23.17MB of regenerable
+compiler intermediates to restore the20GB evidence reservation; inventory retained.
+No game launched by agent; no owned processes remain. All work remains unstaged
+and uncommitted on codex/ue-native-insertion above c9e85ca; public alpha unchanged.
+
+NEXT USER RUN (usual elevated terminal):
+
+~~~cmd
+cmd.exe /d /c call "C:\Project\SFC-Modernize Engine\tools\ue_wrapper\start_cohort_additive_session.cmd"
+~~~
+
+Same two-ship mixed skirmish: copies should now appear beside originals in SFC.
+Rotate/swap camera, then exit normally. This development checkout retains bounded
+admission diagnostics to confirm actual live commits; it is not a timing benchmark.
+Task4.1 is not yet accepted;8/11 remains standalone progress. After successful
+live insertion, turn probes off for clean timing/next replacement checkout.
+
+## Historical checkpoint - December6 live gate diagnostic awaited sponsor
+
+First cohort gameplay showed two ships in UE, none in SFC. Old requests0 counts
+only actual wait admission, not all exported Acquire dispatches. The361source
+submission rejections stop at181 while source continues to885; receiver early
+prefilters can explain silent later refusal. Exact failed condition remains
+unknown. Task4.1 NOT accepted;8/11 is standalone progress only.
+[Current diagnostic record](runs/2026-12-06-codex-ue-live-gate-admission.md).
+
+- Added opt-in native hook/dispatch/receiver counters and qualification/refusal
+  masks in existing56reserved header bytes; no ABI/version/size or admission
+  decision change. Nonblocking memory only in callbacks, default off in normal
+  play. Best-effort counters are not completion/suppression proofs.
+- Development cohort launcher enables these plus bounded UE readiness history
+  (128metadata transitions; about9KiB, no images). Shipping probe survives UE_LOG
+  compilation being disabled. Normal app/service arguments unchanged.
+- Real receiver test demonstrates calls2, disabled1, peer-missing1, wait requests0.
+  x86/x64 native1220checks each, actual M1 component129checks and Python10+25pass;
+  actual component/adapter and both UE packages rebuilt. No game launched by agent.
+- Existing clean player/cohort standalone receipts refreshed with current native
+  hashes; original drawings, exact identity/timing and resource/cleanup policies
+  remain. All changes unstaged/uncommitted on codex/ue-native-insertion above
+  c9e85ca. Public alpha unchanged. No live behavioral fix claimed.
+
+NEXT USER RUN (same command, usual elevated terminal):
+
+~~~cmd
+cmd.exe /d /c call "C:\Project\SFC-Modernize Engine\tools\ue_wrapper\start_cohort_additive_session.cmd"
+~~~
+
+Same two ships; once UE shows both, wait briefly then exit SFC normally. Early
+exit is fine. Need no stress, shuttle or manual timestamps. Read admission counters
+in result.native_gate.header and ue-source/output-readiness.txt, then fix the
+specific failed predicate while preserving matching. After the fix, disable these
+probes for ordinary timing/gameplay qualification. Do not infer no dispatch
+from requests0 or reopen geometry discovery. No commit/push/merge authorized.
+
+## Current checkpoint - December6 UE8/11; cohort additive gameplay ready
+
+codex/ue-native-insertion at C:/Project/SFC-Modernize Engine above pushed c9e85ca.
+All work unstaged/uncommitted; no commit/push/merge/public alpha change.
+[Evidence](runs/2026-12-06-codex-ue-first-output-readiness.md).
+
+- Fixed proven proxy bootstrap using public SendAllEndOfFrameUpdates before
+  readiness; exact source/proxy/PSO/lease validation remains. Cohort skips only
+  redundant primary3D view, retains manual captures/Slate and scoped restoration.
+  Player viewport default unchanged; diagnostic baseline retained.
+- Separate catalog0 stall localized by installed cdb non-invasive local stack:
+  game/render threads wait while RHI is inside NVIDIA driver, eighteen PSO workers
+  contending before asset admission. Valid descriptors were already published.
+  Existing Epic-documented r.pso.PrecompileThreadPoolSizeMax=4 now in config.
+  No driver/cache/security change, no custom warmup or compiler. Eight override
+  trials +ten final config-only cases pass; not a universal vendor-driver repair.
+- Both pinned packages rebuilt. Current native tests: player add/replacement,
+  6mixed add/replacement,100shared,128mixed, omitted member, disconnect, actual
+  resize, five-stage lifetime/source oracle.60full each, zero invalid/partial.
+  128mixed output age14.54ms median,p9524.87,p9935.93,max37.98, zero post-first
+  misses.100shared zero post-first misses, one geometry/material asset. Cold
+  full-set128/10013.73/15.05s remains separate from frame-age/ready subsets.
+- Actual M1StartW permits gate+additive+cohort, still refuses gate-off/conflicting
+  replacement.128component checks pass; actual component rebuilt. Paired GPU
+  lease fixture6051checks passes; stale old helper pair corrected earlier.
+- Passive cancellation/parent death/relaunch, conflicting modes, slow receiver,
+  24Python checks, strict OpenSpec and diff checks pass. Current cohort additive
+  and player replacement read-only preflights pass. No live game run this session.
+- Diagnostic-only reason/admission128record bounds, catalog-failure metadata and
+  local stack tooling recorded in DIAGNOSTICS; not normal gameplay overhead.
+
+NEXT USER CHECKOUT: usual elevated terminal:
+
+~~~cmd
+cmd.exe /d /c call "C:\Project\SFC-Modernize Engine\tools\ue_wrapper\start_cohort_additive_session.cmd"
+~~~
+
+Mixed/shared ships; move/turn/swap cameras, late shuttle/fighter if possible,
+normal exit at90s tactical cue. Existing285s ceiling/recovery/budgets, no image
+recording prerequisite. All originals visible; UE copies offset in world-X.
+Review run result before task4.1 acceptance. Then prepare zero-offset cohort
+replacement4.2 and final live comparisons4.3. Keep player/public alpha available.
+No commit, merge or all-game/UE-effect coverage claimed. Stop at user-needed
+checkpoint; ordinary fuel5h5% rule remains, no credit exception.
+
+## Current checkpoint - December4 UE6/11; preview cost isolated
+
+Same codex/ue-native-insertion above pushed c9e85ca; all work unstaged and
+uncommitted. No commit/push/merge or public alpha change. Stop at sponsor's
+five-hour5%; no extra-credit exception. [Evidence](runs/2026-12-04-codex-ue-cohort-resize.md).
+
+- Actual native receiver recreation1280x720->1600x900 now passes both packages,
+  exact session/forward target generations and GPU lease retirement preserved.
+  Generic device rejection/physical GPU-loss policy remain. No native ABI change.
+- Task2.3 now closed: five exact two-owner phases, six bindings/two geometry+
+  material assets, same-owner revision/content change, recycled slots/retirement,
+  unchanged output generation. Source oracle changed-content98.99%colour,
+  owner/depth100%; stale images fail. Prior registry world/late-completion evidence
+  remains separate; live cohort mission transitions stay4.2. OpenSpec6/11.
+- GameOutput now checks sole-producer export capacity before costly capture;
+  Submit still reserves/validates. Real wasted work removed, but not the128fix.
+- Current6mixed/100shared cases pass.128mixed baseline outputs contain all128
+  members but arrive~105ms after source; thread-lag controls reduce~60ms, still
+  fail. Those overrides are standalone-only, not new defaults/native timing.
+- Public viewport API diagnostic SFCNoMainView skips hidden main world rendering
+  behind Slate, preserving manual captures.128additive then passes60full frames/
+  zero post-first misses, median13.6ms,p9524.6. Initial full-set readiness17.5s
+  includes synthetic128transfer/admission; subsets arrive earlier.
+- DO NOT PROMOTE NoMainView: two zero-offset lifecycle replacement runs stall
+  after two admissions/no first output. Earlier intermittent catalog0starts also
+  remain. Readiness bootstrap/PSO/proxy/output init needs diagnosis; no Defender
+  attribution. Diagnostic CPU trace with delayed publication hit64MiB ceiling,
+  not acceptance. Default input desktop/screensaver off observed read-only.
+- No live cohort launcher yet.3.2/3.3/4.1-4.3 remain open. Earlier successful
+  player additive/replacement/lifetimes,24Python tests, x86/x64 cohort contracts
+  pass. Default-off preview code does not alter normal launch settings.
+
+NEXT: preserve default-off preview probe, instrument the exact first-output
+readiness return while retaining source, PSO and generation checks. Compare
+stationary replacement with/without hidden viewport and use independent pixel
+oracle before promoting. Use existing Epic tools; GPU trace25MB and physical
+GPU0-Graphics0 steady slice retained. Aggregate legacy+modern GPU tracks overlap,
+so do not sum as physical workload. Prepared qualifier flags and all failures
+are described in December4 record.
+
+Stopped at requested five-hour5% boundary. Both final Shipping/Development
+builds succeed; normal player read-only preflight,24Python regressions, x86/x64
+cohort contracts, OpenSpec strict validation and diff check pass. Final attempted
+GPU lease executable lacked its required x86-consumer argument; it did NOT run
+that qualification (earlier evidence retained). No owned UE/receiver/fixture/
+Insights processes found. Obsidian tracker and two-paragraph restart note updated
+and read back. No commit/push/merge. No helper
+running; one temporary6.1Sol/high read-only reviewer completed, found/corrected
+a fixture phase-count bug; no edits/tests/resources by helper.
+
+## Current checkpoint - December3 cohort pixel provenance qualified
+
+Paused at sponsor-requested five-hour 5% after normal fixture cleanup.
+codex/ue-native-insertion above pushed c9e85ca; all work unstaged/uncommitted.
+UE multi-ship is now5/11: task3.1closed with independent current-source pixels.
+[Latest run/assignment record](runs/2026-12-03-codex-ue-cohort-lifecycle-provenance.md).
+
+Mixed FCA/KFF Shipping native fixture:60commits/120suppressions,0misses after
+first,0invalid/partial, normal exit. Independent CPU source rasterizer compares
+two widely changed exact native source frames against completed native-pool
+colour/depth/owner images:99.53/99.38%colour,100%owner/depth interiors. Deliberately
+using the older image under newer source yields7.76%colour,42.92%owner and
+0.91%depth agreement and correctly fails. Existing native near/far/text pixel
+checks pass. New --oracle is standalone fixture-only, two triplets/about22.3MB,
+not normal service recording or a CPU game-return path.
+
+One interface helper6.1Sol/Medium audited lifecycle read-only while lead built
+the oracle. About4minutes; usage unavailable/no inline control, so no quantified
+efficiency claim. No helper edits/resources/children. Two findings:
+- Actual native receiver recreation advances device AND target generation;
+  UE producer currently rejects changed device. Prior fixture changed only
+  target, so resumed output on actual resize is unqualified, not proven safe
+  suppression failure. FIRST NEXT ACTION: add actual-notice resize regression
+  before adjusting generation/retirement semantics and rebuilding paired UE.
+- Latest mutable observation may advance revision/model/source while the old
+  frame is frozen. Keep that original transaction valid, confined to its exact
+  ticket. Newx86/x64 tests verify changed revision/model/source/frame cannot
+  consume the old proof; retirement/recycled epochs still reject. No extra
+  latest-revision hot-path rejection added.
+
+Then qualify anchor retirement/rejoin, same-owner revisions/content changes,
+occupied/stale completion and resource allocation stability. Task2.3/3.2/3.3
+stay open. No live cohort checkout yet; additive sponsor gameplay follows those
+gates, then replacement.24Python tests and player preflight pass; no fixture/
+receiver processes remain. UE/application sources and build hashes unchanged;
+only development fixtures/tests/docs changed this resume. No commit/push/merge.
+
+## Previous checkpoint - November27 agent structure established
+
+Sponsor-approved setup is complete: one lead with temporary interface, UE and
+independent-verification roles. [Procedure](AGENT_WORKFLOW.md) includes dispatch/
+result templates, exclusive writers, shared-resource reservations, frozen
+build inputs, final independent review and stop/drain rules. AGENTS and
+OpenSpec navigation make it discoverable in future sessions.
+[Setup/review record](runs/2026-11-27-codex-agent-workflow-setup.md).
+
+Actual bounded fresh-context review WF-REVIEW-01 found no substantive/blocking
+issues; minor spacing corrected. No helper processes/resources remain.
+These are project dispatch briefs, not a background service or OS lock system.
+OpenSpec stays authoritative; this replaces blanket inline-only preference
+only for independent bounded work. No renderer/runtime change or rebuild.
+
+November28 efficiency policy supersedes high-by-role defaults: lead Sol
+Medium; helpers explicitly6.1Sol Medium, normally at most one for a complete
+independent outcome. High only for concrete difficult/risky work or substantive
+final review; xhigh needs separate sponsor approval. No Astra/6.2. Record real
+elapsed/available usage/rework before claiming efficiency; no new benchmark
+team. This instruction edit does not resume renderer work.
+
+Setup-only extra-credit authorization is CLOSED when this task ends.
+Other project work retains the five-hour rule (latest ordinary 5% margin).
+UE multi-ship remains 4/11; its next action is integrated cohort lifecycle/
+provenance/performance qualification per the checkpoint below. Do not resume
+rendering under the setup exception. No commit/push/merge authorized.
+All existing uncommitted UE and unrelated user changes remain intact.
+
+## Previous checkpoint - November27 mixed/128-owner UE qualification
+
+Paused at the requested five-hour5%point on November27; prior weekly3%
+stop was superseded. Work remains uncommitted on codex/ue-native-insertion above
+pushed c9e85ca. No commit/push/merge authorized.4/11OpenSpec tasks verified.
+[Latest run record](runs/2026-11-27-codex-ue-cohort-qualification.md).
+
+Shipping passes100shared-model and6mixed FCA/KFF owners. Development passes
+128mixed owners, with128distinct owner pixel regions and only2geometry/
+material builds. All complete60fully populated frames with0misses afterward,
+invalid/partial0. Additive only; partial cohorts rendered before all ready.
+Late mixed test inserts the ready FCA20times before releasing KFF; both then
+pass. Fourteen retained registry lifecycle/CPU pixel stages pass (minimum
+99.4938%interior pixel agreement); player preflight and24Python tests pass.
+
+Only development qualifier changed this resume: --secondary-scene and
+--late-member. UE package/application sources unchanged; no rebuild/new game
+copy. Keep public Remix alpha/player launcher and unrelated user files intact.
+No live cohort launcher yet.
+
+Next: integrated cohort revision/retirement/target changes and resource reuse;
+independent current-source pixels through final cohort output; slow/occupied/
+failure and clean timing/occupancy evidence. Then additive sponsor checkout,
+replacement gameplay after acceptance. Existing registry lifecycle and native
+triplet checks do not jointly prove all these remaining boundaries.
+See run record for exact fixtures and interpretation of large-scene partial
+startup; do not claim clean render timing from diagnostic readback samples.
+
+## Previous checkpoint - November24 UE cohort six-owner standalone pass
+
+Sponsor approved ue-multi-ship-insertion.3/11tasks complete; all changes remain
+unstaged/uncommitted on codex/ue-native-insertion above pushed c9e85ca.
+[Run record and exact restart](runs/2026-11-24-codex-ue-multi-ship-insertion.md).
+Paused at requested weekly3%;5h14% observed. No live cohort launcher yet.
+
+Private UE export v2/320bytes adds exact source-row membership and a third
+GPU ownership plane. Neutral/native wires and two slots unchanged. Built-in
+stencil must be emitted after tonemapping: AfterDOF let subsequent image
+processing corrupt numeric IDs, proven by raw histogram; final pass now
+produces exact independent owner pixels and0native colour/depth/text mismatches.
+
+Both packages pass two shared-model owner fixtures. Shipping replacement,
+omitted-first unready owner and dead receiver pass. Six synthetic shared-FCA
+owners pass60fully populated frames with one geometry/material set and four
+reused transfer slots. Initial six-owner stall was fixture generation/ack
+handling, fixed/verified. Current player additive/replacement/preflight,
+24Python tests, four invalid modes and five passive lifetime cases pass.
+No standalone UE/fixture/receiver processes left after cleanup.
+
+Next: mixed captured models; newcomer/retirement/target changes;100+ owners;
+independent source-to-pixel provenance/performance/budget checks. Opt-in100+
+fixture is implemented but not run. Do not mark full2.2/3.1behavior complete
+from shared-model metadata alone. Then additive sponsor checkout; replacement
+gameplay follows additive acceptance. Preserve public Remix alpha/player
+defaults and unrelated user files. No commit/push/merge authorized.
+
+## Previous checkpoint — November 24 three live UE missions passed
+
+FINAL REVIEW / NEXT: one fresh-context read-only review found no actionable
+Critical/Important/Minor defects in the uncommitted checkpoint. Both UE build
+receipts match source and changed local documentation links resolve.
+[Review and planning record](runs/2026-11-24-codex-ue-final-review.md).
+
+The proposed next change is openspec/changes/ue-multi-ship-insertion (4/4 planning
+artifacts, strict validation passes, 0 implementation tasks complete). It
+reuses existing native cohort insertion with an exact UE rendered-subset
+contract, first additive then replacement. Needs sponsor approval/new apply
+request before implementation: approved one-player scope excludes this wider
+behavior. No runtime changes were made during review/planning. Keep current
+player launcher and Remix alpha unchanged; no commit/merge authorized.
+
+
+Actual checkout C:/Project/SFC-Modernize Engine, codex/ue-native-insertion;
+pushed backup c9e85ca. New replacement/reactivation/capture-cutoff work remains
+unstaged/uncommitted. Do not merge, archive or publish. Preserve unrelated
+attachments/audit/test markers. [Latest record](runs/2026-11-24-codex-ue-session-reactivation.md#three-live-missions-passed--november-24).
+
+Sponsor reports three successful missions in one SFC process with variable
+waits; repeats appeared much faster. Run20261124-212521-650876-in-game has
+6,315 exact commits/primary suppressions, zero requested misses/invalid/partial,
+unmatched suppression or record loss. Epochs/revisions2/2,5/5,6/6 all replace;
+zero interior no-request frames within each epoch's committed interval.
+First capture -> first commit: 3.233s, then137.725ms and153.885ms. FCA repeat
+definitions reference the original content; six bindings use three assets.
+This supports retained in-process reuse, not a controlled Remix benchmark or
+cross-launch disk cache. Base-textured one-player UE only, not feature parity.
+
+Native source-age median15.333ms/p9916.927ms/max33.213ms. Per-mission medians
+stay about15.3–15.4ms without growing age; pool<=2 and gate<=1, one stale discard.
+Menu/transition gaps remain separate. Both game/UE exit normally; controller8
+is target-exit-first, no surviving helper, proxy/critical files/settings restore.
+Actual hook cleanup is process exit, not controlled unload.
+
+Integrated6.1/6.2 pass alongside existing actual process early-exit/relaunch and
+deterministic world-recreation qualification. Separate immediate live relaunch
+was not reported; do not invent that result. Contracts/status/Obsidian readbacks close 6.3: OpenSpec is 29/30, with only
+preferred Texture Share 2.1 unsupported; qualified
+fallback2.2 is the delivered GPU path. Do not retry that discovery or call it
+a successful preferred-path test.
+
+Next is sponsor review of this one-player insertion checkpoint, then separately
+scoped broader UE scene/appearance coverage. No further gameplay is needed to
+re-prove this three-mission result. Cold first-use readiness still exceeds the
+historical two-second objective; historical cold-catalogue failure is retained.
+Review current uncommitted diff before any requested commit/push. Keep the
+public Remix alpha, source assets and existing appearance unchanged.
+
+## Earlier checkpoint — November 24 retained UE reactivation ready for checkout
+
+LATEST FOLLOW-UP: real two-mission run 20261124-211422-293328-in-game failed
+only the second mission. A separate native capture early-return after90seconds
+was still active in the bounded checkout, silently ignoring fresh ships while
+cached poses continued. Removed that functional cutoff; native late-capture
+regression failed before/passes after, component rebuilt, queue/worker checks
+and both native mode receipts/preflight pass. Controller285second and recording
+caps are unchanged. Repeat the same two-mission launcher check; actual mission
+coverage remains unqualified. See the final follow-up in the linked record.
+
+Actual repo C:/Project/SFC-Modernize Engine, codex/ue-native-insertion. Pushed
+backup remains c9e85ca; new replacement/reactivation work is unstaged and
+uncommitted, no merge authorized. Preserve unrelated attachment/audit/test
+markers. OpenSpec 26/30; integrated 6.1–6.3 remain pending live qualification.
+[New record, timing comparison and command](runs/2026-11-24-codex-ue-session-reactivation.md).
+
+Corrected three first-binding assumptions and retirement/frame dependency.
+Parent observes source retirement/recycled epochs before selecting an anchor.
+Same-owner revisions or positively retired new player epochs can reactivate;
+visibility never retires. UE and receiver derive an exact private activation
+tag. Raw-export and native GPU leases drain independently; matching target
+allocations/imports remain alive. No source wire/timing/appearance/alpha change.
+
+Both packages rebuild. Shipping/Development lifecycle tests commit 60 each
+across three bindings/two epochs using one geometry asset. Two isolated native
+transition frames, no requested misses. Normal replacement/additive again
+commit all 60 without post-start gap. Actual cross-process 6,051-pixel tests,
+odd-size UE pixel provenance, disconnect, passive/relaunch, mode rejection,
+14-stage registry/world replay, focused regressions and read-only preflight
+pass. Test preparation failures are explained in the linked record.
+
+Historical live timing comparison is descriptive, not identical gameplay or
+post-change proof. Replacement: 15.360ms median source-to-native-Present,
+first commit 3.753s after first native record. No observed growing active age/
+queue. Legacy input slots=4 is not UE backlog; terminal ten-second callback
+gaps are not active periods. Startup goal/cold historical readiness remain open.
+
+NEXT requires sponsor gameplay: same start_replacement_session.cmd and unique
+F-CA; return to menu/start a second short skirmish without quitting if possible,
+then exit normally/immediately relaunch once/exit early. Current 90-second cue
+and 285-second ceiling remain. Verify real retirement/reactivation, continuity,
+exact suppression, timing and restoration. A process exit between missions
+does not prove same-process coverage. Do not begin all-owner UE/feature parity.
+
+## Earlier checkpoint — November 24 ONE-PLAYER UE REPLACEMENT verified
+
+Authoritative checkout: C:/Project/SFC-Modernize Engine, codex/ue-native-insertion,
+last pushed backup c9e85ca. New replacement work is unstaged/uncommitted; index
+is empty. Do not merge. Sponsor requests handoff after successful gameplay and
+permits finishing below Fuel Guard 5%. OpenSpec is 26/30: tasks 5.4/5.5 complete.
+[Current evidence and restart](runs/2026-11-24-codex-ue-player-replacement.md).
+
+Run 20261124-051041-437719-in-game ends error=null. Sponsor reports success;
+preceding additive checkout established native rendering depth. Actual gate:
+2,202 commits, 2,202 primary suppressions, zero observed secondary submissions,
+zero requested timeouts/invalid/partial results and no unmatched suppression.
+Secondary-list behavior is verified by the separate actual recorder test.
+No interior no-request gaps after first insertion; 225 startup records and one
+terminal record remain native. First commit is 3.753s after first native record,
+not process launch; startup still exceeds the earlier sub-two-second objective.
+Source-to-Present median 15.360ms/p99 16.874ms/max 27.169ms; not scanout latency.
+
+SFC exits normally, UE exit 0, controller exit 8 means target exited first;
+no controller survives. Proxy, critical files and launcher settings restore.
+Source receipt: 2,225 snapshots, two assets, 94 original images, selected unique
+F-CA owner 2/revision 2, zero world offset. Other ships/effects stay native.
+This proves one-player replacement, not full-scene UE, feature parity or alpha.
+
+Implementation reuses capture-first native Acquire/Commit then zero-count
+suppression, unchanged exact source/asset/camera/target identity and GPU leases.
+Explicit replacement flags must agree with environment; additive/all-owner/replay
+conflicts/nonzero offset reject. Existing additive launcher remains available.
+Both UE packages/receiver and qualification receipts are current. Actual hook,
+phased GPU/camera, receiver-loss, lifecycle, mode rejection and preflight checks
+pass. Public Remix alpha/original game assets/appearance remain unchanged.
+
+Next is integrated qualification 6.1, then timing comparison 6.2 and final
+continuity 6.3. Review the packaged normal entry and repeated session/world/mission
+activation first; player service/receiver currently bind a specific owner/asset
+lifetime. If a new mission needs fresh activation, preserve strict epoch matching
+and explicitly reset/drain the transaction instead of reusing the old owner.
+No new gameplay run is required until this read-only review identifies a question.
+Do not begin all-ship UE replacement or lighting/damage/destruction parity.
+
+The 433 no-request additive records were bounded, but exact old causes remain
+unknown. One cold phased fixture had no catalogue/output and its original harness
+masked an exception; retained as unresolved readiness evidence. Subsequent
+normal/fault/final packages and successful live run pass; do not retroactively
+call that cold failure resolved. Keep evidence/rollback/current packages.
+
+Preserve unrelated .codex-attachments/, windows-memory-audit.md and the pre-existing
+tests/ship_replacement_tests.cpp marker. Current replacement gameplay command is
+in the run record; normal Administrator CMD, existing test copy, 90-second cue,
+285-second preparation bound. All new work remains uncommitted for next review.
+
+## Earlier checkpoint — November 23 read-only UE live checkout passed
+
+Primary checkout `C:/Project/SFC-Modernize Engine`, branch
+`codex/ue-native-insertion`, pushed tip `1834379`. Work remains unstaged and
+uncommitted. OpenSpec `ue-native-insertion` is **16/30**; task 3.5 is complete.
+No commit, push or merge is authorized by the checkout.
+
+Sponsor confirms aligned textures and centered ships in UTC-named run
+`20261124-011346-171859-in-game` (November 23 local). Result: error=null,
+3042 source snapshots, two assets/94 images, normal game/UE exits, restored
+proxy, protected client/launcher settings unchanged and no remaining controller.
+Hook cleanup is process-exit reclamation, not controlled live unload.
+No native mesh is suppressed and no UE image is inserted into SFC yet.
+
+The [retained-source contract](contracts/UE_SOURCE.md) and
+[scene record](runs/2026-11-23-codex-ue-retained-scene.md) cover sharing,
+independent transforms, revisions, retirement and world recreation. Fourteen
+pixel-backed stages and representative counts through 128 shared instances pass.
+Shipping/128 median CPU scene updates are 0.334 ms and observed GPU completion
+median/p99/max is 4.324/6.895/44.479 ms, excluding SFC/native return/presentation.
+Startup tails and sponsor-observed 3–4 second appearance delay remain separate.
+
+Live corrections are recorded for [worker status](runs/2026-11-23-codex-ue-worker-status.md),
+[opaque aspect-fit inspection](runs/2026-11-23-codex-ue-inspection-display.md)
+and [once-only texture origin plus final checkout](runs/2026-11-23-codex-ue-texture-origin.md).
+The common status word is not PID; actual scene PID/session checks remain strict.
+Slate presentation leaves export semantics unchanged. UE reverses upload rows
+once, preserving source UVs/images; x86/x64 tests and both package pixel checks
+pass at 99.71%. No conversion rediscovery or second flip is needed.
+
+**Next: task 4.1**, completed UE colour/depth/owner output through the existing
+x64 receiver into the native D3D11 game pool/readiness path. Reuse identities,
+GPU completion, leases and standard deadlines. Suppression remains disabled for
+the additive proof. Qualify that boundary before requesting another gameplay
+run. Source-viewer acceptance does not establish native insertion or UE feature
+parity. The existing read-only launcher remains available for troubleshooting.
+
+Both packages are current. Original game assets, public Remix alpha and current
+appearance are unchanged. Verified duplicate intermediate images were pruned
+with hashes/retained aliases in local `evidence-deduplication.json` and
+`inspection-evidence-aliases.json`; current inputs and final evidence remain.
+Some copies were hardlinks: logical reduction is not equal physical savings.
+Preserve unrelated attachments and `windows-memory-audit.md`.
+
+## Current checkpoint — November 22 persistent UE output and direct source input
+
+Work resumed on `codex/ue-native-insertion` in the primary checkout from pushed
+`1834379`. New work is unstaged/uncommitted. Fuel Guard reports a refreshed
+five-hour allowance; sponsor requested stopping at 5%. Do not commit or merge
+without a new request. Public alpha and normal Remix behavior remain unchanged.
+
+The [persistent-output record](runs/2026-11-22-codex-ue-persistent-output.md)
+and [raw export contract](contracts/UE_EXPORT.md) cover one persistent x64
+receiver, two paired shared DX12 exports, public RHI copy/signal ordering and
+native normalization into caller-owned targets. Twelve alternating real UE
+poses pass independent pixel/depth/owner checks and exact packet provenance.
+Development and Shipping pass 600-output reuse, including exact first/last pixel
+checks. Shipping no-readback capture-to-normalized output measures 4.594 ms
+median, 6.305 ms p99 and 15.547 ms maximum, with no sample over 33.333 ms.
+This excludes SFC contention, source receipt, game-pool copy and presentation.
+
+Slow consumption preserves exact pixels and bounded two-slot occupancy. Passive
+exit, crash-after-acquire, wrong acknowledgement, wrong receipt and partial
+allocation failure reject. Cancellation before first output and during a held
+read drain both slots; no owned UE/receiver processes remain. Failed reads retire
+the UE process; in-process recovery after a lost acknowledgement is unqualified.
+
+Target retirement is qualified: 100 outputs/49 changes, exact resized pixels,
+old-generation rejection and release-before-recreation. Injected device loss,
+stale device and second-generation allocation failures reject; actual driver
+reset is unqualified. Tasks 2.2/2.5/2.6 are complete, with the public-RHI alternative
+qualified rather than pretending the reviewed Texture Share route was executed.
+The latter's public external GPU read-lease guarantee remains unestablished.
+
+`source_scene_view.h` and `source_scene_channel.h` read the unchanged native scene
+mapping without write access. Native tests check the original writer's exact ABI,
+read-only process attachment, passive lifetime, duplicate reads, producer death
+and header/slot publication ordering. `SFCLiveSource` applies source matrices to
+the retained world without rebuilding geometry. A Development package admits a
+late original-image definition, then renders twelve changing IPC poses with one
+asset build; independent pixels match 99.73% within three levels. This remains an
+explicit recorded-data replay, not a live SFC checkout. The first source adapter
+currently accepts one parent-selected owner/revision/model/source; multi-owner
+admission and the normal parent/backend selector remain open. No guessed player.
+
+`scene_definition.py` now publishes the existing local UE input schema directly
+from neutral admitted assets, original image IDs and one coherent frame. It
+writes base images once and atomically publishes one immutable definition; no
+saved template or per-frame asset comparison. Source bindings include actual
+PID and opaque model/source labels. Wrong session/owner/revision/binding and
+source stop before first asset reject/close in Shipping. A fresh definition
+passes Shipping changing-camera/model pixels at 99.69% within three levels,
+with one mesh build; source preparation is 0.163 seconds in that replay.
+Task 3.2 is verified, plan 13/30. Normal parent/backend selection is task 3.5;
+current command arguments are internal development APIs, not a sponsor launcher.
+
+Next implement task 3.3's UE retained multi-owner/revision/retirement behavior,
+using the existing four-asset reader and source/world lifetimes; then measure
+representative owner counts and connect the existing parent for read-only gameplay. No native
+suppression or gameplay checkout is authorized by these standalone results.
+Current Development package is built; receiver source/build is separate at
+`src/rendering/ue/ue_output_receiver.cpp`. It is exercised by
+`tools/ue_wrapper/qualify_stream.py`. Explicit replay/fault/readback modes stay
+development-only. Source geometry, image identities and the old comparator stay
+unchanged. Check the local ledger before repeating completed experiments.
+
+Final checks: both packaged configurations are current; four publisher tests,
+seven desktop break-transport tests, three UE-proof tests, x86/x64 native scene
+view/channel fixtures, strict OpenSpec and Git whitespace pass. The optional
+receipt benchmark measures roughly 0.079–0.092 ms median at 1/6/100/256 rows;
+that is not UE rendering or a completed task 3.4. No owned UE/receiver helpers
+remain. The publisher's last change rejects reuse across sessions without
+rewriting immutable definitions. Its valid-session path is unchanged.
+
+Resume in `C:/Project/SFC-Modernize Engine`, not the chat's old worktree.
+Start with task 3.3: a failing packaged fixture with two independent owners
+sharing one asset, then retained revision/retirement/session cases. Current
+`USFCSessionSubsystem` retains one mesh and the world supports only the explicit
+two-owner diagnostic; extend their real caches instead of synthesizing another
+capture or template. Do not request gameplay until task 3.5's read-only parent
+entry point is ready. Newly added source files change development inventory
+fingerprints; rebuild the relevant development qualification before claiming its
+normal Remix preflight passes. The published alpha ZIP is untouched.
+
+## Prior checkpoint — November 22 actual UE GPU output and neutral receipt
+
+Continue in the primary checkout, `C:/Project/SFC-Modernize Engine`, branch
+`codex/expand-rendering-interface`, implementation parent `27f4638`. The sponsor
+requested this checkpoint committed and pushed on the branch, without merging.
+Use the branch log for the exact saved commits; the alpha remains unchanged.
+The sponsor requested a pause after the five-hour work window. The final prepared
+GPU fixture passed; no owned UE/GPU helpers remain. Resume from the next step below.
+The approved insertion plan is 8/30: foundation, output contract and neutral
+reader boundary are verified. Do not equate this with live UE insertion.
+
+[Actual UE output evidence](runs/2026-11-22-codex-ue-actual-gpu-output.md) now
+covers real scene-capture colour/depth exported through public DX12 RHI into an
+independent D3D11 child. Shared GPU fences govern readiness and acknowledgement.
+Current Development and Shipping packages pass the source reader's F-CA input,
+exact received colour, physical depth and single-owner coverage. Exit-before-import,
+wrong acknowledgement and a stalled diagnostic child reject within explicit bounds.
+
+The neutral reader receives original packets over existing Windows IPC. Ninety-one
+historical frames, four assets, shared geometry/image reuse, retirement and
+cross-session rejection pass. It emits its own fresh F-CA scene from that data,
+which passes both packaged configurations. The historical layout adaptation is
+explicit; this is not new live SFC evidence. Source arrays and original image
+identities are preserved, with no Remix conversion or saved scene template.
+
+The [candidate output contract](contracts/UE_OUTPUT.md) is now 280 bytes and
+distinguishes tactical export extent/offset from the full native target.
+Twenty-seven child-process descriptor cases pass under x86 and x64; lease
+tests reject stale identity and unsafe reuse. A real Windows two-slot fixture
+passes twelve changing frames with a delayed receiver. The native-format GPU
+normalizer writes all three outputs into caller-owned targets; its odd-extent,
+historical 1280×360, full-1080p viewport placement, margin, black coverage and exact
+owner-bit checks pass (17,974,164 pixel values). None of these helpers
+authorizes native suppression yet.
+
+Next integrate persistent, coherent colour/depth publication from UE with the
+normalizer and existing game pool. Keep GPU input leases until completed reads;
+qualify actual resize/device generations, cancellation and bounded failure before
+live wiring. The UE diagnostic still starts one child per texture and blocks.
+The neutral reader is not yet bound continuously to UE. Tasks 2.1/2.2 remain
+open: Texture Share was reviewed, not executed; its public GPU lease guarantee
+was not established. The alternative public-RHI experiment passes but its
+production lifetime integration remains open. No sponsor run is needed yet.
+
+Do not repeat discovery traces or change alpha settings. Current exact inputs,
+receipts and repeatable tools are recorded in the linked run record and local
+`artifacts/ue-foundation/progress.md`.
+
+## Prior checkpoint — November 22 Windows GPU exchange proven in isolation
+
+The [standalone probe](runs/2026-11-22-codex-ue-gpu-exchange-probe.md) moved
+five sets of four changing colour/depth/owner frames through same-GPU
+DX12-to-D3D11 shared textures between two Windows processes. Shared fences
+govern producer readiness and consumer acknowledgement. Early receiver exit
+left the slot unacknowledged. This is the Windows fallback experiment.
+The reviewed Epic public interface provides frame barriers and resource
+exchange, with no explicit GPU-completion or consumer-read fence contract
+established in the review. No Epic exchange was executed.
+
+OpenSpec remains 6/30. Next, use the pinned engine's public
+ID3D12DynamicRHI resource wrapping and RHI queue APIs to export an actual UE
+scene-capture target. Establish the RHI copy/transition and GPU signal order
+before a standalone D3D11 consumer can accept it. Keep the existing Windows
+probe as the independent comparison. No live source or game insertion is wired.
+
+## November 20 — Development workflow update
+
+Apply the [OpenSpec and Superpowers workflow](OPENSPEC.md#using-it) to the next
+UE task. OpenSpec owns scope and task status. Use Superpowers for implementation
+and verification, then link results before checking off tasks. Nine changes
+were archived and the offline UE consumer spec was promoted. Strict validation
+passed for the three remaining changes and the standing spec.
+
+Use C:/Project/SFC-Modernize Engine for this work. GitHub PR #4 is merged and its
+local tip is contained in origin/master. The old chat worktree still holds local
+attachments and ignored alpha artifacts. The app rejected attaching the primary
+checkout as a linked worktree. Retain the old worktree until the chat context can
+be moved and its needed files preserved.
+
+## Current checkpoint — November 18 UE foundation qualified; wrapped for credits
+
+The sponsor authorized execution of `ue-native-insertion`. Work is in place on
+`codex/expand-rendering-interface`, parent `27f4638`, with implementation left
+unstaged/uncommitted. Preserve the preceding parked SFC2-decomp status entry,
+attachments and unrelated memory note. Release PR #5 is verified merged on
+remote master at `e01cd90`; its obsolete local release branch was removed.
+The public alpha ZIP/tag and prior `src/ue5_proof` are unchanged.
+
+New `src/ue_wrapper` separates runtime/editor modules, session-owned retained
+assets, world-owned actors and the independent source camera. Source arrays,
+UVs and image identities remain original; adapter math applies only UE basis
+and row-matrix conventions. Native x86/x64 conversion fixtures pass 1,016 checks
+each. Development package geometry, pixels, shared owners, all four break
+pieces, malformed inputs and normal close/relaunch pass. Real ray-traced shadow
+qualification required persistent capture view state and then measured 5,797
+shadow pixels. Forty-two focused existing Python regressions pass in the
+desktop environment. Shipping and Development source manifests match. Shipping
+also passed relocation, missing input, normal close/Escape and relaunch. Both
+configurations recreated their world while retaining one asset build and correct
+pixels. Five repeated shared-owner runs passed after capture was kept progressing
+through readiness. One earlier shared-run timeout remains recorded without an
+established engine-side cause. The sponsor requested wrap-up for credits.
+[Implementation and evidence](runs/2026-11-18-codex-ue-worldspace-foundation.md).
+
+Next execute task 2.1: qualify standalone GPU sharing before live source updates or SFC
+insertion. The installed Texture Share SDK and D3D11/D3D12 samples are at
+`Engine/Extras/VirtualProduction/TextureShare`; use these and the public Blueprint
+container APIs before custom sharing code. Verify actual GPU completion rather
+than assuming its frame synchronization is a fence. Live reader, GPU exchange,
+native insertion and suppression are not wired. No sponsor game run is needed yet.
+Resume using the ledger `artifacts/ue-foundation/progress.md`, current build
+logs/receipts and the OpenSpec task checkboxes rather than repeating old work.
+
+## November 18 commits and public alpha
+
+UE proof/review/insertion planning is committed locally at `43df260` on
+`codex/expand-rendering-interface`. The working checkout has returned to this
+branch. First UE implementation stage remains pending.
+
+Published [v0.1.0-alpha.1](https://github.com/tuhs1985/sfc-rendering-modernization/releases/tag/v0.1.0-alpha.1)
+as a GitHub prerelease from the separate release source `e747bd3`, based on
+merged `370accf`. Release preparation/publication records are pushed on
+`codex/publish-alpha-1`, with evidence commit `948ba8a`. The release tag stays
+at its package-source commit. It does not include experimental UE binaries.
+The ZIP is 510,884,422 bytes and its GitHub SHA-256 matches
+`e93e7d55e75e174cfa75f6ba648c32b7495d36fe4b39e519af4e4d3a38009d52`.
+All runtime bytes are preserved from the qualified candidate; only README and
+manifest metadata changed. Exact packaged preflight passed without modifying
+protected game files. Public notes explicitly list driver 616.92+ and successful
+testing on the author's machine only. [Publication record](runs/2026-11-18-codex-public-alpha-release.md).
+
+No merge into master or alpha renderer change was performed. Preserve the
+unrelated attachments and memory note. Resume UE stage 1 only on request.
+
+## November 18 UE-to-SFC insertion plan
+
+The sponsor requested a plan from the UE proof to in-game insertion. The
+new [ue-native-insertion change](../openspec/changes/ue-native-insertion/proposal.md)
+contains the [design and six gates](../openspec/changes/ue-native-insertion/design.md),
+two capability specs and pending implementation tasks. Planning validation
+passed. No implementation was performed and no task is marked implemented.
+
+Order: packaged world-space foundation, standalone UE GPU-to-D3D11 return,
+live read-only source receipt, additive native insertion, one-player
+zero-offset replacement, integrated qualification. Epic Texture Share is the
+first GPU-sharing candidate to qualify, not a proven transfer path. Its plugin
+is installed but Beta; documented sample projects are not present locally.
+Existing x86/native output roles and handle-width restrictions require an
+explicit UE receiver adapter. Keep native ExtraFrame timing, output ownership,
+capture-first suppression and ReShade/dgVoodoo integration. Do not redo the
+Strict/ExtraFrame comparison or use CPU image transfer.
+
+Next execute stage 1 only when implementation is requested. Preserve all
+uncommitted work, the existing UE comparator and accepted alpha. GPU transfer
+is deliberately qualified before wiring live source state, so its feasibility
+is established without another game discovery run. Update each stage's actual
+interface/evidence before claiming native insertion or replacement.
+
+## November 18 UE integration review
+
+The sponsor requested a documented UE review before live updates. The
+[review](reconnaissance/2026-11-18-ue-integration-review.md) is complete against
+the actual proof, existing interface and pinned UE 5.8.4 source, with official
+Epic references. No runtime/source configuration or package was changed.
+The proof has a Shipping hazard from required texture I/O inside `check`,
+bakes model/camera transforms into vertices, and duplicates complete vertex
+arrays per material section. These are prototype findings, not failures of
+the successful Development checks.
+
+Next scope a packaged world-space replay foundation before live transport.
+Separate session/world ownership, immutable assets and owner/camera transforms,
+keep diagnostics optional, and qualify the shared runtime StaticMesh candidate
+against the procedural baseline. Do not assume all mesh paths provide Lumen,
+Nanite or equivalent sharing. GPU return remains a separate gate. The sponsor
+launched the proof and found the close action undiscoverable. Add visible Exit
+and Escape support in the next implementation. Changes remain uncommitted on
+`codex/expand-rendering-interface` at `e07a025`, preserving prior work.
+
+## November 18 packaged UE captured-scene proof
+
+The first Win64 UE 5.8.4 package has built and rendered the checked SFC ship,
+original primary textures and SFC camera, independently of D3D9 and Remix.
+Four final packaged runs exited normally: K-FF, F-FF and two captured F-CA
+fragment poses. Constructed mesh arrays and source identities passed. F-FF
+matched 98.33% of 8,762 sampled interior pixels within three colour levels
+against an independent source-space rasterizer. The fragment poses produced
+different verified pixels. This is an offline unlit proof, with live UE input
+and GPU return still separate work. Sponsor visual checkout is ready.
+
+Working source remains uncommitted on `codex/expand-rendering-interface` at
+`e07a025`. Do not lose the preceding SFC-07 and documentation edits or unrelated
+untracked files. No commits or changes to the accepted alpha were made. The
+local package, launcher, evidence, build recipe and exact next steps are in
+the [UE proof run record](runs/2026-11-18-codex-ue5-packaged-proof.md).
+
+## November 17 SFC-07 interface verification
+
+The sponsor confirmed the two project deliverables as the reusable DLL
+interface with its necessary supporting components for other developers,
+and the UE5 wrapper that consumes it. Record independent acceptance and
+packaging for each. [Delivery direction](decisions/2026-11-17-project-deliverables.md).
+
+Working on the existing SFC-07 branch at `e07a025`. The independent consumer
+rechecked five assets and 26 pose samples. The later live drone sample passed
+both architectures of the optional-companion fixture with its own Present
+ordinal. The focused Python suite passed 58 checks. The corrected private
+alpha ZIP was reverified. The November 17 standalone D3D9 replay could not
+create its device, so retain the prior successful isolated replay as GPU
+evidence. Live transient delivery to a renderer and native pixel matching
+remain open. The latter needs an exact association between the DirectDraw
+target and its D3D11 texture/subresource. No new game run is prepared.
+[Run record](runs/2026-11-13-codex-sfc07-scene-consumer.md#november-17-interface-verification-and-ue5-reference).
+
+UE5 investigation began with a CPU projection reference from the real
+Bird-of-Prey and a topology audit on four break fragments. UE 5.8.4 is installed
+at `C:\Project\Dependencies\UE_5.8`, changelist 58902052. The editor and build
+tools are present. Build-tool startup passed using bundled .NET 10. Project
+compilation remains unverified. Next write the scoped implementation plan for
+the packaged ship-and-camera consumer using the verified scene view. Prove
+native GPU return separately.
+[UE5 investigation](reconnaissance/2026-11-17-ue5-consumer-investigation.md).
+
+Documentation completion checks now live in AGENTS.md and OpenSpec task rules.
+The existing SFC-07 task list retains its two implementation gaps and adds
+final documentation reconciliation. The alpha fixes are merged on GitHub
+`master` at `370accf`; the current SFC-07 checkout remains based on `e450c30`
+with checkpoint `e07a025` and later uncommitted changes. The alpha worktree
+cleanup remains parked because Codex treats it as this chat's primary checkout.
+
+## November 13 rendering interface expansion
+
+Branch `codex/expand-rendering-interface` starts from merged alpha `e450c30`.
+The [renderer interface control document](D3D9_INTERFACE_CONTROL.md) is the
+contributor entry point for upstream scene input, D3D9 and native GPU return.
+The [change design](../openspec/changes/expand-rendering-interface/design.md)
+maps current exposure and remaining gaps for Remix and a future UE5 consumer.
+The renderer-independent reader passed on the Bird-of-Prey and four F-CA
+fragments. Run169 lacks the corner payload and downstream draw-state join.
+The bounded quad observer passed its standalone fixture. The second copied-game
+run, confirmed by the sponsor to contain drones, retained 16 complete preclip
+`fx0.bmp` quad samples across three `tFx_Drone` owner epochs. The game exited
+with code 0 and protected files matched. The observer did not finalize its
+trace, so loss and observer teardown remain unverified. Use the preserved
+samples as the source reference. Five match the main quad and eleven match
+the segmented trail strip. The pinned path clips them and writes to a shared
+batch. Next qualify the index span for one main quad through actual indexed
+drawing, including effective state and source-frame order. The default-off
+`-Batch` observer is ready for one copied-game run. Its injected fixture
+joined the span across a preceding flush and checked hook restoration.
+Launch with the `-Batch` command in the linked run record, fire drones and
+exit normally after the two beeps. The observer stops after a matched native
+presentation attempt or the standard capture deadline.
+The first two batch runs hit a startup-hook conflict at `0x006AB410`.
+The batch observer now attaches only after the tactical gate restores its
+bytes and unloads. The live retry verified that order and captured one main
+drone quad with its exact native indexed batch and successful engine Present
+attempt. The observer stopped after the match, 40.39 seconds after arming.
+The offline reader verified all four vertices, six indices, native state
+and the exact in-run texture binding. The x86/x64 interface fixture paired
+the saved draw with a synthetic retained frame read through the same
+`multi_scene::read` used by the D3D9 adapter. The opt-in companion has no
+live producer or adapter wiring. Native atlas orientation and pixel replay
+are deferred. The diagnostic observer now stamps a native scene ordinal at
+the M1 scene-begin boundary and requires that same scene at flush and Present.
+The retained-frame source publishes earlier, at the first qualified wrapper.
+The copied-game run verified scene 2269 at both flush and Present 2270,
+with zero drops and clean teardown. The same-run retained-frame join
+verifier passed x86/x64 fixture checks. The first live `-Join` checkout
+failed before capture and the sponsor reported a hard freeze. The launcher
+called a missing 64-bit atomic export during anchor selection. The revised
+diagnostic producer selects the anchor after a validated asset
+acknowledgement. The observer stays passive until the first retained frame
+is readable. The producer-only copied-game check passed, with verified
+frames 19 and 139 and controlled teardown. The original freeze remains
+unattributed. The revised combined `-Join` run verified the exact live
+retained frame and both shutdowns. Its selected draw has a surface identity
+but no filename record, so complete same-run draw qualification remains open.
+The worker now resolves accepted resource records during its final drain,
+and the runner verifies retained-frame receipts independently of resource
+completeness. The final copied-game `-Join` checkout captured one complete
+main drone draw bound to `assets/textures/fx0.bmp` on retained frame 800,
+sequence 789. The offline reader verified the payload and encoded it for
+an independent consumer. Both diagnostic components shut down cleanly.
+No repeat of the draw metadata capture is needed. The offline candidates use
+the captured vertices and the two vertical atlas orientations. They differ
+strongly in color. A sponsor-reported medium-speed run selected a different
+atlas row. `1−V` selects blue for medium and purple for the earlier fast run;
+raw V selects silhouettes and orange. The standalone D3D9 fixture now
+verifies these two quads against the CPU sampling reference and checks
+screen footprint, additive blending and depth behavior. Next qualify a
+matched native draw pixel sample. The standalone wrapper fixture verified
+ordered before/after copies and completion-aware D3D11 staging on its known
+8×MSAA texture. The live path still needs an exact association between the
+selected DirectDraw target and its D3D11 texture/subresource. The wrapper can
+defer the draw and change the bound RTV, so qualify that association before
+wiring a one-shot copied-game capture. Remix is an optional standalone pipeline
+validation consumer when it answers a remaining interface question. Live
+Remix effect integration is deferred.
+[Native pixel route checkout](runs/2026-11-13-codex-sfc07-scene-consumer.md#completion-aware-readback-and-remaining-target-join).
+[Standalone replay](runs/2026-11-13-codex-sfc07-scene-consumer.md#standalone-d3d9-drone-replay).
+[Atlas candidates](runs/2026-11-13-codex-sfc07-scene-consumer.md#offline-atlas-orientation-candidates).
+[Final live checkout](runs/2026-11-13-codex-sfc07-scene-consumer.md#final-live-drone-checkout).
+[Combined checkout](runs/2026-11-13-codex-sfc07-scene-consumer.md#live-join-checkout--frame-verified-texture-name-missing).
+[Producer-only evidence](runs/2026-11-13-codex-sfc07-scene-consumer.md#producer-only-checkout).
+[Verification and limitations](runs/2026-11-13-codex-sfc07-scene-consumer.md).
+Skybox follow-up is parked under SFC-07. Earlier loader evidence records
+`space00.mod`, `space22.mod`, and `space29.mod`. When background work begins,
+trace the selected `space##.mod` through its draw and texture bindings.
+External feedback on the current tester ZIP remains pending.
+
+### November 15 storage cleanup
+
+Removed 14.10 GB of logical file content across the project and two sibling
+folders. This included 107 obsolete ZIPs, historical generated texture copies,
+the old `SFC-Alpha-Checkout`, the redundant portability fixture game tree and
+the independent `SFC-Modernize-Publish` clone. The clone was clean and its
+only branch tip is in current history. The full per-path ledger and verified
+copies of saves, settings and other unique files are under
+`artifacts/workspace-cleanup-20261115/`. The current merged tester ZIP,
+packaged game checkout, active `SFC-Remix-Return-Test` development copy and
+offline recovery backups were retained.
+
+The launcher evidence counter fell from 19.61 GB to 15.82 GB against the
+20 GB limit. The full artifact tree measured 26.43 GB, including the packaged
+game, release ZIP, dependencies and other files outside that counter. The
+SFC-07 read-only preflight and installed alpha preflight passed. No game or
+renderer was started during cleanup.
+
+## Current checkpoint — merged alpha ZIP passed local gameplay
+
+PR #2 merged at `e450c30`. The updated `v0.1.0-alpha.1` ZIP from that revision
+passed extraction, installed preflight, graphics setup and restoration in the
+existing test copy. The sponsor reported that the normal-launch gameplay smoke
+test looked good. Post-run preflight passed, no owned renderer processes or
+pending run recovery remained, and the normal no-recording mode retained no
+frame trace. Use this ZIP for selected private testers. The November 15
+cleanup removed the superseded packages. [Package and checksum](releases/DEPENDENCY_CLOSURE.md#merged-alpha-tester-candidate).
+
+<!-- Historical alpha-branch checkpoints retained during integration. -->
+
+## Historical alpha checkpoint — November 18 public alpha published
 
 Published [v0.1.0-alpha.1](https://github.com/tuhs1985/sfc-rendering-modernization/releases/tag/v0.1.0-alpha.1)
 as a GitHub prerelease from `e747bd3`. The ZIP is 510,884,422 bytes, SHA-256
@@ -88,8 +2383,7 @@ marker test verified the first copy and the first copy after `ResetEx`.
 
 The pre-merge [frame provenance audit](runs/2026-11-12-codex-frame-provenance-audit.md)
 found the same post-Present assumption in diagnostic paths. It found no second
-instance in the active frame handoff. A fresh packaged gameplay smoke test
-remains before replacing the current alpha ZIP.
+instance in the active frame handoff. The merged ZIP checkout is recorded above.
 
 ## Current checkpoint — committed alpha tester ZIP
 
@@ -458,7 +2752,7 @@ function/class ASTs and fresh installed preflight (original/moved Unicode path
 plus coordinator) pass. No SFC/GPU launch or gameplay validation. Current private
 alpha, settings, native binaries and external folders untouched. See the
 [run record](runs/2026-11-09-codex-session-coordinator-separation.md) and
-[task list](../openspec/changes/separate-session-coordinator/tasks.md).
+[task list](../openspec/changes/archive/2026-11-20-separate-session-coordinator/tasks.md).
 
 Important existing limitation: before this move the developer normal preflight
 already rejected `live_light_binding.py` against an old native-cohort source
@@ -482,7 +2776,7 @@ build/packaging/qualification inputs. New installed layout is
 `code/src/launcher`, paired with the rebuilt native launcher. Build, bootstrap
 imports, production inventory, manifest role, staging and ZIP consumers agree.
 See the [run record](runs/2026-11-09-codex-release-tooling-separation.md) and
-[tracked change](../openspec/changes/separate-release-tooling/tasks.md).
+[tracked change](../openspec/changes/archive/2026-11-20-separate-release-tooling/tasks.md).
 
 Strict launcher build, all 749 regressions and actual installed preflight pass.
 The fresh reduced package passes at a space/Unicode path, after moving, and
@@ -521,7 +2815,7 @@ game files and settings are unchanged. No commits, pushes, merges or
 release actions were part of implementation. The sponsor subsequently reviewed
 the foundation and requested a local checkpoint only; no merge or push.
 Verification/completion is
-tracked in the [change tasks](../openspec/changes/organize-repository-foundation/tasks.md).
+tracked in the [change tasks](../openspec/changes/archive/2026-11-20-organize-repository-foundation/tasks.md).
 
 Focused verification passes: 76 new/document-entry Markdown links, all 12 tracked
 root classifications, 784 source/build/test inputs unchanged, and 10 checked private
@@ -600,7 +2894,7 @@ core Codex profile with six repository-local skills under `.agents/skills/`.
 `openspec/config.yaml` carries concise SFC context/rules; AGENTS.md unchanged.
 Anonymous telemetry disabled. Doctor reports a healthy project root; templates
 resolve and update dry-run is empty. The scoped
-[repository-foundation proposal](../openspec/changes/organize-repository-foundation/proposal.md)
+[repository-foundation proposal](../openspec/changes/archive/2026-11-20-organize-repository-foundation/proposal.md)
 has a design and14pending implementation tasks; strict change validation passes.
 Behavior specs are explicitly skipped for this documentation/process-only change.
 No foundation implementation, historical migration or production payload change.

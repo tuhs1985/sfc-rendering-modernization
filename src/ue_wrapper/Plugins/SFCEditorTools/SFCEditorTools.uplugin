@@ -1,0 +1,12 @@
+{
+  "FileVersion": 3,
+  "Version": 1,
+  "VersionName": "0.1",
+  "FriendlyName": "SFC Editor Inspection Tools",
+  "Description": "Development-only inspection of existing SFC rendering paths through Epic toolsets.",
+  "EditorOnly": true,
+  "EnabledByDefault": false,
+  "CanContainContent": false,
+  "Modules": [{"Name":"SFCEditorTools","Type":"Editor","LoadingPhase":"PostEngineInit","TargetAllowList":["Editor"]}],
+  "Plugins": [{"Name":"SFCBridge","Enabled":true},{"Name":"ToolsetRegistry","Enabled":true}]
+}

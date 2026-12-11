@@ -29,6 +29,17 @@ int wmain(int argc,wchar_t** argv){
     };
     auto id=x.id;scene.observe(id,read,[]{return true;});
     check_mesh(scene.capture_attempts==1 && scene.capture_failures==0,"fresh non-Klingon capture");
+    // Capture lifetime follows the controller/session, not a legacy recording
+    // window. A later mission/fighter still needs fresh source assets.
+    static LiveScene late;late.enabled=1;
+    auto lateIdentity=id;lateIdentity.owner=555;lateIdentity.elapsed=100000;
+    late.observe(lateIdentity,read,[]{return true;});
+    check_mesh(late.capture_attempts==1&&late.owners[0].revision==1,"fresh timed source capture survives90seconds");
+    late.lightTuning=true;lateIdentity.owner=556;++lateIdentity.frame;lateIdentity.elapsed=1800001;
+    late.observe(lateIdentity,read,[]{return true;});
+    check_mesh(late.capture_attempts==2&&late.owners[1].revision==2,"fresh tuning source capture follows session lifetime");
+    late.enabled=0;
+
     id.owner=2;scene.observe(id,read,[]{return true;});
     check_mesh(scene.capture_attempts==1,"one asset attempt per rendered frame");
     ++id.frame;id.elapsed=68;scene.observe(id,read,[]{return true;});
