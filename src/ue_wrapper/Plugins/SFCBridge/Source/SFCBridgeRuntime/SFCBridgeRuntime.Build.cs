@@ -10,6 +10,6 @@ public class SFCBridgeRuntime : ModuleRules {
         PrivateIncludePaths.Add(System.IO.Path.GetFullPath(System.IO.Path.Combine(ModuleDirectory,"../../../../../transport")));
         PrivateIncludePaths.Add(System.IO.Path.GetFullPath(System.IO.Path.Combine(ModuleDirectory,"../SFCBridgeDiagnostics/Public")));
         bEnableExceptions = true; // Contain recoverable Windows IPC admission failures.
-        PublicSystemLibraries.AddRange(new[] { "d3d11.lib", "d3d12.lib", "dxgi.lib", "advapi32.lib", "ole32.lib" });
+        PublicSystemLibraries.AddRange(new[] { "d3d11.lib", "d3d12.lib", "dxgi.lib", "advapi32.lib", "ole32.lib", "bcrypt.lib" });
     }
 }

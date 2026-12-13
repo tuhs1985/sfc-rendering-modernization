@@ -675,3 +675,26 @@ imports. Actual normal receiver accepts a native-streamed saved heavy piece and
 ACKs it. The preceding normal-entry activation finding is resolved. Existing
 independentvisual_epoch=null limitation is unchanged.
 [Verification](../runs/2026-12-11-codex-normal-break-activation.md).
+
+## UE 5.8 runtime startup delivery
+
+Base preparation retains validated owner requests across polls, including
+owners temporarily offscreen. A retained request can prepare an asset only.
+It cannot authorize drawing an old pose. The sealed frame anchor goes first.
+The optional enrichment worker can finish work while ships arrive, but may
+start a new task only after decode and base publication queues drain. No
+additional worker is created by default.
+
+A package with a matching build receipt and image_pack_version 1 receives
+one session-local <content>.sfcimg file per distinct captured asset. The JSON
+ue_image_pack index records version, total bytes and byte offsets keyed by the
+existing file names. Each slice is width × height × 4 BGRA bytes. Close and
+rename the file before publishing JSON. UE checks size, bounds and SHA-256.
+Existing loose captures and older packages retain their original file path.
+Distinct assets may duplicate shared pixels. No source IPC or user profile change.
+
+December 12 standalone check on 5.8.4 CL58902052 with a saved FCA, two
+owners and a 3000 ms passive lead. First commit from fixture start was
+5281 ms loose and 4031 ms packed. Six owners sharing the packed FCA took
+4656 ms. Each trial produced 60 commits with no invalid, partial or post-first
+misses. Single trials with a fixed lead do not establish live load time.

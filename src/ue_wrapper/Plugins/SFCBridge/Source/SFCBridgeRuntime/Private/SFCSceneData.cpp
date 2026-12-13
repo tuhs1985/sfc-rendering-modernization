@@ -4,6 +4,11 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "HAL/FileManager.h"
+#include "Serialization/Archive.h"
+#include "Windows/WindowsHWrapper.h"
+#include "Windows/AllowWindowsPlatformTypes.h"
+#include <bcrypt.h>
+#include "Windows/HideWindowsPlatformTypes.h"
 #include "Dom/JsonObject.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -53,7 +58,7 @@ bool LoadSFCScene(const FString& Filename,FSFCSceneData& Out,FString& Error,bool
             }
             if(auto Rough=Base->TryGetField(TEXT("ue_roughness"));Rough.IsValid())O->SetField(TEXT("ue_roughness"),Rough);
             for(const TCHAR* Field:{TEXT("damage_uv"),TEXT("damage_mapping_policy")})if(auto V=Base->TryGetField(Field);V.IsValid())O->SetField(Field,V);
-            for(const TCHAR* Field:{TEXT("ue_emission"),TEXT("ue_emission_policy")})
+            for(const TCHAR* Field:{TEXT("ue_emission"),TEXT("ue_emission_policy"),TEXT("ue_image_pack")})
                 if(auto Value=Base->TryGetField(Field);Value.IsValid())O->SetField(Field,Value);
         }
     }
@@ -134,6 +139,22 @@ bool LoadSFCScene(const FString& Filename,FSFCSceneData& Out,FString& Error,bool
     if(!MetadataOnly){
     const TSharedPtr<FJsonObject>* Images=nullptr; int64 Bytes=0;
     if(!O->TryGetObjectField(TEXT("images"),Images)) return Fail(TEXT("Missing images"));
+    TUniquePtr<FArchive> Pack;
+    const TSharedPtr<FJsonObject>* Offsets=nullptr;
+    int64 PackBytes=0;
+    if(O->HasField(TEXT("ue_image_pack"))){
+        const TSharedPtr<FJsonObject>* IndexObject=nullptr;
+        int64 Version=0;
+        if(!O->TryGetObjectField(TEXT("ue_image_pack"),IndexObject)||
+           !Integer(*IndexObject,TEXT("version"),Version)||Version!=1||
+           !Integer(*IndexObject,TEXT("bytes"),PackBytes)||PackBytes<=0||
+           !(*IndexObject)->TryGetObjectField(TEXT("offsets"),Offsets))
+            return Fail(TEXT("Invalid image pack index"));
+        for(TCHAR C:S.Content)if(!FChar::IsHexDigit(C))return Fail(TEXT("Invalid pack identity"));
+        const FString PackPath=FPaths::GetPath(Filename)/(S.Content+TEXT(".sfcimg"));
+        Pack.Reset(IFileManager::Get().CreateFileReader(*PackPath));
+        if(!Pack||Pack->TotalSize()!=PackBytes)return Fail(TEXT("Missing or truncated image pack"));
+    }
     auto ReadImage=[&](const TSharedPtr<FJsonObject>& R,FSFCSceneData::FImage& Image){
         int64 W,H;FString File;
         if(!Integer(R,TEXT("width"),W)||!Integer(R,TEXT("height"),H)||W<=0||H<=0||W>MAX_int32||H>MAX_int32||
@@ -146,7 +167,21 @@ bool LoadSFCScene(const FString& Filename,FSFCSceneData& Out,FString& Error,bool
         if(!R->TryGetStringField(TEXT("original_sha256"),Image.OriginalHash)||Image.OriginalHash.Len()!=64||
            !R->TryGetStringField(TEXT("sha256"),Image.DecodedHash)||Image.DecodedHash.Len()!=64)return Fail(TEXT("Missing image identity"));
         const FString ImagePath=FPaths::GetPath(Filename)/File;
-        if(IFileManager::Get().FileSize(*ImagePath)!=int64(Count)||!FFileHelper::LoadFileToArray(Image.Pixels,*ImagePath)||uint64(Image.Pixels.Num())!=Count)return Fail(TEXT("Missing or invalid image"));
+        int64 Offset=0;
+        if(Pack){
+            if(!Integer(*Offsets,*File,Offset)||Offset>PackBytes||int64(Count)>PackBytes-Offset)
+                return Fail(TEXT("Invalid image pack range"));
+        }
+        if(Pack){
+            Image.Pixels.SetNumUninitialized(int32(Count));
+            if(Pack->Tell()!=Offset)Pack->Seek(Offset);
+            Pack->Serialize(Image.Pixels.GetData(),int64(Count));
+            uint8 Digest[32];
+            if(Pack->IsError()||BCryptHash(BCRYPT_SHA256_ALG_HANDLE,nullptr,0,Image.Pixels.GetData(),
+                uint32(Count),Digest,sizeof(Digest))!=0||
+                !BytesToHex(Digest,32).Equals(Image.DecodedHash,ESearchCase::IgnoreCase))
+                return Fail(TEXT("Invalid image pack payload"));
+        }else if(IFileManager::Get().FileSize(*ImagePath)!=int64(Count)||!FFileHelper::LoadFileToArray(Image.Pixels,*ImagePath)||uint64(Image.Pixels.Num())!=Count)return Fail(TEXT("Missing or invalid image"));
         return true;
     };
     const TSharedPtr<FJsonObject>* Rough=nullptr;

@@ -373,15 +373,18 @@ def run(exe,scene,consumer,fixture,output,*,replacement=False,disconnect=False,l
         if appearance_live_check:
             if not live_updated or live_control.word(36)!=2 or live_control.word(40)!=1:raise ValueError('Native live appearance update was not applied')
             report['live_appearance']=dict(applied_revision=2,accepted=True,publication_during_admission=True)
-        if 'Shipping' in str(exe):
-            report['native_package_receipt']=hashlib.sha256((ROOT/'artifacts/ue-foundation/Shipping/build-receipt.json').read_bytes()).hexdigest()
+        # An isolated timing build must never certify or replace the normal package.
+        windows=next((d for d in runtime_exe(exe).parents if d.name=='Windows' and d.parent.name=='package'),None)
+        standard=windows==(ROOT/'artifacts/ue-foundation/Shipping/package/Windows').resolve()
+        if windows and windows.parent.parent.name=='Shipping':
+            report['native_package_receipt']=hashlib.sha256((windows.parent.parent/'build-receipt.json').read_bytes()).hexdigest()
         report['result']='UE_REPLACEMENT_NATIVE_GATE_QUALIFIED' if replacement else 'UE_ADDITIVE_NATIVE_GATE_QUALIFIED'
         report['evidence']=str(output.relative_to(ROOT))
         (output/'qualified.json').write_text(json.dumps(report,indent=2))
-        if 'Shipping' in str(exe) and not disconnect and not lifetimes and not cohort and not resize and not appearance_profile and not damage_check and not break_models:
+        if standard and not disconnect and not lifetimes and not cohort and not resize and not appearance_profile and not damage_check and not break_models:
             target=QUALIFICATION.with_name('replacement-qualification.json') if replacement else QUALIFICATION
             target.write_text(json.dumps(report,indent=2))
-        if 'Shipping' in str(exe) and not appearance_profile and cohort and owners>=6 and not any((break_models,disconnect,lifetimes,resize,cohort_lifetimes,oracle,missing_member,late_member,readiness_probe,admission_probe,native_admission_probe,main_view_baseline,compact_viewer,pipeline_timing,passive_ms,viewport)) and trace_mode=='off' and ue_latency=='default':
+        if standard and not appearance_profile and cohort and owners>=6 and not any((break_models,disconnect,lifetimes,resize,cohort_lifetimes,oracle,missing_member,late_member,readiness_probe,admission_probe,native_admission_probe,main_view_baseline,compact_viewer,pipeline_timing,passive_ms,viewport)) and trace_mode=='off' and ue_latency=='default':
             mode='replacement' if replacement else 'additive'
             QUALIFICATION.with_name(f'cohort-{mode}-qualification.json').write_text(json.dumps(report,indent=2))
         print(json.dumps({key:value for key,value in report.items() if key not in ('timing_ms','pipeline_ms','files')},indent=2))

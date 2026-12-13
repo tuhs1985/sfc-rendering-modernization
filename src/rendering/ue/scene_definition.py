@@ -9,7 +9,8 @@ from pathlib import Path
 
 
 class DefinitionPublisher:
-    def __init__(self,folder,*,appearance=None):
+    def __init__(self,folder,*,appearance=None,packed_images=False):
+        self.packed_images=packed_images
         from roughness_preparation import RoughnessPreparation
         self.roughness=RoughnessPreparation(appearance)
         self.emission=bool(appearance and appearance['values']['shading']=='Lit')
@@ -88,13 +89,26 @@ class DefinitionPublisher:
             if roughness:definition['ue_roughness']=roughness
             if emission:definition.update(ue_emission=emission,ue_emission_policy='active-secondary-original.v1')
         self.folder.mkdir(parents=True,exist_ok=True)
-        for filename,pixels in payloads.items():
-            if filename in self.images:continue
-            path=self.folder/filename
-            # The session parent owns this fresh working directory. Publish the
-            # definition only after every required base image is completely written.
-            with path.open('xb') as stream:stream.write(pixels)
-            self.images.add(filename)
+        if self.packed_images and payloads:
+            # Session-local file. Publish the index only after the stream closes.
+            pack=self.folder/(content+'.sfcimg')
+            pending=pack.with_suffix('.sfcimg.pending')
+            offsets={}
+            with pending.open('xb') as stream:
+                for filename,pixels in payloads.items():
+                    offsets[filename]=stream.tell()
+                    stream.write(pixels)
+                size=stream.tell()
+            os.replace(pending,pack)
+            definition['ue_image_pack']=dict(version=1,bytes=size,offsets=offsets)
+        else:
+            for filename,pixels in payloads.items():
+                if filename in self.images:continue
+                path=self.folder/filename
+                # The session parent owns this fresh working directory. Publish the
+                # definition only after every required base image is completely written.
+                with path.open('xb') as stream:stream.write(pixels)
+                self.images.add(filename)
         path=self.folder/f'{content}-{owner}-{revision}.json'
         pending=path.with_suffix('.pending');pending.write_text(json.dumps(definition,separators=(',',':')),encoding='utf-8')
         os.replace(pending,path)

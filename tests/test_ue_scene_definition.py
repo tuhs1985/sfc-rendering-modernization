@@ -12,6 +12,30 @@ from scene_definition import DefinitionPublisher
 
 
 class DefinitionTests(unittest.TestCase):
+    def test_packed_bytes_follow_modified_source_and_share_one_definition(self):
+        from hashlib import sha256
+        from appearance_profile import defaults
+        for value in (34, 78):
+            reader,frame,instance=self.fixture()
+            image=reader.images['diffuse']
+            image.bgra=bytes([value])*len(image.bgra)
+            image.decoded_sha256=sha256(image.bgra).hexdigest()
+            with tempfile.TemporaryDirectory() as folder:
+                publisher=DefinitionPublisher(folder,appearance=defaults(),packed_images=True)
+                path=publisher.publish(reader,frame,instance)
+                data=json.loads(path.read_text())
+                index=data['ue_image_pack']
+                raw=(path.parent/(instance['asset']+'.sfcimg')).read_bytes()
+                self.assertEqual((index['version'],index['bytes']),(1,len(raw)))
+                self.assertFalse(list(path.parent.glob('*.bgra')))
+                self.assertFalse(list(path.parent.glob('*.pending')))
+                for group in ('images','ue_roughness','ue_emission'):
+                    for desc in data.get(group,{}).values():
+                        offset=index['offsets'][desc['file']]
+                        pixels=raw[offset:offset+4*desc['width']*desc['height']]
+                        self.assertEqual(sha256(pixels).hexdigest(),desc['sha256'])
+                self.assertTrue(raw.startswith(image.bgra))
+
     def test_active_original_secondary_is_published_without_diffuse_processing(self):
         from appearance_profile import defaults
         reader,frame,instance=self.fixture()

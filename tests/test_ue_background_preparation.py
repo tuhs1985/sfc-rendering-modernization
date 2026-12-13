@@ -30,9 +30,12 @@ class PreparationTests(unittest.TestCase):
         service=SourceService.__new__(SourceService)
         service.process=None;service.frames=0;service.anchor=None;service.published=set();service.discarded_definitions=set()
         service.publisher=NS(publish=publish);service.definition_jobs=PreparationPool(1)
-        snapshot={'instances':[{'revision':1}]}
+        service.definition_queue={}
+        snapshot={'session':'session','source_pid':42,'instances':[{'revision':1,'owner_epoch':7}]}
         service.reader=NS(admit=lambda:None,observe_owners=lambda:[],snapshot=lambda **kw:snapshot,
-                          revisions={1:('hash',7,8,9)},retired_epochs={})
+                          take_definition_requests=lambda:[],
+                          revisions={1:('hash',7,8,9)},retired_epochs={},session='session',source_pid=42,
+                          origins={1:dict(packet_sha256='identity')})
         service.choose_anchor=lambda rows:None
         service._publish_catalogue=lambda rev:admitted.append(rev)
         try:
