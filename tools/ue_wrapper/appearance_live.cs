@@ -26,7 +26,7 @@ internal sealed class AppearanceLive : IDisposable
         view.Write(0,0x31414c55);view.Write(4,1);view.Write(8,Bytes);view.Write(12,Process.GetCurrentProcess().Id);
         for(int i=0;i<4;i++)view.Write(16+i*4,Convert.ToUInt32(token.Substring(i*8,8),16));
     }
-    internal bool Locked(string key){return key=="shading"||key.StartsWith("damage_feather_")||key.StartsWith("damage_roughness_")||key.StartsWith("roughness_map_")||(key=="roughness"&&(bool)initial["roughness_map_enabled"]);}
+    internal bool Locked(string key){return key.StartsWith("damage_surface_")||key=="shading"||(Convert.ToString(initial["damage_projection_mode"])=="Surface stamps" && key.StartsWith("damage_projection_"))||key=="damage_projection_mode"||key.StartsWith("damage_feather_")||key.StartsWith("damage_roughness_")||key.StartsWith("roughness_map_")||(key=="roughness"&&(bool)initial["roughness_map_enabled"]);}
     internal Dictionary<string,object> Constrain(Dictionary<string,object> values)
     {
         var result=new Dictionary<string,object>(values);

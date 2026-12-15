@@ -33,6 +33,7 @@ public:
     bool PollScene(bool& Changed,bool& Stopped,FString& Error);
     const FSFCSourceSnapshot& Snapshot()const{return Scene;}
     const TArray<sfc_source_view::Asset>& NewAssets()const{return Catalog;}
+    const TArray<sfc_source_view::Asset>& SurfaceUpdates()const{return SurfaceCatalog;}
     const FString& SessionName()const{return MapName;}
     uint32 Pid()const{return SourcePid;}
     sfc_source_view::Status Target(sfc_source_view::NativeTarget& Value)const{return Reader.target(Value);}
@@ -52,7 +53,10 @@ private:
     FString MapName;
     FSFCSourceSnapshot Scene;
     TArray<sfc_source_view::Asset> Catalog;
-    TSet<uint32> SeenCatalog,Retired;
+    TArray<sfc_source_view::Asset> SurfaceCatalog;
+    TMap<uint32,sfc_source_view::Asset> SeenCatalog;
+    TMap<uint32,uint32> CatalogGenerations;
+    TSet<uint32> Retired;
     uint32 CatalogCounter=0;
     std::array<uint32_t,sfc_source_view::Owners> SlotEpochs{};
 };

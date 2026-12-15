@@ -758,3 +758,73 @@ change. Diagnostics/recording remain OFF and duration stays untimed. The earlier
 normal-entry activation omission is resolved. Actual normal native IPC decode/ACK
 verified; accepted GPU/gameplay destruction reused without claiming a new live run.
 [Evidence](runs/2026-12-11-codex-normal-break-activation.md).
+
+### Optional UE damage projection — December 11
+
+No native DLL, source transport, D3D9 or GPU-return payload changes. The UE
+consumer optionally adds binding-qualified artistic rest-frame metadata to its
+existing local definition. Source positions, UVs, original images and damage
+state remain reusable and unchanged for other consumers. Session/root-owner
+qualification and per-binding fallback are described in the
+[UE source contract](contracts/UE_SOURCE.md#optional-ue-damage-rest-interpretation--december-11).
+The default remains SFC-derived; optional renderer appearance is not a new source
+capability claim.
+
+[Volumetric damage evidence](runs/2026-12-11-codex-volumetric-damage.md) uses the existing UE frame and source severity unchanged.
+
+Surface stamps adds no native/D3D9 payload. The UE adapter's optional
+[surface mapping](contracts/UE_SOURCE.md#optional-surface-stamp-interpretation--december-11)
+reuses existing source geometry, damage state, images and output transfer.
+
+## Deferred UE Surface binding notifications — December 11
+
+Implementation under qualification. The source-native scene layout/version,
+asset descriptor, source revision and ACK are unchanged. For the opt-in Surface
+stamps consumer, the single producer may advance an existing catalogue slot's
+even guard (2→4) only while its descriptor stays byte-identical. This announces
+an atomically published `<content>-<owner>-<revision>.surface.json` beside the
+canonical base definition. It is not a new asset, suppression authorization or
+frame output. Old readers safely retain the base and ignore this enhancement.
+
+UE scans guards nonblockingly, loads sidecars on existing preparation workers,
+and verifies session/PID/owner/revision/model/source/content/packet/raw geometry
+against the retained binding. It creates a linear nearest-clamp float4 map of
+source-corner atlas UV/region and updates only the binding's materials. Mesh,
+BLAS, source UV0/UV1, camera/pose and native presentation stay retained. Optional
+failures/stale updates do not reject an otherwise admitted ship. Stop cancels
+and drains owned workers before their resources disappear. No callback file I/O
+or wait; diagnostic readbacks and timestamps remain development-only.
+
+[Current evidence](runs/2026-12-11-codex-deferred-damage-startup.md).
+
+The normal UE adapter now reuses the existing verified native FNV checksum
+functions and retains an anchor-prioritized definition queue across unchanged
+source frames. This changes neither source packet bytes nor native/D3D9 payloads,
+source ownership, suppression authorization or GPU completion matching. The
+validated sealed anchor/revision are additive fields in the Python source
+snapshot. Offline/default frame consumers retain their former checksum path.
+Negotiated intact mesh budgets survive enabling break observation; indexed-piece
+qualification is unchanged. See [UE source contract](contracts/UE_SOURCE.md#existing-checksum-acceleration-and-definition-scheduling--december-11)
+and [startup evidence](runs/2026-12-11-codex-ue-model-load-cpu.md).
+
+Preparation may now retain an earlier validated owner observation until its
+asset arrives; this is adapter preparation metadata, never a fresh source frame
+or pose substitution. UE-only base prioritization and retained-texture read
+reuse do not modify this interface, its ACKs or output matching. See the
+[preparation contract](contracts/UE_SOURCE.md#preparation-observations-and-retained-image-reuse--december-11).
+
+UE-only surface coverage fitting now uses content-qualified original-art
+footprints on its optional worker. This changes no shared DLL/D3D9 packet or
+source UVs, frame/owner matching, output leases or suppression. Initial base
+admission does not wait for it. See [source lifecycle](contracts/UE_SOURCE.md#artwork-aware-optional-surface-preparation--december-11).
+
+Bounded UE-only alternate-position scar packing reuses the existing per-corner
+Surface map payload and optional notification lifecycle. No shared DLL or D3D9
+extension; physical source geometry, images and UVs remain unchanged.
+[Backend-only details](runs/2026-12-12-codex-damage-packing.md).
+
+The offline painting-skin experiment is diagnostic-only. Its source-face IDs,
+barycentric correspondence and CPU piecewise lookup are not new public payloads
+or native admission capabilities. No original geometry/UVs, DLL/D3D9 contract,
+frame matching or completed-output handling changes. Whole-FCA geometry and
+exact live transfer remain unqualified; see [offline proof](runs/2026-12-12-codex-fca-wrap-proof.md).

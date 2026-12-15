@@ -675,3 +675,167 @@ imports. Actual normal receiver accepts a native-streamed saved heavy piece and
 ACKs it. The preceding normal-entry activation finding is resolved. Existing
 independentvisual_epoch=null limitation is unchanged.
 [Verification](../runs/2026-12-11-codex-normal-break-activation.md).
+
+## Optional UE damage-rest interpretation — December 11
+
+The neutral source packets, model positions, UV0/UV1, images, damage state and
+fragment lifetime remain unchanged. An opt-in UE definition may carry
+`ue_damage_projection` (`sfc.ue.damage-rest.v1`). This is backend-local metadata,
+not an extension of the native DLL or D3D9 wire. The definition validates its
+session, owner epoch, asset revision and root/parent owner before accepting a
+positive finite uniform `scale`, finite source-unit `offset[3]` and uint32 `seed`.
+Missing, false, invalid or cross-associated metadata retains SFC-derived damage
+for that binding without rejecting its ship or stopping the scene. Metadata is
+never inherited from a shared `asset_reference`.
+
+Intact bindings use their source-local rest coordinates. A fragment may use a
+fixed geometry-qualified rest transform into its parent's field: full unique
+position bijection and oriented triangle subset, not equal bounds, index order
+or a later world pose. The FCA complete partition is separately verified. This
+defines an artistic rest field; it does not prove exact world-space continuity
+at the instant of destruction. Unknown or differently authored BRK shapes use
+the existing mapping. No per-piece normalization or inferred impact location.
+
+The existing preparation worker caches geometry-pair proofs once; binding state
+carries the result and deterministic session/root-owner seed after retirement.
+Optional mesh variants add four adapter UV channels for source rest position and
+flat geometric normal. Source geometry and lighting normals stay untouched; the
+default material/build keeps its existing two channels. Live coordinate changes
+update owner MIDs, not source buffers or textures.
+
+Volumetric reuses this rest metadata and reads only position for coverage.
+The same mesh layout permits comparison with the earlier variants. Original
+image detail varies by tier, while field coverage expands monotonically at
+fixed settings. There is no new source field or inferred impact location.
+
+### Optional surface stamp interpretation — December 11
+ue_surface_damage, schema sfc.ue.surface-damage.v1, contains per-corner atlas UV,
+per-corner region -1/0/1/2 and a derived geometry_key. The hash includes original
+geometry identity and mapping data; it cannot alias different source meshes.
+The owning adapter prepares these attributes once, caches them per geometry and
+settings and copies corresponding parent corners to qualified fragments.
+The normal source positions, UV0, UV1, images and packets are unchanged.
+UE keeps SurfaceUV/SurfaceRegions in an optional local sidecar. Stable UV2
+triangle addresses and UV3 barycentrics are installed with the base mesh. The
+late linear float4 corner-map texture supplies atlas coordinates and region to
+SourceLitSurface without geometry reconstruction. Unknown mappings retain
+SourceLit damage behavior.
+This is a backend interpretation, not a new public/native wire payload.
+
+Adaptive surface layout version2 retries complete source scars at nine
+deterministic scales from nominal size to1/16. Only footprint size changes;
+the original art, alpha and companion association remain intact. The local
+solver also checks open chart boundaries against the full source support.
+Stats include nominal_tile_m, fit_scales and retries. Layout keys
+include resulting UVs and statistics; raw asset/geometry identities remain
+independent of layout, so updating a map does not rebuild source geometry. Cached mapping and parent-corner transfer remain unchanged.
+
+Surface layout version 3 adds estimated_heavy_m2, target_m2 and
+largest_estimated_heavy_m2 statistics. These are original-art paint estimates,
+not source simulation fields. Existing UV/region geometry keys invalidate
+old layout caches automatically. No native packet or render-target change.
+
+## Deferred Surface delivery
+
+The application publishes the canonical base definition independently of Surface
+fitting. A separate single optional worker owns mapper/proof caches; immutable
+reader snapshots isolate fitting from live admission. Only the source poller
+publishes catalogue notifications after checking current binding and parent
+candidate generation. No worker writes native IPC. A late/retired/session-stale
+result cannot advance a notification. Transient qualification failures are
+revisited when admitted parent dependencies change; genuine ambiguity remains
+fallback. Identical retained parent geometry revisions are one candidate.
+
+The UE reader checks sealed guard generations and immutable descriptor bytes.
+An initial guard4 enqueues base first and then optional metadata. Late metadata
+waits for its retained base, permits at most one optional reader worker and never
+uses all four slots. Session admission checks packet identity, raw geometry,
+corner count/order/regions, map key reuse, hardware extent and configured byte
+budgets. No extra ship-count cap. The GPU map is retained per layout key until
+session release; binding retirement cannot redirect it to a reused owner.
+
+Surface metadata does not replace source content or geometry identity. Applying
+it binds a map and material to the existing mesh; no geometry or BLAS rebuild.
+Native insertion still requires the established matching completed colour/depth
+output and keeps its normal fallback. Mapping readiness never authorizes native
+suppression. Failure/stop/drain behavior is unchanged.
+
+## Existing checksum acceleration and definition scheduling — December 11
+The UE service verifies/preloads the existing application-local checksum helper
+once during passive construction. Supported source meshes use the same FNV32;
+scene snapshots use the same FNV64 with the full sealed-buffer checks intact.
+The native library releases the Python GIL. Offline readers keep their previous
+Python default, and other frame_snapshot callers keep their default return data.
+The UE reader omits a tuple it never consumed and exposes the validated sealed
+anchor/revision as additive snapshot fields. No native/D3D9 wire changes.
+
+A single definition writer now retains one pending request per source revision,
+prioritizes the anchor of the actual sealed frame (not a future selection), and
+continues pending current work on polls without a new frame. Living offscreen
+owners remain queued; stale source bindings and retired owners are discarded.
+Requests retain their source identity and initial metadata; rendering still uses
+current live poses. No additional ship cap, blocking wait or process worker.
+
+The legacy FNV32 accelerator supports up to2MiB. Larger negotiated intact meshes
+keep the exact Python checksum. Enabling break observation now forwards the same
+configured intact mesh budget rather than falling back to the2MiB decoder default.
+Dedicated indexed-piece partition admission and its existing bounds stay unchanged.
+[Evidence](../runs/2026-12-11-codex-ue-model-load-cpu.md).
+
+## Preparation observations and retained-image reuse — December 11
+A sealed observation may precede source asset admission. The reader retains its
+validated preparation metadata per living owner until decode completes or the
+owner retires. The definition writer can consume it without another source frame,
+but it never advances output sequence or supplies a new render pose. Unknown or
+malformed unprepared poses remain native; established camera/admitted checks stay.
+
+UE base bindings take priority over queued optional mapping jobs. Cached-content
+metadata can use existing worker capacity independently; uncached geometry remains
+single-flight. Optional dispatch requires its exact admitted owner/revision.
+Retained texture descriptors are immutable worker hints, keyed by exact original
+and decoded image identities, dimensions, canonical filename and linear/source
+role. The existing file extent and resource limits remain. Omitted pixels require
+game-thread resource revalidation; a stale hint retries full reading once. Workers
+do not access UObjects or retain another pixel cache. Session release discards
+the descriptor view. No source ACK, native wire or insertion matching changes.
+[Qualified evidence and limits](../runs/2026-12-11-codex-ue-loading-path-followup.md).
+
+## Artwork-aware optional surface preparation — December 11
+The existing names-only damage manifest is attached before polling. For nondefault
+Surface coverage/size, the existing optional worker derives immutable support
+from all nine original primary BMPs. Decode and hash the same bounded bytes;
+cache identity includes source hashes and launch feather settings. Invalid
+artwork fails only optional mapping with a diagnostic reason, preserving base
+admission. Defaults1/1 skip this work and retain previous arrays. No source wire,
+geometry ownership, ACK, frame identity or rendering callback changes.
+[Qualification and current limits](../runs/2026-12-11-codex-damage-density-correction.md).
+
+The optional Surface packer may rigidly relocate/rotate complete scars only
+when requested coverage remains unmet after the original pass. It retains their
+motif/physical size and rolls back an unproductive extra pass. Temporary qualified
+patch reuse is scoped to one layout; it does not retain source lifetimes or
+change the wire, frame matching, per-corner UV format or base-first publication.
+See [packing qualification](../runs/2026-12-12-codex-damage-packing.md).
+
+## UE 5.8 runtime startup delivery
+
+Base preparation retains validated owner requests across polls, including
+owners temporarily offscreen. A retained request can prepare an asset only.
+It cannot authorize drawing an old pose. The sealed frame anchor goes first.
+The optional enrichment worker can finish work while ships arrive, but may
+start a new task only after decode and base publication queues drain. No
+additional worker is created by default.
+
+A package with a matching build receipt and image_pack_version 1 receives
+one session-local <content>.sfcimg file per distinct captured asset. The JSON
+ue_image_pack index records version, total bytes and byte offsets keyed by the
+existing file names. Each slice is width × height × 4 BGRA bytes. Close and
+rename the file before publishing JSON. UE checks size, bounds and SHA-256.
+Existing loose captures and older packages retain their original file path.
+Distinct assets may duplicate shared pixels. No source IPC or user profile change.
+
+December 12 standalone check on 5.8.4 CL58902052 with a saved FCA, two
+owners and a 3000 ms passive lead. First commit from fixture start was
+5281 ms loose and 4031 ms packed. Six owners sharing the packed FCA took
+4656 ms. Each trial produced 60 commits with no invalid, partial or post-first
+misses. Single trials with a fixed lead do not establish live load time.

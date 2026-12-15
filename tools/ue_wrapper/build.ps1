@@ -46,6 +46,6 @@ if(!$SkipEditor) {
 Run (Join-Path $Engine 'Engine/Build/BatchFiles/RunUAT.bat') @('BuildCookRun',"-project=$project",'-noP4','-platform=Win64',"-clientconfig=$Configuration",'-build','-cook','-map=/Game/BridgeMap','-stage','-pak','-iostore','-archive',"-archivedirectory=$output/package",'-unattended','-utf8output','-nocompileeditor','-UbtArgs=-MaxParallelActions=1 -NoUBA',"-AdditionalCookerOptions=$shaderLimit") (Join-Path $output 'package.log')
 if(Select-String (Join-Path $output 'package.log') -Pattern 'Failed to compile Material' -Quiet) { throw 'Material cook failed.' }
 if(($sourceHashes | ConvertTo-Json -Compress) -cne ((Source-Hashes) | ConvertTo-Json -Compress)) { throw 'Source changed during build; re-run before qualification.' }
-$receipt=@{ engine=$version; configuration=$Configuration; project=$project; package="$output/package/Windows"; source=(git -C $root rev-parse HEAD); source_hashes=$sourceHashes; local_changes=(git -C $root status --short) }
+$receipt=@{ image_pack_version=1; engine=$version; configuration=$Configuration; project=$project; package="$output/package/Windows"; source=(git -C $root rev-parse HEAD); source_hashes=$sourceHashes; local_changes=(git -C $root status --short) }
 $receipt | ConvertTo-Json -Depth 6 | Set-Content (Join-Path $output 'build-receipt.json') -Encoding utf8
 Write-Host "UE package: $output/package/Windows/SFCUEWrapper.exe"

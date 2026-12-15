@@ -1,5 +1,6 @@
 """Explicit read-only UE backend service; no Remix preparation or game output."""
 import ctypes as C
+import json
 import os
 from pathlib import Path
 import struct
@@ -9,6 +10,7 @@ from asset_budget import DEFAULT_BUDGET
 from source_reader import SourceReader
 from background_preparation import PreparationPool
 from scene_definition import DefinitionPublisher
+from deferred_surface import DeferredSurface
 import multi_scene as wire
 from owner_rebind import fnv
 
@@ -24,22 +26,47 @@ def source_environment(inherited,session,source,game):
     return env
 
 
+def supports_image_pack(executable):
+    windows=Path(executable).resolve().parent
+    if windows.parts[-3:]==('SFCUEWrapper','Binaries','Win64'):
+        windows=windows.parents[2]
+    receipt=windows.parent.parent/'build-receipt.json'
+    try:
+        build=json.loads(receipt.read_text(encoding='utf-8-sig'))
+        return (isinstance(build,dict) and build.get('image_pack_version')==1
+                and isinstance(build.get('package'),str) and Path(build['package']).resolve()==windows)
+    except (OSError,ValueError):
+        return False
+
+
 class SourceService:
+    surfaces=None
+
     def __init__(self,receiver,game,pid,folder,executable,*,environment=None):
         from appearance_profile import snapshot_from_environment
         self.appearance_snapshot=snapshot_from_environment(environment if environment is not None else os.environ,folder)
         self.receiver=receiver;self.reader=SourceReader(receiver,game,pid)
         self.reader.enable_background()
+        self.reader.enable_native_checksums()
         self.folder=Path(folder);self.folder.mkdir(exist_ok=True)
         from appearance_profile import load as load_appearance
-        self.publisher=DefinitionPublisher(self.folder/'definitions',appearance=load_appearance(self.appearance_snapshot) if self.appearance_snapshot else None)
+        self.publisher=DefinitionPublisher(self.folder/'definitions',deferred_surface=True,
+            packed_images=supports_image_pack(executable),
+            appearance=load_appearance(self.appearance_snapshot) if self.appearance_snapshot else None)
+        if self.publisher.deferred_surface:
+            self.surfaces=DeferredSurface(self.publisher,self.reader.session)
         self.process=None;self.executable=Path(executable);self.published=set();self.last=None
         self.frames=0;self.anchor=None;self.environment=environment
         self.damage_manifest=None
         if (environment or {}).get('SFC_DAMAGE_TEXTURES')=='1':
             from damage_resources import manifest
             self.damage_manifest=manifest(game,self.folder)
+        if self.damage_manifest and self.publisher.surface:
+            # Names only at startup. The optional surface worker derives the
+            # artwork footprint lazily; base definitions never wait for it.
+            self.publisher.surface.set_manifest(self.damage_manifest)
         self.definition_jobs=PreparationPool(1);self.discarded_definitions=set()
+        self.definition_queue={}
 
     def arguments(self):
         args=[str(self.executable),'-windowed','-ResX=1280','-ResY=800','-nosound','-nolog',
@@ -80,14 +107,55 @@ class SourceService:
             # Same aligned x64 supervisor store used by the existing native host.
             C.c_uint64.from_address(self.receiver.channel.view+10*1024*1024+32).value=chosen[1]|(chosen[7]<<32)
         snapshot=self.reader.snapshot(owners_observed=True)
-        if snapshot is None:return
-        self.frames+=1;self.last=snapshot
-        for instance in snapshot['instances']:
+        if snapshot is not None:
+            self.frames+=1;self.last=snapshot
+            for instance in snapshot['instances']:
+                revision=instance['revision']
+                if revision in self.published or revision in self.discarded_definitions:continue
+                if revision in self.definition_jobs.pending or revision in self.definition_queue:continue
+                # Value identities are captured once. Keep living offscreen
+                # requests; their base asset does not depend on a fresh pose.
+                self.definition_queue[revision]=(snapshot,instance,self.reader.revisions[revision],
+                                                 self.reader.origins[revision]['packet_sha256'])
+        for observed,instance in self.reader.take_definition_requests():
             revision=instance['revision']
-            if revision in self.published or revision in self.discarded_definitions:continue
-            if revision in self.definition_jobs.pending:continue
-            if not self.definition_jobs.submit(revision,
-                    lambda snapshot=snapshot,instance=instance:self.publisher.publish(self.reader,snapshot,instance)):break
+            if (revision in self.published or revision in self.discarded_definitions
+                    or revision in self.definition_jobs.pending or revision in self.definition_queue):continue
+            self.definition_queue[revision]=(observed,instance,self.reader.revisions[revision],
+                                             self.reader.origins[revision]['packet_sha256'])
+        self._dispatch_definition()
+        if self.surfaces:
+            # Drain completed layouts even during arrivals. Start new CPU work
+            # only after known base assets have cleared both preparation queues.
+            prep=getattr(self.reader,'preparation',None)
+            busy=self.definition_queue or self.definition_jobs.pending or (prep and prep.pending)
+            self.surfaces.poll(self.reader,self.receiver.channel,allow_start=not busy)
+
+    def _definition_current(self,request):
+        snapshot,instance,binding,packet=request
+        revision=instance['revision']
+        return (self.reader.session==snapshot['session'] and self.reader.source_pid==snapshot['source_pid']
+                and instance['owner_epoch'] not in self.reader.retired_epochs
+                and self.reader.revisions.get(revision)==binding
+                and self.reader.origins.get(revision,{}).get('packet_sha256')==packet)
+
+    def _dispatch_definition(self):
+        # There remains one writer. Drain pending assets even when snapshot()
+        # reports no new frame, without waiting for another game submission.
+        for revision,request in list(self.definition_queue.items()):
+            if not self._definition_current(request):
+                del self.definition_queue[revision];self.discarded_definitions.add(revision)
+        if not self.definition_queue or len(self.definition_jobs.pending)>=self.definition_jobs.limit:return
+        snapshot=self.last or {}
+        anchor=(snapshot.get('anchor'),snapshot.get('anchor_revision'))
+        if not all(anchor):anchor=self.anchor
+        revision=next((r for r,(_,i,_,_) in self.definition_queue.items()
+                       if (i['owner_epoch'],r)==anchor),next(iter(self.definition_queue)))
+        snapshot,instance,_,_=self.definition_queue[revision]
+        if not self.definition_jobs.submit(revision,
+                lambda snapshot=snapshot,instance=instance:self.publisher.publish(self.reader,snapshot,instance)):return
+        del self.definition_queue[revision]
+        if self.surfaces:self.surfaces.enqueue(self.reader,snapshot,instance)
 
     def _publish_catalogue(self,revision):
         content,owner,model,source=self.reader.revisions[revision]
@@ -98,13 +166,17 @@ class SourceService:
         image_identity=fnv(b''.join(bytes.fromhex(self.reader.images[name].decoded_sha256) for name in sorted(images)))
         raw=wire.ASSET.pack(revision,revision,owner,revision,model,source,origin['packet_bytes'],image_bytes,
             bytes.fromhex(content),int.from_bytes(bytes.fromhex(origin['packet_sha256'])[:8],'little') or 1,image_identity or 1,0)
-        wire.publish(self.receiver.channel,revision,raw[:-8]+struct.pack('<Q',fnv(raw[:-8])))
+        packet=raw[:-8]+struct.pack('<Q',fnv(raw[:-8]))
+        wire.publish(self.receiver.channel,revision,packet)
+        if self.surfaces:self.surfaces.catalogue[revision]=packet
         self.published.add(revision)
 
     def stop(self):
         self.receiver.channel.write(wire.OFFSET+32,struct.pack('<I',1))
+        self.definition_queue.clear()
         # Stop jobs before receiver mapping/resource teardown. No worker owns IPC.
         self.definition_jobs.close()
+        if self.surfaces:self.surfaces.close()
         self.reader.close()
         if self.process is not None and self.process.poll() is None:
             try:self.process.wait(timeout=10)
@@ -124,6 +196,10 @@ class SourceService:
             preparation_max_seconds=self.reader.preparation.maximum_seconds if self.reader.preparation else 0,
             definition_total_seconds=self.definition_jobs.total_seconds,
             definition_max_seconds=self.definition_jobs.maximum_seconds,
+            surface_notifications=self.surfaces.notified if self.surfaces else 0,
+            surface_failures=dict(self.surfaces.failures) if self.surfaces else {},
+            surface_unqualified=dict(self.surfaces.unqualified) if self.surfaces else {},
+            surface_total_seconds=self.surfaces.jobs.total_seconds if self.surfaces else 0,
             unavailable_assets=dict(self.reader.unavailable_assets),
             secondary_evidence={revision:list(origin['secondary_evidence'])
                 for revision,origin in self.reader.origins.items() if origin.get('secondary_evidence')})

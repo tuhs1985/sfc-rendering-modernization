@@ -1,0 +1,30 @@
+## Why
+
+The appearance launcher can prepare two retained examples. Its inputs still include recorded packets, hand-selected contacts and FCA stamp locations, so adding another ship requires engineering work. One explicit preparation action should handle the installed library and subsequent mods.
+
+## What Changes
+
+- Run a read-only full roster census before bulk layout generation, covering ships, pseudo-fighters and stations and accounting for excluded scenery and specials.
+- Establish a mathematical baseline on FCA and test its transfer to other shapes. Separate surface area, visibility and artwork coverage before choosing a placement policy.
+- Inventory every model under the selected game copy's model root, classify variants and report an outcome for each file.
+- Prepare directly from installed models and artwork without prior gameplay. Match disk geometry to runtime corners and retain qualified fragment inheritance.
+- Compare a dedicated damage lookup atlas built from an independent analysis surface with batched UE mesh decals on FCA and XSS before choosing how to render prepared damage. Evaluate a hybrid for localized effects separately.
+- Automate contact discovery, curved placement and visible coverage tuning at the selected scar size. Use the current FCA as a comparison fixture.
+- Qualify complete automatic surface generation before final packing. Preserve independent rotation and compare alternate layouts to the same hull reference.
+- After the UE comparison, support opt-in damage cards with varied artwork and sizes. Preserve the original nine artwork pairs when no pack is selected.
+- Extend the existing Prepare & enable action with progress, cancellation, resumable incremental work and a readable result summary.
+- Keep prepared data inside the wrapper. Preserve existing settings, initial model publication, ordinary stamps and per-model fallback.
+
+## Capabilities
+
+### New Capabilities
+
+- `damage-layout-library` — offline generation, qualification, storage and consumption of reusable damage layouts across the installed model library.
+
+### Modified Capabilities
+
+None. The pending `evaluate-damage-projection` change owns the original optional mapping proof.
+
+## Impact
+
+Affects the appearance launcher, offline model and texture readers, surface preparation, layout index and deferred UE lookup. A reusable MOD reader and exact corner matching require proof. No editor or Blender installation, live capture campaign, game file changes, new rendering interface, artwork changes or automatic generation at launch. No claim of universal geometry support.

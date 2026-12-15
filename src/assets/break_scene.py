@@ -2,7 +2,7 @@
 import json
 import struct
 from pathlib import Path
-from mesh_decode import _decode_mesh
+from mesh_decode import _decode_mesh,STRIDE
 
 
 def decode_runtime_piece(packet,references,*,checksum=None):
@@ -36,11 +36,13 @@ def decode_runtime_piece(packet,references,*,checksum=None):
     return data
 
 
-def decode_runtime_mesh(packet,references,*,checksum=None,allow_break=False):
+def decode_runtime_mesh(packet,references,*,checksum=None,allow_break=False,max_bytes=STRIDE):
     from mesh_decode import decode_mesh
     if allow_break and len(packet)>=256 and struct.unpack_from('<I',packet,13*4)[0]==0x0042EA92:
         return decode_runtime_piece(packet,references,checksum=checksum)
-    return decode_mesh(packet,references,checksum=checksum)
+    # Enabling indexed-piece observation must not reduce the negotiated budget
+    # for intact models. Dedicated piece admission keeps its partition bounds.
+    return decode_mesh(packet,references,checksum=checksum,max_bytes=max_bytes)
 
 
 

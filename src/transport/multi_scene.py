@@ -61,6 +61,23 @@ def publish(channel,identity,raw):
     C.c_int32.from_address(channel.view+base).value=2
 
 
+def notify_definition(channel,revision,expected_raw):
+    """Single catalogue writer signals a new sidecar without changing packet or ack."""
+    if not 1<=revision<=ASSETS or len(expected_raw)!=ASSET.size:
+        raise ValueError('Invalid definition notification')
+    fields=ASSET.unpack(expected_raw)
+    if fields[0]!=revision or fields[3]!=revision or fields[-1]!=fnv(expected_raw[:-8]):
+        raise ValueError('Invalid definition notification identity/checksum')
+    base=OFFSET+ASSET_BASE+(revision-1)*ASSET_SLOT
+    guard=C.c_uint32.from_address(channel.view+base)
+    generation=guard.value
+    if (not generation or generation&1 or generation>0xfffffffc or
+            channel.read(base+8,ASSET.size)!=expected_raw or guard.value!=generation):
+        raise ValueError('Catalogue changed before definition notification')
+    guard.value=generation+1
+    guard.value=generation+2
+
+
 def file_packet(identity,path_id,row,signature,folder,image_count):
     if not 1<=identity<=ASSETS or not 1<=path_id<=ASSETS or any(not row[i] for i in (1,5,6,7)):
         raise ValueError('Multi-scene catalog identity')
@@ -104,7 +121,7 @@ def summary(channel):
                 asset_ready=h[13],asset_rejected=h[14],closed_frame=h[15])
 
 
-def frame_snapshot(channel,minimum=0):
+def frame_snapshot(channel,minimum=0,*,checksum=None,include_identities=True):
     frame=struct.unpack('<I',channel.read(OFFSET+36,4))[0]
     if not frame or frame<minimum:return None
     base=OFFSET+64+(frame%FRAMES)*FRAME_SLOT
@@ -115,6 +132,9 @@ def frame_snapshot(channel,minimum=0):
     sequence,offered,number,anchor,revision,count=struct.unpack_from('<QQ4I',raw)
     if not sequence or not offered or number!=frame or not anchor or not revision or not 1<=count<=OWNERS:
         return None
-    if fnv(raw[:-8])!=struct.unpack_from('<Q',raw,FRAME_BYTES-8)[0]:return None
-    identities=tuple(struct.unpack_from('<96I',raw,32+i*384)[j] for i in range(count) for j in (1,5,6,7))
+    digest=fnv if checksum is None else checksum
+    if digest(raw[:-8])!=struct.unpack_from('<Q',raw,FRAME_BYTES-8)[0]:return None
+    identities=()
+    if include_identities:
+        identities=tuple(struct.unpack_from('<96I',raw,32+i*384)[j] for i in range(count) for j in (1,5,6,7))
     return frame,identities,raw

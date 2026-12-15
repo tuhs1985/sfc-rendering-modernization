@@ -24,18 +24,55 @@ double DamageTransitionSeconds(){
 void USFCWorldSubsystem::BindOwnerMaterials(UStaticMeshComponent* Component,const FSFCRetainedAsset& Asset,FInstance& State){
     const bool Own=SFCAppearance().Lit()&&!Asset.Data.DamageUV.IsEmpty();State.OwnMaterials=Own;
     Component->SetCustomPrimitiveDataVector4f(sfc_ue_damage::Transition::PrimitiveDataIndex,FVector4f(0,0,0,0));
+    UTexture2D* Surface=Source?Source->SurfaceMap(State.SurfaceLayoutKey):nullptr;
+    UMaterialInterface* ProjectionMaterial=nullptr;
+    if(Own&&State.DamageProjection.Qualified){
+        const auto Mode=SFCAppearance().Choice(TEXT("damage_projection_mode"));
+        if(Mode==TEXT("Surface stamps")&&Surface)ProjectionMaterial=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Bridge/SourceLitSurface.SourceLitSurface"));
+        else if(Mode==TEXT("Hard-axis"))ProjectionMaterial=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Bridge/SourceLitHard.SourceLitHard"));
+        else if(Mode==TEXT("Volumetric"))ProjectionMaterial=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Bridge/SourceLitVolume.SourceLitVolume"));
+        else if(Mode==TEXT("Triplanar"))ProjectionMaterial=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Bridge/SourceLitTriplanar.SourceLitTriplanar"));
+    }
+    State.SurfaceBound=Surface&&ProjectionMaterial&&!Asset.Materials.IsEmpty();
     for(int32 G=0;G<Asset.Materials.Num();++G){
         auto* Original=Asset.Materials[G].Get();
-        if(!Own||!Original){Component->SetMaterial(G,Original);continue;}
+        if(!Own||!Original){State.SurfaceBound=false;Component->SetMaterial(G,Original);continue;}
+        auto* Parent=ProjectionMaterial?ProjectionMaterial:Original->GetMaterial();
         auto* Instance=Cast<UMaterialInstanceDynamic>(Component->GetMaterial(G));
-        if(!Instance||Instance==Original||Instance->GetOuter()!=Component)
-            Instance=UMaterialInstanceDynamic::Create(Original->GetMaterial(),Component);
-        if(!Instance){Component->SetMaterial(G,Original);State.OwnMaterials=false;continue;}
+        if(!Instance||Instance==Original||Instance->GetOuter()!=Component||Instance->GetMaterial()!=Parent->GetMaterial())
+            Instance=UMaterialInstanceDynamic::Create(Parent,Component);
+        if(!Instance){State.SurfaceBound=false;Component->SetMaterial(G,Original);State.OwnMaterials=false;continue;}
         // UE rejects a dynamic instance as a parent. Copy the small set of
         // overrides from the shared asset MID; keep a static material parent.
         Instance->CopyInterpParameters(Original);Instance->SetScalarParameterValue(TEXT("UseDamage"),0);
         for(int32 Tier=0;Tier<3;++Tier){
             Instance->SetScalarParameterValue(*FString::Printf(TEXT("UseDamageEmission%d"),Tier),0);
+        }
+        if(ProjectionMaterial&&Surface){
+            Instance->SetTextureParameterValue(TEXT("DamageSurfaceMap"),Surface);
+            Instance->SetScalarParameterValue(TEXT("DamageSurfaceMapWidth"),Surface->GetSizeX());
+            Instance->SetScalarParameterValue(TEXT("DamageSurfaceMapHeight"),Surface->GetSizeY());
+            State.SurfaceBound&=Instance->K2_GetTextureParameterValue(TEXT("DamageSurfaceMap"))==Surface&&
+                Instance->K2_GetScalarParameterValue(TEXT("DamageSurfaceMapWidth"))==Surface->GetSizeX()&&
+                Instance->K2_GetScalarParameterValue(TEXT("DamageSurfaceMapHeight"))==Surface->GetSizeY();
+        }else if(ProjectionMaterial){
+            const auto& A=SFCAppearance();const auto& P=State.DamageProjection;
+            if(A.Choice(TEXT("damage_projection_mode"))==TEXT("Volumetric")){
+                Instance->SetScalarParameterValue(TEXT("DamageEdgeStart"),A.Number(TEXT("damage_feather_start_percent"))*.01);
+                Instance->SetScalarParameterValue(TEXT("DamageEdgeStop"),A.Number(TEXT("damage_feather_percent"))*.01);
+                Instance->SetScalarParameterValue(TEXT("DamageScorchRoughness"),A.Number(TEXT("damage_roughness_dark")));
+            }
+            Instance->SetScalarParameterValue(TEXT("DamageFrameScale"),P.Scale);
+            Instance->SetVectorParameterValue(TEXT("DamageFrameOffset"),FLinearColor(P.Offset.X,P.Offset.Y,P.Offset.Z));
+            Instance->SetScalarParameterValue(TEXT("DamageProjectionTile"),A.Number(TEXT("damage_projection_tile")));
+            Instance->SetScalarParameterValue(TEXT("DamageProjectionSharpness"),A.Number(TEXT("damage_projection_sharpness")));
+            auto Vector=[&](const TCHAR* Stem){const FString S=Stem;return FLinearColor(A.Number(S+TEXT("x")),A.Number(S+TEXT("y")),A.Number(S+TEXT("z")));};
+            Instance->SetVectorParameterValue(TEXT("DamageProjectionRotation"),Vector(TEXT("damage_projection_rotation_")));
+            Instance->SetVectorParameterValue(TEXT("DamageProjectionOffset"),Vector(TEXT("damage_projection_offset_")));
+            FRandomStream Random(P.Seed);const float Amount=A.Number(TEXT("damage_projection_variation"));
+            // Explicit evaluation order keeps XYZ deterministic on all compilers.
+            const float X=Random.FRandRange(-Amount,Amount),Y=Random.FRandRange(-Amount,Amount),Z=Random.FRandRange(-Amount,Amount);
+            Instance->SetVectorParameterValue(TEXT("DamageProjectionVariation"),FLinearColor(X,Y,Z));
         }
         Component->SetMaterial(G,Instance);
     }
@@ -101,8 +138,9 @@ FString DamageLogRoot(){
 void USFCWorldSubsystem::RecordDamage(const FSFCSourceInstance& Input,const FInstance& State,bool Qualified){
     const FString Root=DamageLogRoot();if(Root.IsEmpty())return;
     ++DamageTelemetryEvents;
-    const FString Text=FString::Printf(TEXT("{\"frame\":%u,\"sequence\":%llu,\"owner\":%u,\"revision\":%u,\"scalar_bits\":%u,\"family\":%u,\"qualified\":%s,\"applied_tier\":%d,\"native_fixed_heavy\":%s,\"applied_family\":%d,\"library_generation\":%u,\"observed_seconds\":%.9f}\n"),
-        DamageSourceFrame,DamageSourceSequence,Input.Owner,Input.Revision,Input.Damage.scalar,Input.Damage.family,Qualified?TEXT("true"):TEXT("false"),State.DamageTier,State.FixedBreakDamageFamily>=0?TEXT("true"):TEXT("false"),State.DamageFamily,State.DamageGeneration,FPlatformTime::Seconds());
+    const FString Text=FString::Printf(TEXT("{\"frame\":%u,\"sequence\":%llu,\"owner\":%u,\"revision\":%u,\"scalar_bits\":%u,\"family\":%u,\"qualified\":%s,\"applied_tier\":%d,\"native_fixed_heavy\":%s,\"applied_family\":%d,\"library_generation\":%u,\"surface_bound\":%s,\"surface_layout_key\":\"%s\",\"observed_seconds\":%.9f}\n"),
+        DamageSourceFrame,DamageSourceSequence,Input.Owner,Input.Revision,Input.Damage.scalar,Input.Damage.family,Qualified?TEXT("true"):TEXT("false"),State.DamageTier,State.FixedBreakDamageFamily>=0?TEXT("true"):TEXT("false"),State.DamageFamily,State.DamageGeneration,
+        State.SurfaceBound?TEXT("true"):TEXT("false"),*State.SurfaceLayoutKey,FPlatformTime::Seconds());
     const uint64 Bytes=FTCHARToUTF8(*Text).Length();if(DamageTelemetryBytes+Bytes>2*1024*1024){++DamageTelemetryDropped;return;}
     IFileManager::Get().MakeDirectory(*Root,true);
     if(FFileHelper::SaveStringToFile(Text,*(Root/TEXT("applied-damage.jsonl")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM,&IFileManager::Get(),FILEWRITE_Append))DamageTelemetryBytes+=Bytes;
@@ -122,11 +160,16 @@ TSharedPtr<FJsonObject> USFCWorldSubsystem::DamageReceipt()const{
         V->SetNumberField(TEXT("slot"),I);V->SetBoolField(TEXT("owner_materials"),S.OwnMaterials);V->SetNumberField(TEXT("tier"),S.DamageTier);
         V->SetNumberField(TEXT("family"),S.DamageFamily);V->SetBoolField(TEXT("transition_active"),S.DamageBlend.active);
         V->SetBoolField(TEXT("native_fixed_heavy"),S.FixedBreakDamageFamily>=0);
+        V->SetBoolField(TEXT("damage_rest_qualified"),S.DamageProjection.Qualified);
+        V->SetNumberField(TEXT("damage_rest_root"),S.DamageProjection.RootOwner);
+        V->SetBoolField(TEXT("surface_bound"),S.SurfaceBound);
+        V->SetStringField(TEXT("surface_layout_key"),S.SurfaceLayoutKey);
         TArray<TSharedPtr<FJsonValue>> Weights;for(float Weight:S.DamageBlend.weights)Weights.Add(MakeShared<FJsonValueNumber>(Weight));
         V->SetArrayField(TEXT("weights"),Weights);Rows.Add(MakeShared<FJsonValueObject>(V));}
     R->SetArrayField(TEXT("instances"),Rows);R->SetNumberField(TEXT("geometry_builds"),Source?Source->AssetBuilds:0);
     R->SetNumberField(TEXT("library_generation"),Source?Source->DamageGeneration:0);R->SetNumberField(TEXT("library_seconds"),Source?Source->DamagePreparationSeconds:0);
     R->SetNumberField(TEXT("transition_seconds"),DamageTransitionSeconds());
+    R->SetStringField(TEXT("projection_mode"),SFCAppearance().Lit()?SFCAppearance().Choice(TEXT("damage_projection_mode")):TEXT("SFC-derived"));
     R->SetNumberField(TEXT("mask_feather_percent"),SFCAppearance().Present?SFCAppearance().Number(TEXT("damage_feather_percent")):5);
     R->SetNumberField(TEXT("mask_feather_start_percent"),SFCAppearance().Present?SFCAppearance().Number(TEXT("damage_feather_start_percent")):0);
     R->SetNumberField(TEXT("damage_emissive_strength"),SFCAppearance().Present?SFCAppearance().Number(TEXT("damage_emissive_strength")):1);
@@ -148,12 +191,17 @@ bool USFCWorldSubsystem::SetDamageFixture(int32 Tier,const FString& Manifest,FSt
     }
     const auto* Asset=Source->Asset(Source->Data().Content);
     if(!Asset||Asset->Data.DamageUV.IsEmpty()){Error=TEXT("Damage fixture lacks optional source projection");return false;}
+    const auto& Data=Asset->Data;
+    const auto* Bound=Source->Binding(Data.OwnerEpoch,Data.Revision,Data.ModelIdentity,Data.SourceIdentity);
+    if(!Bound){Error=TEXT("Damage fixture lacks retained source binding");return false;}
     if(Instances.Num()!=Owners.Num())Instances.SetNum(Owners.Num());
     for(int32 I=0;I<Owners.Num();++I){
         auto* Component=Cast<UStaticMeshComponent>(Owners[I]->GetRootComponent());if(!Component)return false;
-        auto& State=Instances[I];State.Eligible=true;State.Content=Asset->Data.Content;State.FixedBreakDamageFamily=Asset->Data.FixedBreakDamageFamily;
+        auto& State=Instances[I];State.Eligible=true;State.Content=Asset->Data.Content;State.FixedBreakDamageFamily=Bound->FixedBreakDamageFamily;State.DamageProjection=Bound->DamageProjection;
+        const bool SurfaceChanged=State.SurfaceLayoutKey!=Bound->SurfaceLayoutKey;
+        State.SurfaceLayoutKey=Bound->SurfaceLayoutKey;
         State.Requested=State.Applied=Source->Data().Revision;
-        if(!State.OwnMaterials)BindOwnerMaterials(Component,*Asset,State);
+        if(SurfaceChanged||!State.OwnMaterials)BindOwnerMaterials(Component,*Asset,State);
         FSFCSourceInstance Input;Input.Owner=Source->Data().OwnerEpoch;Input.Revision=Source->Data().Revision;
         Input.Damage={Input.Owner,Input.Revision,0,0,1};const float Scalar=Tier<0?0.f:(Tier+1)*.25f;
         FMemory::Memcpy(&Input.Damage.scalar,&Scalar,4);ApplyOwnerDamage(Component,Input,State);

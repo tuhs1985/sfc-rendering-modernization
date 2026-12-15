@@ -4,6 +4,30 @@ This is the development configure-and-launch tool for the UE wrapper, not a new
 Remix alpha release. It uses the existing verified SFC copy and replacement path.
 The starting Lit profile is adjustable, not a sponsor-approved SFC appearance match.
 
+## Optional curved damage
+
+In the appearance launcher, open **Damage → Damage projection**. Choose
+**Surface stamps** with the saved `surface-packing-proof-20261212.json`
+layout settings, then click **Prepare & enable**. The window shows progress
+and stays responsive. Wait for completion before **Save & Launch**. Use
+**Disable** to return to ordinary stamps. Both actions apply to the next
+session and leave your saved profile alone. The selection is shared across
+profiles. Only matching geometry, layout settings and artwork use it.
+
+The buttons run [curved_damage.cmd](../tools/ue_wrapper/curved_damage.cmd)
+in the background. The command still accepts `prepare`, `disable` or `status`.
+Save & Launch never invokes preparation. Disabling keeps the files.
+
+This development proof uses retained FCA and FBCH packets, the verified cuts
+and the original damage atlas. It cannot generate arbitrary mod layouts yet.
+The FCA layout continues scars across 14 painted contacts, including both
+nacelle shells, fairings and pylons. Two independent pylon marks merge into
+the nacelle scars. This layout is specific to the saved FCA packing proof.
+Output and temporary files stay within
+`artifacts/ue-foundation/data/curved-layouts` in development. The portable
+path is `data/curved-layouts` within the wrapper package. Never put generated
+data beside StarFleetOP.exe, in game assets or in saves.
+
 ## Open the window
 
 ```cmd
@@ -438,3 +462,97 @@ capture/decoding. It retains the normal service, recording OFF and no timer;
 dedicated test services are not imported. Saved calibration remains unchanged.
 Actual normal shared-memory/native decoding and the existing live destruction
 checkout qualify this activation. [Verification](runs/2026-12-11-codex-normal-break-activation.md). [Final review](runs/2026-12-11-codex-ship-closeout.md).
+
+## Optional damage projection comparison
+
+**Damage → Damage projection** offers a launch-time choice:
+
+- **SFC-derived** remains the default and preserves the existing projection.
+- **Hard-axis** selects one geometric plane, fixes dominant-axis ties and uses
+  a physical tile length.
+- **Triplanar** blends three ship-local planes, reducing abrupt direction seams
+  at additional sampling cost. It can soften or duplicate marks near blends.
+- **Volumetric** grows connected scorched regions in ship space. Original damage
+  colour, illumination and roughness supply detail within those regions. The
+  feather handles also control the scorch edge. Dark roughness sets the char
+  between marks. Start with the separate volumetric comparison profile.
+  This does not locate actual impacts or cut holes through the ship.
+
+In the optional modes, tile length (metres), XYZ rotation (degrees), XYZ offset
+(metres) and owner variation (metres) apply live. Blend sharpness applies only to
+Triplanar. These change the full image's mapping, not source severity or a literal
+single-scar size. Owner variation is stable during the session; qualified pieces
+inherit the parent's seed and rest mapping. Unqualified pieces use SFC-derived
+mapping. Relaunch to change mapping mode; scalar adjustments do not rebuild assets.
+
+Colour, derived transparency weight, original damage SI and damage roughness use
+the same field. Axis blends are alpha-premultiplied before the existing opaque
+layer/tier/repair treatment, avoiding black-border colour bleed. Default mapping
+uses nine damage sample nodes; Hard-axis nine; Triplanar and Volumetric twenty-seven each. These are
+graph counts, not a multiplier for total frame cost. Extra optional vertex UV
+data is 32 bytes per source corner before engine overhead (FCA: 611,520 bytes).
+
+Older profiles gain defaults in memory only. Opening the tool and live tuning do not auto-save. **Save & Launch explicitly
+saves the selected profile** before creating the working snapshot; use the separate
+comparison profile or Save As to retain an untouched calibration. This is an
+opt-in prototype awaiting visual acceptance, not a new default or universal BRK
+correspondence claim. [Implementation record](runs/2026-12-11-codex-damage-projection-implementation.md).
+
+## Surface stamps
+Select surface-rim-proof-20261211.json for the next checkout. It copies the
+existing tuning, selects Surface stamps and uses a separate 30-degree Y layout
+rotation that places original artwork across the saved FCA rim. The plain
+surface-test-20261211.json retains the prior zero-rotation layout.
+No original profile is migrated. Surface stamps prepares tile, XYZ rotation,
+offset and variation at launch. Shading and damage fade remain live.
+Source artwork determines colour and alpha; empty texels leave the hull alone.
+Placements are deterministic per geometry. Curved patches need some distortion.
+Unqualified patches are skipped; if no layout qualifies, existing SFC damage
+mapping remains for that owner. Tile extremes can yield no qualified placements.
+
+Adaptive fitting retains your saved tile setting as the nominal size. A mark
+that cannot fit a narrow surface is retried smaller, through1/16 nominal size.
+This may make marks on pylons or fighters smaller than those on a broad saucer.
+The whole source scar is resized; chart boundaries do not crop visible paint.
+Fitting remains launch-time. Shading controls retain their previous behavior.
+
+The current Surface stamps comparison balances estimated paint area and spacing
+before size retries. The 100m tile remains nominal and profiles are not migrated.
+Different motifs start at comparable visual mass, so their physical image-sheet
+scales can differ. The current density trial holds the prior FCA heavy total
+roughly fixed. Compact-burst repetition and lightly marked distant surfaces
+remain known limitations.
+
+
+## Deferred Surface preparation
+Surface stamps prepares optional artwork layout concurrently with base publication.
+The first ship does not wait for that fit. Until a qualified map arrives it uses
+the existing SFC-derived damage mapping; then materials receive the map on the
+same retained mesh. Layout controls remain launch-time and shading remains live.
+No saved profile values change. Parent geometry repeats are deduplicated for
+fragment qualification; missing/ambiguous ancestry keeps native-style mapping.
+Cooked/live readiness and limitations belong to the linked handoff/run record.
+
+## Independent Surface coverage and size — December 11
+Launch-only damage_surface_density and damage_surface_scar_scale default1 preserve
+old layouts. Density1.5 targets roughly50% more visibly damaged hull area, not50%
+more marks. Scar scale1.25 first grows existing scars25% linearly. Larger scars
+may already exceed the coverage target; fitting limits can retain original size.
+The exact saved Y30 profile independently estimates FCA+53% and HCA+51% painted
+coverage with25% larger scars. Visual checkout remains open.
+
+Conservative footprints use original alpha across all nine damage maps, wrapped
+filtering and atlas partitions. Hashes/feather identify the launch-time cache.
+This work occurs only on the optional surface worker after base admission;
+unsupported sources preserve the base ship. Shading remains live as before.
+[Correction, scope and measurements](runs/2026-12-11-codex-damage-density-correction.md).
+
+### Alternate-position packing — December12
+When grown scars and ordinary additions leave requested coverage unmet, Surface
+stamps can compact reservations using alternate in-face centers and rotations,
+then add complete scars at the same physical mass. Existing marks keep their
+size and motif. The bounded optional pass restores the prior layout if it adds
+nothing. No new controls, altered density meaning or saved-profile migration.
+Current density1.5/size1.25 remains exactly unchanged; separate
+surface-packing-proof-20261212.json selects density2 only for visual comparison.
+[Measured coverage, cost and limits](runs/2026-12-12-codex-damage-packing.md).

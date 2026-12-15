@@ -11,6 +11,7 @@ bool FSFCAppearanceValidation::RunTest(const FString& Parameters){
     if(P.Valid){TestEqual(TEXT("Scalar value"),P.Number(TEXT("roughness")),.6);TestTrue(TEXT("First light enabled"),P.Bool(TEXT("light0_enabled")));}
     if(P.Valid){
         TestEqual(TEXT("Legacy damage feather default"),P.Number(TEXT("damage_feather_percent")),5.0);
+        TestEqual(TEXT("Legacy damage projection remains SFC-derived"),P.Choice(TEXT("damage_projection_mode")),FString(TEXT("SFC-derived")));
         TestEqual(TEXT("Legacy damage duration default"),P.Number(TEXT("damage_transition_seconds")),.15);
         TestEqual(TEXT("Legacy damage emission default"),P.Number(TEXT("damage_emissive_strength")),1.0);
     }

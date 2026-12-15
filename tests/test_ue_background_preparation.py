@@ -22,6 +22,32 @@ class PreparationTests(unittest.TestCase):
                 self.assertEqual(service.definition_jobs.limit,1)
             finally:service.reader.close();service.definition_jobs.close()
 
+    def test_damage_manifest_attachment_does_not_load_artwork_at_startup(self):
+        from source_service import SourceService
+        from types import SimpleNamespace as NS
+        from unittest.mock import patch
+        from appearance_profile import defaults
+        with tempfile.TemporaryDirectory() as folder:
+            folder=Path(folder)
+            profile=defaults()
+            profile['values'].update(damage_projection_mode='Surface stamps',
+                                     damage_surface_density=1.5,damage_surface_scar_scale=1.25)
+            # Use the actual profile writer/loader contract below.
+            import json
+            path=folder/'appearance.json';path.write_text(json.dumps(profile))
+            receiver=NS(retain_assets=False,name='Local\\SFCBridge_'+'a'*32)
+            with patch('damage_resources.manifest',return_value=folder/'sources.json'), \
+                 patch('damage_footprint.load',side_effect=AssertionError('startup image IO')) as load:
+                service=SourceService(receiver,Path('.'),42,folder,Path('ue.exe'),
+                    environment={'SFC_DAMAGE_TEXTURES':'1','SFC_UE_APPEARANCE_PROFILE':str(path)})
+                try:
+                    self.assertEqual(service.publisher.surface._manifest,folder/'sources.json')
+                    self.assertFalse(service.publisher.surface._footprint_attempted)
+                    load.assert_not_called()
+                finally:
+                    service.reader.close();service.definition_jobs.close()
+                    if service.surfaces:service.surfaces.close()
+
     def test_slow_definition_write_keeps_live_frames_moving_and_discards_retired_owner(self):
         from source_service import SourceService
         from types import SimpleNamespace as NS
@@ -30,9 +56,12 @@ class PreparationTests(unittest.TestCase):
         service=SourceService.__new__(SourceService)
         service.process=None;service.frames=0;service.anchor=None;service.published=set();service.discarded_definitions=set()
         service.publisher=NS(publish=publish);service.definition_jobs=PreparationPool(1)
-        snapshot={'instances':[{'revision':1}]}
+        service.definition_queue={}
+        snapshot={'session':'session','source_pid':42,'instances':[{'revision':1,'owner_epoch':7}]}
         service.reader=NS(admit=lambda:None,observe_owners=lambda:[],snapshot=lambda **kw:snapshot,
-                          revisions={1:('hash',7,8,9)},retired_epochs={})
+                          take_definition_requests=lambda:[],
+                          revisions={1:('hash',7,8,9)},retired_epochs={},session='session',source_pid=42,
+                          origins={1:dict(packet_sha256='identity')})
         service.choose_anchor=lambda rows:None
         service._publish_catalogue=lambda rev:admitted.append(rev)
         try:

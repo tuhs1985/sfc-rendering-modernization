@@ -1,5 +1,42 @@
 # Diagnostic tools reference
 
+## Mapped loading and retained-image checkout — December 11
+`start_loading_checkout.cmd` reuses the existing 90-second performance session
+with the unchanged surface-rim-proof-20261211 profile. It records bounded native
+timing and 1 Hz performance samples; normal appearance play remains untimed and
+recording OFF. No screenshots or profile writes are added by this wrapper.
+
+`compare_model_load.py` accepts `--exe`, `--content`, `--order`, `--modes` and
+`--late-member` for bounded matched comparisons. It prepares missing archival
+damage bounds in memory, leaving captures intact, and requires all six applied
+surface bindings plus normal UE exit. Streaming late arrival withholds a real
+transfer until 20 prior owner insertions, with release evidence. First parent
+observation measures an owner insertion, not first visible pixels or a full
+frame. Selected package/receipt hashes are recorded; native fixture clock is
+separate. Keep historical unmapped comparisons scoped to base delivery.
+
+Registry image_reads/image_reuses/image_reused_bytes count application work,
+not physical disk traffic. json_total_ms/image_total_ms are overlapping worker
+totals. Diagnostic-only extended shutdown observation is not a timeout fix.
+[Measured results and remaining uncertainty](runs/2026-12-11-codex-ue-loading-path-followup.md).
+
+## Optional damage-projection qualification
+
+`tools/ue_wrapper/qualify_damage_projection.py` is development-only.
+Use `--modes Volumetric` after the positional arguments to isolate the
+new material in `live` and `pieces`. The mirrored `compare` includes all four modes. Its `prepare`,
+`compare`, `live`, `pieces`, `invalid` and `pattern` commands reuse saved source
+packets, original images, existing receiver and bounded standalone GPU fixtures.
+No SFC launch. Fresh output directory required. Private profile copies isolate
+static tier/emission/grid checks; saved settings and game art remain unchanged.
+Live proof checks IPC/pixel identity and retained resource counts. Pattern proof
+compares unambiguous interiors only, not every occluded/world-birth relationship.
+`tests/ue_damage_projection_math.cpp` exercises the portable normal helper and
+can consume the private saved-face fixture. Normal play does not import these
+tools or record their images/timestamps. The optional application rest qualifier
+runs once per geometry pair, only when that mapping is selected.
+[Commands/results/limits](runs/2026-12-11-codex-damage-projection-implementation.md).
+
 ## Damage live-control qualification
 
 qualify_damage_controls.py uses the existing bounded offline live-appearance
@@ -1122,3 +1159,135 @@ packets/original assets were not removed. Historical first-proof/shadow staged
 executables are retired; use current qualifiers or rebuild an explicitly required
 historical executable rather than silently substituting a different binary.
 [Audit and verification](runs/2026-12-11-codex-pre-closeout-cleanup.md).
+
+## Surface artwork probe
+damage_surface_spike.py and inspect_damage_surface.py are development CPU tools.
+qualify_surface_detail.py tests one diagnostic chart through existing UE material
+using private atlas-separated copies. It validates actual applied heavy damage.
+Normal play uses src/rendering/ue/damage_surface.py and
+damage_surface_preparation.py, with no tools imports. qualify_damage_projection.py
+live/pieces --modes "Surface stamps" checks launch locking, retained resources
+and actual saved-piece pixels. Existing original UVs and source files are checked.
+A diagnostic closing window may need a further bounded 30-second resource drain
+after normal close was already posted. No termination or game close policy changes.
+
+## Offline adaptive surface coverage
+audit_surface_coverage.py takes a profile, original standard heavy damage.bmp,
+an output JSON and saved neutral .bin packets. It decodes geometry without
+loading ship textures, starts no GPU/game processes and never writes settings.
+Use --baseline-definition with a prior prepared definition to compare the exact
+archived UV layout, checking its packet SHA-256. Reports distinguish assigned
+chart faces from actual pigment, approximate ink area, preparation/cache time
+and101samples/shared edge. It currently qualifies the standard256px atlas only.
+
+The surface coverage audit now reports continuous-chart paint masses and
+paint-weighted physical-to-UV axis ratios. It remains development-only.
+For static still comparisons, use private zero-fade profiles or verify settled
+weights [0,0,1]; the tier number alone does not prove full heavy pixels.
+The user's ordinary fade must remain in normal/live tests.
+
+
+## Deferred damage-map qualification
+`tools/ue_wrapper/qualify_deferred_surface.py` runs saved FCA/four pieces through
+actual SourceService IPC and a packaged UE registry, with a deliberately blocked
+map followed by immediate preparation. It never launches SFC. Required arguments
+are `--exe`, `--profile`, `--game` (read-only asset root), `--output` (fresh folder);
+optional `--mode delayed|immediate|both`, `--prepared` defaults to the retained
+density-prepared index. Private fixture profiles force Lit/Surface/zero fade;
+saved profiles stay untouched. GPU readbacks and artificial gates are not live
+performance timings. Verify base visibility before release, exact material layout
+keys, all4fixed-heavy pieces, changed pixels and stable mesh/image build counts.
+The first scan may see guard4: both base and patch must be admitted in order.
+
+Surface array verification and detailed UV mismatch text run only under
+SFCDiagnostics; UE5.8 may retain additional backing UV channels, so validate the
+required values rather than requiring exactly6channels. Existing bounded damage
+telemetry includes surface_bound and surface_layout_key. Default untimed
+appearance calibration still writes no diagnostic capture.
+Evidence: [deferred startup record](runs/2026-12-11-codex-deferred-damage-startup.md).
+
+
+## Matched model-load comparison
+`tools/ue_wrapper/compare_model_load.py --profile <existing profile.json>
+--output <fresh artifacts folder> --trials 1|2` compares legacy scheduling/Python
+checksums, native checksums alone and native checksums with the current queue.
+It loads the SHA-pinned pre-change poll from the retained local backup only in
+this diagnostic process. Temporary patches never enter the shipped service.
+Uses six shared versus alternating two saved assets, both scheduling orders,
+5ms parent polling and3s passive warmup. Parent-observed first commit and
+first catalogue share a clock; full-fleet native completion has a different
+origin. First UE admission time is unavailable: worker/admission durations must
+not be presented as timestamps. Root summary and per-case model-load.json
+record actual first snapshots and catalogue order, so unavailable assets are
+not silently considered scheduling-ready. Normal launch never imports the tool.
+[Evidence](runs/2026-12-11-codex-ue-model-load-cpu.md).
+
+### Artwork-aware coverage audit
+`tools/ue_wrapper/audit_surface_coverage.py` accepts `--damage-manifest` to use the
+same qualified source footprint as nondefault runtime Surface fitting. Without
+that option it audits the conservative fallback, not the production artwork
+path. Always pass the actual saved profile (including Y30 here); density/size
+are forwarded. CPU samples and paint proxies are not visual acceptance. The
+heavy atlas is a diagnostic proxy only; independent nine-map measurements and
+actual UE readbacks are scoped in the [correction record](runs/2026-12-11-codex-damage-density-correction.md).
+
+## Offline FCA painting-skin fixture — December12
+Development-only sources: tools/ue_wrapper/wrap_proof/, qualify_wrap_skin.py,
+wrap_mapping.py, qualify_wrap_mapping.py and inspect_wrap_mapping.py. These are
+not loaded by normal gameplay or packaged alpha entry points. Pinned UE5.8.4
+GeometryCore and the existing Windows Python/NumPy/Pillow environment are used.
+
+- Prepare with Python -B tools/ue_wrapper/qualify_wrap_skin.py --prepare. This
+  stages a tiny isolated editor fixture under artifacts/ue-foundation/wrap-proof-20261212,
+  not the main UE project. Build WrapProofEditor using installed Build.bat with
+  -MaxParallelActions=1 -NoUBA; do not run the application's build/cook script.
+- Run UnrealEditor-Cmd with the fixture project, -run=WrapSkin, -Fixtures=<output>,
+  -Cases=overlap+gap+hole+open+fca+fca-split, -NullRHI and unattended options.
+  Original-fca rejection and failed whole union cause expected nonzero aggregate
+  exit; inspect individual outputs, never reinterpret that as global PASS.
+- Targeted cases fca-join+fca-census preserve full-FCA numeric tolerance; --check-join
+  qualifies their outputs. Local join passes; censusfails. Actual adjacency is
+  authoritative, not the incomplete engine tracked-edge set.
+- qualify_wrap_mapping.py requires a valid local skin, checks source-face identity,
+  selects a forced diagnostic scar and measures all-nine channel/alpha transfer.
+  inspect_wrap_mapping.py rasterizes the unchanged original triangles for views.
+  The reference piecewise lookup is not an installed GPU material or wire format.
+
+Keep reports and images; generated Intermediate may be rebuilt and was removed
+after qualification. Do not request a game run for the current whole-skin failure.
+[Current evidence, timings and limitations](runs/2026-12-12-codex-fca-wrap-proof.md).
+
+
+## Offline wrapping candidates (December 12, development only)
+
+[Plan/results](runs/2026-12-12-codex-wrap-candidate-plan.md#executed-comparison--same-day-continuation).
+Normal play imports none of these tools. Existing `wrap_proof` commandlet supports
+an explicit `-Operation=Solidify -Cells=128` or256 for one saved fixture; outputs
+use `.solidify-128.proxy.json`, separate from exact union output.
+`qualify_alpha_wrap.py` requires the explicit isolated dependency path plus
+input/output/absolute native-unit alpha and offset; it is not in the release.
+The hash-pinned official wheel is development-only GPL/commercial reference.
+
+Use `benchmark_wrap_candidates.py --log <new.log> --report <new.json> -- <exe> <args>`
+for one owned headless process. It enforces the experiment deadline/memory/output
+bounds, records root-process rather than job aggregate counters, and refuses log
+reuse. Maintain the cumulative experiment output budget across invocations;
+standalone per-case limits do not provide a global budget. Windows process
+creation itself is synchronous. NullRHI editor needs the documented desktop
+context here; sandbox exit0without a baseline marker/output is not success.
+Do not run more fine full-ship sweeps automatically: current FCA reference timed
+out at60s. No game capture needed. Controls are inspected with:
+
+```text
+python -B tools/ue_wrapper/compare_wrap_controls.py --directory artifacts/ue-foundation/wrap-proof-20261212 --suffix solidify-128
+python -B tools/ue_wrapper/compare_wrap_controls.py --directory artifacts/ue-foundation/wrap-proof-20261212 --suffix alpha-04
+python -B tools/ue_wrapper/compare_wrap_controls.py --directory artifacts/ue-foundation/wrap-proof-20261212 --suffix alpha-05 --cases gap-practical hole open
+```
+
+First two deliberately return1because gap/opening controls fail; the finer CGAL
+subset passes those practical controls only. That is not full ship, tiny-gap or
+paint transfer acceptance. Authoritative coordinates are direct-double proxy JSON;
+CGAL-written OFF files are inspection-only because their default precision rounds.
+Earlier alpha01-03 records are superseded; retain documented failures rather than
+using them for performance claims. Fixture compile scratch was removed after exit;
+source and built DLL are retained. No runtime safety/model/cache limits added.

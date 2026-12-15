@@ -231,6 +231,151 @@ internal sealed class AppearanceForm : Form
     bool liveDirty;
     readonly Timer liveTimer=new Timer {Interval=100};
 
+    const string PackingProfile="surface-packing-proof-20261212.json";
+    readonly Button prepareCurved=new Button {Text="Prepare && enable",AutoSize=true};
+    readonly Button disableCurved=new Button {Text="Disable",AutoSize=true};
+    readonly Label curvedState=new Label {AutoSize=true,Margin=new Padding(0,7,12,0)};
+    readonly Label curvedHint=new Label {AutoSize=true,ForeColor=Color.DimGray};
+    Dictionary<string,object> packingValues;
+    bool curvedBusy,curvedSelected;
+
+    Control CurvedControls()
+    {
+        var panel=new TableLayoutPanel {Dock=DockStyle.Top,AutoSize=true,ColumnCount=1,Padding=new Padding(0,4,0,10)};
+        var actions=new FlowLayoutPanel {AutoSize=true,WrapContents=false,Dock=DockStyle.Top};
+        actions.Controls.Add(curvedState);
+        actions.Controls.Add(prepareCurved);
+        actions.Controls.Add(disableCurved);
+        panel.Controls.Add(actions);
+        panel.Controls.Add(curvedHint);
+        panel.Resize+=delegate {curvedHint.MaximumSize=new Size(Math.Max(240,panel.ClientSize.Width-16),0);};
+        prepareCurved.Click+=delegate {Guard(delegate {RunCurved(true);});};
+        disableCurved.Click+=delegate {Guard(delegate {RunCurved(false);});};
+        return panel;
+    }
+
+    void RefreshCurved()
+    {
+        curvedSelected=File.Exists(Path.Combine(root,"artifacts","ue-foundation","data","curved-layouts","enabled.json"));
+        packingValues=null;
+        try {packingValues=model.Load(Path.Combine(profileDir,PackingProfile));}
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+        catch (ArgumentException) { }
+        catch (InvalidDataException) { }
+        catch (InvalidOperationException) { }
+        catch (FormatException) { }
+        catch (OverflowException) { }
+        UpdateCurved();
+    }
+
+    void UpdateCurved()
+    {
+        if(updating || inputs.Count!=model.Fields.Count)return;
+        bool idle=!curvedBusy && live==null;
+        prepareCurved.Enabled=idle && packingValues!=null;
+        disableCurved.Enabled=idle && curvedSelected;
+        if(curvedBusy)return;
+        curvedState.Text="Curved damage   "+(curvedSelected?"On":"Off");
+        curvedState.ForeColor=curvedSelected?Color.DarkGreen:SystemColors.ControlText;
+        string hint="FCA and FBCH only. Uses saved "+PackingProfile+" settings. ";
+        if(packingValues==null)hint="Missing or invalid "+PackingProfile+". Preparation unavailable.";
+        else if(Convert.ToString(((ComboBox)inputs["damage_projection_mode"]).SelectedItem)!="Surface stamps")
+            hint+="Select Surface stamps to use prepared layouts.";
+        else if(packingValues.Keys.Any(key=>(key.StartsWith("damage_surface_") || key.StartsWith("damage_feather_") ||
+                (key.StartsWith("damage_projection_") && key!="damage_projection_mode" && key!="damage_projection_sharpness")) &&
+                Convert.ToDecimal(packingValues[key])!=((NumericUpDown)inputs[key]).Value))
+            hint+="Current layout settings differ. Ordinary stamps will be used.";
+        else hint+="Other models use ordinary stamps. Launching never starts preparation.";
+        curvedHint.Text=hint;
+    }
+
+    static ProcessStartInfo CurvedCommand(string repo,bool prepare)
+    {
+        string folder=Path.Combine(repo,"tools","ue_wrapper");
+        if(!File.Exists(Path.Combine(folder,"curved_damage.cmd")))
+            throw new FileNotFoundException("Curved damage script is missing.");
+        return new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System),"cmd.exe"),
+            @"/d /v:off /c .\curved_damage.cmd "+(prepare?"prepare":"disable")+" 2>&1") {
+            WorkingDirectory=folder,UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true};
+    }
+
+    void RunCurved(bool prepare)
+    {
+        if(curvedBusy || child!=null || live!=null)return;
+        var info=CurvedCommand(root,prepare);
+        curvedBusy=true;
+        launch.Enabled=false;
+        UpdateCurved();
+        curvedState.Text=prepare?"Preparing layouts…":"Disabling…";
+        status.Text=prepare?"Preparing curved damage. Your profile will stay unchanged.":"Disabling curved damage…";
+        System.Threading.ThreadPool.QueueUserWorkItem(delegate {
+            string result="";
+            try {
+                using(var process=Process.Start(info)) {
+                    string line;
+                    while((line=process.StandardOutput.ReadLine())!=null) {
+                        if(line.Trim().Length==0)continue;
+                        result=line;
+                        if(line.StartsWith("Preparing ")) {
+                            string progress=line;
+                            BeginInvoke((Action)delegate {status.Text=progress;});
+                        }
+                    }
+                    process.WaitForExit();
+                    if(process.ExitCode!=0)
+                        result="Curved damage failed. "+(result.Length==0?"Script exited with code "+process.ExitCode:result);
+                }
+            } catch(Exception error) { result="Curved damage failed. "+error.Message; }
+            BeginInvoke((Action)delegate {
+                curvedBusy=false;
+                launch.Enabled=true;
+                RefreshCurved();
+                status.Text=result;
+            });
+        });
+    }
+
+    internal void VerifyCurved(Action<bool,string> check)
+    {
+        string script=Path.Combine(root,"tools","ue_wrapper","curved_damage.cmd");
+        string data=Path.Combine(root,"artifacts","ue-foundation","data","curved-layouts");
+        Directory.CreateDirectory(data);
+        File.Delete(Path.Combine(data,"enabled.json"));
+        Directory.CreateDirectory(profileDir);
+        string profile=Path.Combine(profileDir,PackingProfile);
+        var values=model.Defaults();
+        values["damage_projection_mode"]="Surface stamps";
+        model.Save(profile,values);
+        string original=File.ReadAllText(profile);
+        SetValues(values);
+        RefreshCurved();
+        check(prepareCurved.Enabled && !disableCurved.Enabled,"curved preparation initially optional");
+        ShowInTaskbar=false;Opacity=0;Show();SelectSection("Damage projection");Application.DoEvents();
+        string marker=Path.Combine(data,"enabled.json");
+        using(var image=new Bitmap(Width,Height)) {
+            DrawToBitmap(image,new Rectangle(Point.Empty,Size));
+            image.Save(Path.Combine(root,"curved-controls.png"),System.Drawing.Imaging.ImageFormat.Png);
+        }
+        foreach(string action in new[]{"prepare","disable","failure"})
+        {
+            File.WriteAllText(script,"@echo off\r\nif not \"%~1\"==\""+(action=="disable"?"disable":"prepare")+"\" exit /b 9\r\n"+
+                (action=="failure"?"echo fixture failed\r\nexit /b 7":action=="prepare"?
+                "echo enabled>\""+marker+"\"\r\necho fixture prepared":"del \""+marker+"\"\r\necho fixture disabled")+"\r\nexit /b 0\r\n");
+            (action=="disable"?disableCurved:prepareCurved).PerformClick();
+            check(curvedBusy && !launch.Enabled && !prepareCurved.Enabled && !disableCurved.Enabled,"exclusive offline action "+action);
+            var timer=Stopwatch.StartNew();
+            while(curvedBusy && timer.ElapsedMilliseconds<10000){Application.DoEvents();System.Threading.Thread.Sleep(10);}
+            check(!curvedBusy && launch.Enabled && prepareCurved.Enabled,"launcher recovered "+action+" busy="+curvedBusy+" launch="+launch.Enabled+" prepare="+prepareCurved.Enabled+" status="+status.Text);
+            check(status.Text.Contains(action=="prepare"?"fixture prepared":action=="disable"?"fixture disabled":"fixture failed"),"command output "+action);
+            check(disableCurved.Enabled==(action=="prepare"),"selection state "+action);
+            check(File.ReadAllText(profile)==original && !dirty,"preserve profile "+action);
+        }
+        ((NumericUpDown)inputs["damage_projection_tile"]).Value+=1;
+        check(curvedHint.Text.Contains("differ"),"layout mismatch warning");
+        dirty=false;
+    }
+
     internal AppearanceForm(string repoRoot, ProfileModel metadata)
     {
         root=repoRoot; model=metadata; profileDir=Path.Combine(root,"artifacts","ue-foundation","appearance","profiles");
@@ -261,7 +406,11 @@ internal sealed class AppearanceForm : Form
                 var scroll=new Panel { Dock=DockStyle.Fill, AutoScroll=true, Padding=new Padding(12) };
                 var stack=new TableLayoutPanel { Dock=DockStyle.Top, AutoSize=true, ColumnCount=1, Padding=new Padding(0,0,20,0) };
                 stack.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
-                foreach (var f in model.Fields.Where(f=>f.section==section && f.key!="damage_feather_start_percent")) stack.Controls.Add(CreateRow(f));
+                foreach (var f in model.Fields.Where(f=>f.section==section && f.key!="damage_feather_start_percent"))
+                {
+                    stack.Controls.Add(CreateRow(f));
+                    if(f.key=="damage_projection_mode") stack.Controls.Add(CurvedControls());
+                }
                 if(section=="Damage roughness")stack.Controls.Add(CreateRoughnessPreview());
                 scroll.Controls.Add(stack); content.Controls.Add(scroll);
             }
@@ -270,6 +419,7 @@ internal sealed class AppearanceForm : Form
         profiles.SelectedIndexChanged+=delegate { if (!updating) SelectProfile(); };
         SetValues(model.Defaults()); RefreshProfiles(null); dirty=false;
         status.Text="Choose settings, save a profile, then launch untimed calibration (recording off). Lighting/material/image controls apply live while running; map generation stays launch-time.";
+        RefreshCurved();
         liveTimer.Tick+=delegate {
             if(live==null)return;
             try {if(liveDirty){live.Publish(Values());liveDirty=false;}status.Text=live.Status();}
@@ -278,6 +428,7 @@ internal sealed class AppearanceForm : Form
         FormClosed+=delegate {liveTimer.Dispose();};
         FormClosing+=delegate(object sender,FormClosingEventArgs e)
         {
+            if(curvedBusy){status.Text="Wait for curved damage preparation to finish before closing.";e.Cancel=true;return;}
             if (child != null) { MessageBox.Show(this,"Close SFC and its launch session before closing this window.",Text); e.Cancel=true; }
             else if (dirty && MessageBox.Show(this,"Discard unsaved appearance changes?",Text,MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes) e.Cancel=true;
         };
@@ -499,6 +650,12 @@ internal sealed class AppearanceForm : Form
             if(f.key.StartsWith("sky_") && f.key!="sky_enabled") active &= ((CheckBox)inputs["sky_enabled"]).Checked;
             if(f.key=="lumen_final_gather_quality") active &= Convert.ToString(((ComboBox)inputs["gi_method"]).SelectedItem)=="Lumen";
             if(f.key.StartsWith("emissive_") && f.key!="emissive_enabled") active &= ((CheckBox)inputs["emissive_enabled"]).Checked;
+            if(f.key.StartsWith("damage_projection_") && f.key!="damage_projection_mode")
+                active &= Convert.ToString(((ComboBox)inputs["damage_projection_mode"]).SelectedItem)!="SFC-derived";
+            if(f.key.StartsWith("damage_surface_"))
+                active &= Convert.ToString(((ComboBox)inputs["damage_projection_mode"]).SelectedItem)=="Surface stamps";
+            if(f.key=="damage_projection_sharpness")
+                active &= Convert.ToString(((ComboBox)inputs["damage_projection_mode"]).SelectedItem)=="Triplanar";
             if(f.key=="damage_emissive_strength") active &= ((CheckBox)inputs["emissive_enabled"]).Checked;
             if (f.key.StartsWith("light"))
             {
@@ -520,6 +677,7 @@ internal sealed class AppearanceForm : Form
             if(live!=null && live.Locked(f.key))active=false;
             rows[f.key].Enabled=active;
         }
+        UpdateCurved();
     }
     void Reset(string section) { var values=Values(); model.Reset(values,section); SetValues(values); dirty=true; status.Text=live!=null?"Live controls reset; fixed launch settings kept. Save to keep tuning.":(section==null?"All defaults restored; save to keep them.":section+" defaults restored; save to keep them."); }
     void RefreshProfiles(string selected)
@@ -556,7 +714,7 @@ internal sealed class AppearanceForm : Form
     }
     void Launch()
     {
-        if (child!=null || !Save(false)) return;
+        if (child!=null || curvedBusy || !Save(false)) return;
         // Freeze before any process creation or UAC delay. Save/Save As continue to
         // target only the user's selected profile, never this unique working copy.
         var snapshot=new LaunchSnapshot(model,current,Path.Combine(root,"artifacts","ue-foundation","appearance","launch-snapshots"));
@@ -655,8 +813,21 @@ internal sealed class AppearanceForm : Form
         var scoped=model.Defaults();scoped["emissive_strength"]=7m;scoped["damage_emissive_strength"]=4m;
         SetValues(scoped);SelectSection("Damage");Reset(SelectedSection());
         check(Convert.ToDecimal(Values()["damage_emissive_strength"])==1m && Convert.ToDecimal(Values()["emissive_strength"])==7m,"damage reset preserves normal ship illumination");
+        var projection=model.Defaults();SetValues(projection);Applicability();
+        check(rows["damage_projection_mode"].Enabled && !rows["damage_projection_tile"].Enabled,"baseline disables optional mapping knobs");
+        ((ComboBox)inputs["damage_projection_mode"]).SelectedItem="Hard-axis";Applicability();
+        check(rows["damage_projection_tile"].Enabled && !rows["damage_projection_sharpness"].Enabled,"hard axis has size but no blend");
+        ((ComboBox)inputs["damage_projection_mode"]).SelectedItem="Triplanar";Applicability();
+        check(rows["damage_projection_sharpness"].Enabled,"triplanar enables blend");
+        ((ComboBox)inputs["damage_projection_mode"]).SelectedItem="Volumetric";Applicability();
+        check(Convert.ToString(Values()["damage_projection_mode"])=="Volumetric" && rows["damage_projection_tile"].Enabled && !rows["damage_projection_sharpness"].Enabled,"volume uses rest size without plane blending");
+        var surface=model.Defaults();surface["damage_projection_mode"]="Surface stamps";
+        SetValues(surface);live=new AppearanceLive(model,surface);Applicability();
+        check(!prepareCurved.Enabled && !disableCurved.Enabled,"offline actions locked during play");
+        check(!rows["damage_projection_tile"].Enabled && !rows["damage_projection_rotation_z"].Enabled && rows["damage_emissive_strength"].Enabled,"surface locks prepared layout but keeps shading live");
         var initial=model.Defaults();SetValues(initial);live=new AppearanceLive(model,initial);
         Applicability();
+        check(!rows["damage_projection_mode"].Enabled,"projection mode is fixed during session");
         check(!rows["shading"].Enabled && !rows["roughness_map_enabled"].Enabled,"launch-only rows disabled while live");
         check(!rows["damage_feather_percent"].Enabled && !rows["damage_feather_start_percent"].Enabled,"both feather endpoints are launch-only");
         check(rows["damage_transition_seconds"].Enabled && rows["damage_emissive_strength"].Enabled,"damage duration and emission are live controls");
@@ -816,6 +987,7 @@ internal static class Program
         // Real cmd boundary, reserved fixture root only. Never route to SFC in self-test.
         string fixture=Path.Combine(folder,"root with spaces & punctuation"); string scripts=Path.Combine(fixture,"tools","ue_wrapper"); Directory.CreateDirectory(scripts);
         File.WriteAllText(Path.Combine(scripts,"start_cohort_replacement_session.cmd"),"@echo off\r\necho \"%SFC_UE_APPEARANCE_PROFILE%\"\r\necho \"%~1\"\r\necho \"%~2\"\r\nexit /b 7\r\n");
+        using(var form=new AppearanceForm(fixture,model)) { form.VerifyCurved(Check); form.Close(); }
         string launchProfile=Path.Combine(folder,"profile with spaces & punctuation.json");
         var info=ProfileModel.LaunchInfo(fixture,launchProfile,false); info.RedirectStandardOutput=true; info.RedirectStandardError=true; info.CreateNoWindow=true;
         using (var process=Process.Start(info))

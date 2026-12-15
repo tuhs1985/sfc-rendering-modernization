@@ -81,7 +81,20 @@ class SourceReader:
         self.unavailable_assets = {}
         self.preparation = None
         self._image_cache = ImageCache()
+        self._frame_checksum = self._mesh_checksum = None
         self._budget_lock = Lock()
+        self._definition_observations = {}
+
+    def enable_native_checksums(self):
+        """Verify the packaged helper once during passive startup, before polling."""
+        if self._frame_checksum is not None:
+            return
+        from mesh_checksum import asset_identity, calculate
+        from owner_rebind import fnv
+        probe = b'SFC\x00'
+        if asset_identity(probe) != fnv(probe):
+            raise ValueError('Native frame checksum mismatch')
+        self._frame_checksum, self._mesh_checksum = asset_identity, calculate
 
     def _image(self, filename):
         return self._image_cache.get(filename,lambda:self._load_image(filename))
@@ -214,12 +227,16 @@ class SourceReader:
         finally:self._worker.preparing = False
 
     def _prepare_worker_transfer(self, owner, mesh, refs):
+        # The verified native FNV32 helper covers one legacy slot. Larger
+        # negotiated packets keep the decoder's exact Python checksum.
+        from mesh_decode import STRIDE
+        checksum = self._mesh_checksum if len(mesh) <= STRIDE else None
         if self.receiver.break_models:
             from break_scene import decode_runtime_mesh
-            data=decode_runtime_mesh(mesh,refs,allow_break=True)
+            data=decode_runtime_mesh(mesh,refs,allow_break=True,checksum=checksum,max_bytes=self.asset_budget.mesh_bytes)
         else:
             from live_scene import decode_mesh
-            data=decode_mesh(mesh,refs,max_bytes=self.asset_budget.mesh_bytes)
+            data=decode_mesh(mesh,refs,max_bytes=self.asset_budget.mesh_bytes,checksum=checksum)
         if data['header'][4]!=owner:raise ValueError('Asset transfer owner mismatch')
         data['damage_uv']=projected_uv(data,mesh)
         data['memory_bytes']+=112*len(data['damage_uv'])
@@ -232,6 +249,7 @@ class SourceReader:
         if self.preparation is None:self.preparation=PreparationPool(4)
 
     def close(self):
+        self._definition_observations.clear()
         self._scratch.close()
         if self.preparation is not None:self.preparation.close()
 
@@ -282,6 +300,7 @@ class SourceReader:
         rows=[]
         def retire(owner,revision,frame):
             if owner in self.retired_epochs:return
+            self._definition_observations.pop(owner,None)
             self.retired_epochs[owner]=frame
             self.pending_retirements.append(dict(session=self.session,owner_epoch=owner,revision=revision,source_frame=frame))
         for index in self.receiver.channel.owner_indices():
@@ -298,7 +317,8 @@ class SourceReader:
         if self.source_header() is None:return None
         if not owners_observed:self.observe_owners()
         # The existing transport validates the sealed frame and checksum.
-        snapshot = frame_snapshot(self.receiver.channel)
+        snapshot = frame_snapshot(self.receiver.channel, checksum=self._frame_checksum,
+                                  include_identities=False)
         if snapshot is None:
             return None
         number, _, raw = snapshot
@@ -312,6 +332,8 @@ class SourceReader:
         if anchor in self.retired_epochs and frame <= self.retired_epochs[anchor]:
             return None
         instances = []
+        unprepared = []
+        invalid_preparation = []
         retirements = list(self.pending_retirements)
         camera = None
         seen = set()
@@ -342,6 +364,11 @@ class SourceReader:
                 raise ValueError('Source cohort camera changed within frame')
             camera = current_camera
             if row[7] not in self.revisions:
+                try:pose=native_matrix(row[8:25])
+                except ValueError:
+                    invalid_preparation.append(row[1])
+                    continue
+                unprepared.append((row[1],row[7],row[5],row[6],pose,row[94] | (row[95] << 32)))
                 continue
             content, owner, model, source = self.revisions[row[7]]
             if (row[1], row[5], row[6]) != (owner, model, source):
@@ -355,9 +382,38 @@ class SourceReader:
         self.pending_retirements.clear()
         self.last_sequence = sequence
         result=dict(session=self.session, source_pid=self.source_pid, frame=number,
+                    anchor=anchor, anchor_revision=revision,
                     sequence=sequence, offered=offered, camera=camera, instances=instances,
                     cohort_hash=struct.unpack_from('<Q',raw,len(raw)-8)[0], retirements=retirements)
+        # Retain only preparation metadata, after the entire sealed frame passed
+        # validation. This never becomes a fresh frame or an output pose.
+        for instance in instances:
+            self._definition_observations.pop(instance['owner_epoch'],None)
+        for owner in invalid_preparation:self._definition_observations.pop(owner,None)
+        context={key:result[key] for key in ('session','source_pid','frame','sequence',
+                                            'anchor','anchor_revision','camera')}
+        for owner,rev,model,source,pose,owner_sequence in unprepared:
+            self._definition_observations[owner]=(context,rev,model,source,pose,owner_sequence)
         if include_lights:
             from effect_light_source import read
             result['effect_lights']=read(self.receiver.channel,self.source_pid,number)
         return result
+
+    def take_definition_requests(self):
+        """Release living observations after decode, without consuming a frame."""
+        if not self._definition_observations or self.source_header() is None:return []
+        requests=[]
+        for owner,observation in list(self._definition_observations.items()):
+            context,revision,model,source,pose,owner_sequence=observation
+            if owner in self.retired_epochs or revision in self.unavailable_assets:
+                del self._definition_observations[owner]
+                continue
+            binding=self.revisions.get(revision)
+            if binding is None:continue
+            del self._definition_observations[owner]
+            if (context['session']!=self.session or context['source_pid']!=self.source_pid
+                    or binding[1:]!=(owner,model,source)):continue
+            instance=dict(session=self.session,owner_epoch=owner,revision=revision,
+                          asset=binding[0],model=pose,owner_sequence=owner_sequence)
+            requests.append((dict(context,instances=[instance]),instance))
+        return requests

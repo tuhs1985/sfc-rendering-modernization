@@ -426,7 +426,9 @@ bool USFCWorldSubsystem::Synchronize(const FSFCSourceSnapshot& Snapshot,FString&
         if(!Asset||!Pose.ToMatrixWithScale().Equals(Model,1e-4)){
             State.Eligible=false;if(Owners[Slot])Owners[Slot]->SetActorHiddenInGame(true);continue;
         }
-        State.FixedBreakDamageFamily=Binding->FixedBreakDamageFamily;
+        const bool SurfaceChanged=State.SurfaceLayoutKey!=Binding->SurfaceLayoutKey;
+        if(SurfaceChanged)State.SurfaceLayoutKey=Binding->SurfaceLayoutKey;
+        State.FixedBreakDamageFamily=Binding->FixedBreakDamageFamily;State.DamageProjection=Binding->DamageProjection;
         auto* Actor=Owners[Slot].Get();UStaticMeshComponent* Component=nullptr;
         if(!Actor){
             Actor=GetWorld()->SpawnActor<AActor>();Owners[Slot]=Actor;
@@ -437,7 +439,7 @@ bool USFCWorldSubsystem::Synchronize(const FSFCSourceSnapshot& Snapshot,FString&
         }else{
             Component=Cast<UStaticMeshComponent>(Actor->GetRootComponent());
             if(Component->GetStaticMesh()!=Asset->Mesh)Component->SetStaticMesh(Asset->Mesh);
-            if(State.Content!=Binding->Content)BindOwnerMaterials(Component,*Asset,State);
+            if(SurfaceChanged||State.Content!=Binding->Content||(SFCAppearance().Lit()&&SFCAppearance().Choice(TEXT("damage_projection_mode"))!=TEXT("SFC-derived")&&State.Applied!=Input.Revision))BindOwnerMaterials(Component,*Asset,State);
         }
         Actor->SetActorTransform(Pose,false,nullptr,ETeleportType::TeleportPhysics);Actor->SetActorHiddenInGame(false);
         State.Applied=Input.Revision;State.Content=Binding->Content;State.Eligible=true;

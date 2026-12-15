@@ -53,8 +53,9 @@ private:
     bool InitializeCapture(class USFCSessionSubsystem* Session,const FSFCFrame& Camera,FString& Error);
     bool ApplyCamera(const FSFCFrame& Frame);
     class USceneCaptureComponent2D* NumericCapture(class UTextureRenderTarget2D* Target,bool Ownership);
-    struct FInstance {uint32 Requested=0,Applied=0;FString Content;bool Eligible=false,OwnMaterials=false;
+    struct FInstance {uint32 Requested=0,Applied=0;FString Content,SurfaceLayoutKey;bool Eligible=false,OwnMaterials=false,SurfaceBound=false;
         int32 DamageTier=INT32_MIN,DamageFamily=INDEX_NONE,FixedBreakDamageFamily=INDEX_NONE;uint32 DamageGeneration=0;
+        FSFCDamageProjection DamageProjection;
         sfc_source_damage::State DamageSource{};
         sfc_ue_damage::Transition DamageBlend;int32 DamageBlendFamily=INDEX_NONE;};
     void BindOwnerMaterials(class UStaticMeshComponent* Component,const struct FSFCRetainedAsset& Asset,FInstance& State);

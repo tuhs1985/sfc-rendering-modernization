@@ -9,10 +9,11 @@ struct FSFCRevisionKey {
     friend uint32 GetTypeHash(const FSFCRevisionKey& Key){return HashCombine(GetTypeHash(Key.Owner),GetTypeHash(Key.Revision));}
 };
 struct FSFCAssetBinding {
-    FString Content,PacketHash;
+    FString Content,PacketHash,SurfaceLayoutKey;
     int64 Owner=0,Revision=0,Pid=0,Model=0,Source=0;
     FSFCFrame InitialFrame;
     TSharedPtr<class FJsonObject> Fragment;
+    FSFCDamageProjection DamageProjection;
     int32 FixedBreakDamageFamily=INDEX_NONE;
 };
 USTRUCT()
@@ -28,7 +29,10 @@ class SFCBRIDGERUNTIME_API USFCSessionSubsystem : public UGameInstanceSubsystem 
     GENERATED_BODY()
 public:
     bool Load(const FString& Filename,bool Diagnostics,FString& Error);
-    bool Admit(FSFCSceneData Candidate,bool Diagnostics,FString& Error);
+    bool Admit(FSFCSceneData Candidate,bool Diagnostics,FString& Error,bool* RetryImages=nullptr);
+    FSFCTextureSnapshot TextureSnapshot()const{return TextureDescriptors;}
+    bool AdmitSurface(const FSFCSceneData& Candidate,bool Diagnostics,FString& Error);
+    class UTexture2D* SurfaceMap(const FString& LayoutKey)const;
     void ApplyLiveAppearance(uint32 Changes);
     void AdmitDamageLibrary(const struct FSFCDamageLibrary& Library);
     class UTexture2D* DamageTexture(int32 Index,bool Companion=false)const;
@@ -62,7 +66,10 @@ private:
     uint64 RetainedBytes=0;
     UPROPERTY() TMap<FString,FSFCRetainedAsset> Assets;
     UPROPERTY() TMap<FString,TObjectPtr<class UStaticMesh>> Geometry;
+    TSharedPtr<TSet<FString>,ESPMode::ThreadSafe> TextureDescriptors;
     UPROPERTY() TMap<FString,TObjectPtr<class UTexture2D>> Textures;
+    UPROPERTY() TMap<FString,TObjectPtr<class UTexture2D>> SurfaceMaps;
+    TMap<FString,FString> SurfaceSignatures;
     UPROPERTY() FSFCRetainedAsset Pending;
     UPROPERTY() TArray<TObjectPtr<class UTexture2D>> DamagePrimary;
     UPROPERTY() TArray<TObjectPtr<class UTexture2D>> DamageCompanion;
