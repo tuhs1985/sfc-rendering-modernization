@@ -5,6 +5,32 @@ Diagnostic tools, triggers, limits and known pitfalls: [diagnostic reference](DI
 The tracker is a sponsor-facing summary; the newest authoritative checkpoint below controls technical work.
 
 
+## Art inspector MCP, December 15
+
+The Damage Stamp Art checkout locally enables sfc-inspector over stdio. [Setup and tools](../tools/model_inspector/README.md#local-mcp-for-the-art-project). The desktop protocol check exercised FCA and Pilot-02, placement and missed picks, orbit, fast capture, two distinct 1430×1080 UE stills at 0° and 90°, exact A/B retrieval, live start/stop, failed slot replacement, explicit close and disconnect after reopen. Codex CLI sees the server in the art project. The sponsor passed the function test and identified missing pan. Reconnect the art client for pan_camera and the independent viewer under art-agent-v2. Detailed rotated relief feedback remains open. Keep local configuration, models, settings and art outside Git.
+
+## Tus Staryards GPU preview, December 15
+
+The inspector now uses the Run206 reference heading and a temporary UE lights slider for live and still previews. See the [lighting check](runs/2026-12-15-inspector-gpu.md#lighting-orientation-and-rotation).
+
+Current local art review uses `SFC-Model-Inspector.cmd --pilot` for FCA and Pilot-02. Snapshot and artwork checks passed. Retain Pilot-01 for the recorded performance comparison.
+
+The snapshot window now supports Save PNG and Ctrl+S. Reopen the usual launcher for the desktop build.
+
+Start Live UE now shares the offscreen colour texture and sends the latest camera pose through shared memory. Check the status line for GPU sharing or CPU fallback. [Performance and qualification](runs/2026-12-15-inspector-gpu.md) · [Run the comparison](../tools/model_inspector/README.md#measure-orbit-performance). Artist responsiveness review remains open. Rebuild both development components together. Gameplay and saved settings are unchanged.
+
+## Tus Staryards live UE, December 14
+
+Use Start Live UE for the [embedded inspector](../tools/model_inspector/README.md). Orbit freely over both poles. [Phase 5 checks](runs/2026-12-14-model-inspector.md#phase-5-embedded-ue-preview) passed with FCA and Pilot-01. Artist feedback is pending. Keep the inspector isolated from gameplay.
+
+## Tus Staryards UE snapshot review, December 14
+
+[Mainline reintegration checklist](../openspec/changes/inspect-sfc-models/design.md#mainline-reintegration-checklist) tracks the transfer to `automate-library-damage-layouts`. Start with independent damage emission. Gameplay parity remains open.
+
+[Inspector guide and launch command](../tools/model_inspector/README.md) · [Build and GPU evidence](runs/2026-12-14-model-inspector.md)
+
+The artist approved the fast viewer. Phase 4 on codex/model-inspector now provides independent UE 5.8 stills with profiles, normal and roughness maps and shared-edge wrapping. FCA and HCA checks passed. Await visual review of colour, placement and rotated relief. Intersecting shells remain separate. The preview separates damage emission from hull tint. No changes to game integration or active settings.
+
 ## UE ship integration merged into master — December11
 
 PR[#6](https://github.com/tuhs1985/sfc-rendering-modernization/pull/6) merged at

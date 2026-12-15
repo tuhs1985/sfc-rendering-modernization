@@ -1,13 +1,31 @@
 ---
 title: SFC Modernization — Status Tracker
-updated: 2026-12-11
-checkpoint: UE ship integration merged into master via PR6.
+updated: 2026-12-15
+checkpoint: Inspector function test accepted. Reconnect for MCP panning.
 tags:
   - sfc-modernization
   - project-status
 ---
 
 # SFC Modernization — Status Tracker
+
+## Art inspector MCP, December 15
+
+The Damage Stamp Art checkout locally enables sfc-inspector over stdio. [Setup and tools](../tools/model_inspector/README.md#local-mcp-for-the-art-project). The desktop protocol check exercised FCA and Pilot-02, placement and missed picks, orbit, fast capture, two distinct 1430×1080 UE stills at 0° and 90°, exact A/B retrieval, live start/stop, failed slot replacement, explicit close and disconnect after reopen. Codex CLI sees the server in the art project. An actual artist chat review remains open. Use the independent viewer build under art-agent. Keep local configuration, models, settings and art outside Git.
+
+## Tus Staryards GPU preview, December 15
+
+Start Live UE now shares the offscreen colour texture and sends the latest camera pose through shared memory. Check the status line for GPU sharing or CPU fallback. [Performance and qualification](runs/2026-12-15-inspector-gpu.md) · [Run the comparison](../tools/model_inspector/README.md#measure-orbit-performance). Artist responsiveness review remains open. Rebuild both development components together. Gameplay and saved settings are unchanged.
+
+## Tus Staryards live UE, December 14
+
+Use Start Live UE for the [embedded inspector](../tools/model_inspector/README.md). Orbit freely over both poles. [Phase 5 checks](runs/2026-12-14-model-inspector.md#phase-5-embedded-ue-preview) passed with FCA and Pilot-01. Artist feedback is pending. Keep the inspector isolated from gameplay.
+
+## Tus Staryards UE snapshot review, December 14
+
+[Inspector guide and launch command](../tools/model_inspector/README.md) · [Build and GPU evidence](runs/2026-12-14-model-inspector.md)
+
+The artist approved the fast viewer. Phase 4 on codex/model-inspector now provides independent UE 5.8 stills with profiles, normal and roughness maps and shared-edge wrapping. FCA and HCA checks passed. Await visual review of colour, placement and rotated relief. Intersecting shells remain separate. The preview separates damage emission from hull tint. No changes to game integration or active settings.
 
 ## UE ship integration merged
 

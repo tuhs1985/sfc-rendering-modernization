@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>SFCInspector</AssemblyName>
+    <NuGetAudit>false</NuGetAudit>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <Target Name="InspectorGpu" AfterTargets="Build" Condition="'$(OS)'=='Windows_NT' and Exists('$(MSBuildProgramFiles32)\Microsoft Visual Studio\Installer\vswhere.exe')"
+          Inputs="InspectorGpu.cpp;InspectorChannel.h;build_gpu.cmd" Outputs="$(TargetDir)InspectorGpu.dll">
+    <Exec Command="call &quot;$(MSBuildProjectDirectory)\build_gpu.cmd&quot; &quot;$(TargetDir).&quot;" />
+  </Target>
+</Project>
