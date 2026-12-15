@@ -6,6 +6,12 @@ SFC still handles combat, movement, campaigns, controls and the tactical interfa
 
 The project targets the **Community Edition 2.5.6.4** executable on Windows. The UE wrapper is a development build. There is no downloadable UE game package yet.
 
+## UE5 demonstrations
+
+| [Hull Damage Projection V1](https://youtu.be/QwPGPaOsknE) | [Live Ship Replacement & Ray-Traced Shadows](https://youtu.be/gKbfzEtwNSs) |
+| :---: | :---: |
+| [![UE5 Hull Damage Projection V1](https://img.youtube.com/vi/QwPGPaOsknE/hqdefault.jpg)](https://youtu.be/QwPGPaOsknE) | [![Live UE5 Ship Replacement & Ray-Traced Shadows](https://img.youtube.com/vi/gKbfzEtwNSs/hqdefault.jpg)](https://youtu.be/gKbfzEtwNSs) |
+
 ## Two project goals
 
 1. **A reusable rendering interface.** An in-process DLL and supporting components recover the scene before it becomes renderer-specific drawing commands. Developers can inspect the [interface control document](docs/D3D9_INTERFACE_CONTROL.md) and [source data contract](docs/contracts/UE_SOURCE.md). The interface is still evolving.
