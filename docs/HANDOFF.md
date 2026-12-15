@@ -5,6 +5,10 @@ Diagnostic tools, triggers, limits and known pitfalls: [diagnostic reference](DI
 The tracker is a sponsor-facing summary; the newest authoritative checkpoint below controls technical work.
 
 
+## Damage art Pilot 02 — December 15
+
+[Technical review](runs/2026-12-15-pilot-02-qualification.md) completed on the artwork branch. Local gallery at C:/Project/SFC-Damage-Art-Review/QA02/Review.html. Approved pack preserved. All nine progressive marks rendered in the standalone inspector. Refit the light rupture at 152 for review only. The original and new marks need independent placement. Confirm production sizing and the fourth row before expanding. A single-stamp inspector cannot demonstrate independent scuff persistence. No live run. Viewer closed.
+
 ## Art inspector MCP, December 15
 
 The Damage Stamp Art checkout locally enables sfc-inspector over stdio. [Setup and tools](../tools/model_inspector/README.md#local-mcp-for-the-art-project). The desktop protocol check exercised FCA and Pilot-02, placement and missed picks, orbit, fast capture, two distinct 1430×1080 UE stills at 0° and 90°, exact A/B retrieval, live start/stop, failed slot replacement, explicit close and disconnect after reopen. Codex CLI sees the server in the art project. The sponsor passed the function test and identified missing pan. Reconnect the art client for pan_camera and the independent viewer under art-agent-v2. Detailed rotated relief feedback remains open. Keep local configuration, models, settings and art outside Git.

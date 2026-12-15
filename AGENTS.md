@@ -69,6 +69,7 @@ For a small edit, update only the records affected by that edit.
 - Preserve client, proxy, dependency, and graphics configuration checks. Investigate failed preflights through the documented preparation or recovery path. Keep game-saved player names in the test copy. Compare other protected settings against the independently verified baseline.
 - Preserve user appearance settings and saved preferences. Normal play uses the untimed launcher with bounded recording. Use timed tests or additional capture flags for a specific diagnostic question.
 - Restore the test copy through the verified recovery workflow after interrupted runs. Confirm SFC has exited before restoring its files. Limit process cleanup to helpers owned by the run.
+- Close each SFC Inspector session you start as soon as the requested inspection or captures are complete, including on failure. Use close_inspector before disconnecting MCP and verify the viewer and its live UE helpers have exited. Leave a session open only on explicit request. Preserve unrelated sessions.
 
 ## Verification and evidence
 
