@@ -2,8 +2,10 @@
 
 Double-click SFC-Model-Inspector.cmd, open a local .mod, then choose Damage → Open artwork. Drag one .mod or artwork JSON at a time. An art tool can pass the model and manifest as two quoted paths to the launcher. No SFC process, editor, server or active game profile is required. The development launcher uses .NET 8 Desktop and the project's Python with Pillow. Set SFC_INSPECT_PYTHON to override Python. Build again after editing source, since the launcher builds only a missing executable.
 
+From the repository root or standalone inspector folder with the local pilot fixtures prepared, run
+
 ```powershell
-cmd.exe /d /c call "C:\Project\SFC-Modernize Engine - Model Inspector\SFC-Model-Inspector.cmd" --pilot
+cmd.exe /d /c call "SFC-Model-Inspector.cmd" --pilot
 ```
 
 The local --pilot shortcut opens the copied FCA and Pilot-02. The existing Pilot-01 benchmarks remain pinned for repeatability.
