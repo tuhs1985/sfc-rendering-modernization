@@ -1,6 +1,8 @@
 # Damage texture packs
 
-## Version 1.0
+## Current packs
+
+The December 16 update rebuilds all three Rupture A stages and reduces glare on Photon B and D Light, Rupture B Heavy and Phaser B Heavy. Existing manifests and placement scales still apply. The original sheets remain available at the damage-art-v1.0 tag.
 
 - [Progressive 01](Progressive-01/pack.json) contains 12 identities across three tiers. Rupture, Phaser and Photon occupy rows one through three. Row four stays empty. Keep [relief.json](Progressive-01/relief.json) beside the manifest.
 - [Scuffs A 02](Scuffs-A-02/index.json) contains 16 independent, non-emissive surface marks. Use the [placement table](../../openspec/changes/archive/2026-12-16-author-progressive-damage-stamps/design.md#approved-scuffs-a-02-placement-scales) for reference.

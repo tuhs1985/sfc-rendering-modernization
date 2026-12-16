@@ -5,6 +5,12 @@ Diagnostic tools, triggers, limits and known pitfalls: [diagnostic reference](DI
 The tracker is a sponsor-facing summary; the newest authoritative checkpoint below controls technical work.
 
 
+## Progressive 01 reflection and Rupture A update — December 16
+
+[Progressive 01](../art/damage/README.md) now uses Light 06B, Medium 06B and Heavy 06C.1 for Rupture A. Four other cells received roughness adjustments only. The manifests, 36.32 m Rupture A frame and Scuffs A 02 are unchanged.
+
+The standalone UE FCA sweep covered seven light angles at 1×. At −180° with heat off, the fraction of sampled interior pixels at or above 190 luma fell from 39.5% to 4.5% for Light, 39.3% to 3.4% for Medium and 34.7% to 3.6% for Heavy. Each version used its own interior mask derived from a matte control. Offline checks covered DirectX normal and height projection, orientation, mipmaps and isolation of the revised cells. Live gameplay was outside this artwork review.
+
 ## Damage art v1.0 — December 16
 
 [Progressive 01 and Scuffs A 02](../art/damage/README.md) contain the Review-04 progressive maps and the width-bearing scuff pack. Only the offline usage label was removed from the scuff manifest. Verified 36 progressive cells and 16 static marks against the source packs and checked all orientations. [The standing spec](../openspec/specs/progressive-damage-art/spec.md) includes all ten requirements. [Archived tasks](../openspec/changes/archive/2026-12-16-author-progressive-damage-stamps/tasks.md) are complete. Earlier private review notes describe the pre-release state. B–D frame tuning, static width support in the inspector and runtime layer integration remain separate.
