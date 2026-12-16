@@ -6,8 +6,36 @@ Preserve recognizable SFC damage while adding distinct progressive scars for the
 
 ## ADDED Requirements
 
+### Requirement: Structural damage authoring
+Every progressive stamp, including revisions of existing artwork, SHALL use an editable 3D source, registered baked passes and a separate 2D finish for each of its Light, Medium and Heavy tiers. Authors SHALL preserve numbered editable sources and the raw passes used for the finish. Independent scuffs SHALL remain 2D surface artwork outside the progressive rebuild. Fine overlays MAY be authored directly in 2D.
+
+#### Scenario: Revisit an existing progressive family
+- **WHEN** an artist revises a progressive stamp with an existing control
+- **THEN** all three tiers receive the same authoring and review process, the control remains available for matched comparison and the independent scuff sheet stays unchanged.
+
+#### Scenario: Revise the finish of a breach
+- **WHEN** an artist adjusts soot or heat on a baked breach
+- **THEN** the artist can revise the finish without changing the master geometry or stamp registration, and the exported heated stamp keeps recessed hardware visible against deeper glow.
+
+### Requirement: Structural clay review
+Before baking new or revised structural geometry, authors SHALL record an untextured clay review of each affected tier under opposing lights, including overhead and low oblique views and a check at the intended cell size.
+
+#### Scenario: Evaluate structural relief before baking
+- **WHEN** the artist reviews a structural tier in a single matte material without texture maps or emission
+- **THEN** the artist checks that the damage reads at cell size, records any features dependent on silhouette or occlusion and revises geometry that would lose its defining shape on a flat receiver.
+
 ### Requirement: Registered damage progression
 The pack SHALL provide light, medium and heavy transparent sheets at 1024 × 1024 with sixteen 256 × 256 cells per sheet. Each scar SHALL retain its identity, impact anchor, orientation and physical frame through all tiers.
+
+The production pack SHALL preserve the approved A artwork and frame widths across all tiers. The widths SHALL be 36.32 m for `rupture-a`, 43.64 m for `phaser-a` and 29.60 m for `photon-a`, including transparent margins.
+
+#### Scenario: Reserve the fourth row
+- **WHEN** the three progressive families are exported
+- **THEN** the manifest SHALL list twelve identities in rows one through three, and pixels in rows 768–1023 on every tier SHALL have zero alpha, zero emission, flat DirectX normals and neutral roughness and height.
+
+#### Scenario: Expand the approved pilot
+- **WHEN** an author fills the B–D cells in rows one through three
+- **THEN** the first cell of rows one through three retains the corresponding A identity, width and anchor, and the decoded colour, alpha, emission, roughness, height and normal values for each tier match the approved Pilot-H07 cells.
 
 #### Scenario: A rupture grows and repairs
 - **WHEN** a reviewer cycles a fixed placement from light to heavy and back
@@ -19,6 +47,17 @@ The artwork SHALL preserve the characteristic silhouettes of the three reference
 #### Scenario: Unlit comparison
 - **WHEN** a reviewer disables illumination and compares the pilot on the same hull
 - **THEN** the rupture follows the reference tear, the phaser leaves a directional groove and the photon leaves a compact crater with an irregular rim.
+
+### Requirement: Photon A depth across viewpoints
+Photon A Heavy SHALL read as a compact opening with an irregular attached rim and exposed structure displaced below the hull. Its apparent depth SHALL remain consistent across opposing views without a fixed perspective or a painted directional highlight.
+
+#### Scenario: Inspect the cooled Heavy stamp
+- **WHEN** a reviewer compares the exported stamp from opposing oblique viewpoints on the same hull with emission disabled
+- **THEN** the supports read as recessed along the cavity wall, the rim stays connected to the hull and no detached shards or overlapping plate stack appears.
+
+#### Scenario: Compare grazing light directions
+- **WHEN** the camera stays fixed and the light moves between opposing grazing angles
+- **THEN** highlights follow the relief while the opening and its displaced supports remain in the same position.
 
 ### Requirement: Preview isolation
 The optional pack SHALL keep colour, opacity, illumination and roughness registered and preserve the existing no-pack appearance.
@@ -55,6 +94,6 @@ Authored scars SHALL preserve underlying hull colour and markings across survivi
 ### Requirement: Independent surface scuffs
 The optional scuff sheet SHALL contain sixteen non-progressive surface marks in a four by four grid with the same companion registration as structural damage. Scuffs SHALL have zero emission and no open compartments.
 
-#### Scenario: Structural damage changes
-- **WHEN** a hull with a scuff transitions between light, medium and heavy structural damage
-- **THEN** its scuff keeps the same identity, anchor, size and intensity without opening into a breach.
+#### Scenario: Review static scuff artwork
+- **WHEN** the artist previews the sixteen scuffs at their approved scales in the standalone UE inspector
+- **THEN** each mark has a single surface treatment with zero emission, exposed metal catches light selectively and soot remains matte.
