@@ -72,6 +72,26 @@ class TestPreview(unittest.TestCase):
         self.assertAlmostEqual(np.linalg.norm(uv[5]-uv[4]),.5)
         self.assertTrue((uv[6:]==0).all())
 
+    def test_breakup_controls_validated_then_omitted_for_intact_preview(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp)/'profile.json'
+            data=ue.appearance.defaults()
+            p.write_text(json.dumps(data))
+            expected=ue.profile(p)
+            data['values'].update(emissive_break_enabled=True,emissive_break_peak=3,
+                                  emissive_break_rate=12,emissive_break_duration=.5)
+            original=json.dumps(data)
+            p.write_text(original)
+            self.assertEqual(ue.profile(p),expected)
+            self.assertEqual(p.read_text(),original)
+            for key,value in [('enabled',1),('peak',3.1),('rate',True),('duration',.4),
+                              ('rate',float('nan')),('unexpected',1)]:
+                invalid=json.loads(original)
+                invalid['values']['emissive_break_'+key]=value
+                p.write_text(json.dumps(invalid))
+                with self.subTest(key=key), self.assertRaises(ValueError):
+                    ue.profile(p)
+
     def test_profile_copy(self):
         with tempfile.TemporaryDirectory() as tmp:
             p=Path(tmp)/'art.json'

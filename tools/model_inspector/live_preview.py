@@ -40,6 +40,7 @@ def serve(folder, check):
         publish.argtypes = [ctypes.c_void_p,ctypes.c_char_p]
     child = None
     previous = None
+    previous_stage = None
     generation = seq = 0
     try:
         while not closed.is_set():
@@ -51,6 +52,13 @@ def serve(folder, check):
                 continue
             seq += 1
             key = {k:v for k,v in request.items() if k not in ('position','direction','up')}
+            stage = 0
+            if request.get('atlas'):
+                key['atlas'] = dict(request['atlas'])
+                stage = key['atlas'].pop('stage')
+                if type(stage) is not int or not 0 <= stage <= 3:
+                    print(json.dumps({'error':'Invalid damage stage'}),flush=True)
+                    continue
             try:
                 view = scene_camera(request)['view']
                 if key != previous:
@@ -84,11 +92,11 @@ def serve(folder, check):
                 child = subprocess.Popen(args,cwd=folder,env={k:v for k,v in os.environ.items() if not k.upper().startswith('SFC_')},
                                          stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
             payload = struct.pack('<II16d',seq,generation,*(x for row in view for x in row))
-            if key == previous and mailbox is not None and publish(ctypes.byref(address),payload):
+            if stage == previous_stage and key == previous and mailbox is not None and publish(ctypes.byref(address),payload):
                 print(json.dumps(dict(pid=child.pid,generation=generation)),flush=True)
                 continue
             packet = folder/'next.tmp'
-            packet.write_bytes(payload)
+            packet.write_bytes(payload + struct.pack("<I",stage))
             packet.replace(folder/'next.bin')
             ack = folder/f'ready-{seq}'
             end = time.monotonic()+90
@@ -103,6 +111,7 @@ def serve(folder, check):
             if key != previous and generation>1:
                 shutil.rmtree(folder/str(generation-1))
             previous = key
+            previous_stage = stage
             result = dict(pid=child.pid,generation=generation)
             if check:
                 import hashlib

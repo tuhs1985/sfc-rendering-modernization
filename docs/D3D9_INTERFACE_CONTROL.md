@@ -2,6 +2,10 @@
 
 **Baseline:** merged alpha `e450c30`, reviewed November 14, 2026. This document is the entry point for renderer integration. The linked code defines the exact layouts and accepted behavior of the pinned build. The current interfaces are experimental and versioned in the repository. A third-party renderer currently needs a source-level adapter.
 
+## Standalone inspector only
+
+The staged inspector uses a private 140-byte little-endian file request containing sequence and generation (two uint32 values), view (16 doubles) and damage stage (uint32, 0–3). Only camera changes may use the existing 136-byte shared pose path. The inspector applies the stage before capture and reports the matching sequence. Reload the scene for changed assets. Deploy the Python worker and staged UE runtime together. This diagnostic path does not change the game bridge or D3D9 payload.
+
 ## Connection points
 
 December7 branch extension: source mapping additionally negotiates AST1 budgeted

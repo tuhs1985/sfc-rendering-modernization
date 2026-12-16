@@ -5,9 +5,9 @@ if (FParse::Param(FCommandLine::Get(),TEXT("InspectorLive"))) {
     static int Settled=0;
     bool Reloaded=false;
     const FString Packet=OutputDirectory/TEXT("next.bin");
-    if (!Pending && IFileManager::Get().FileSize(*Packet)==136) {
+    if (!Pending && IFileManager::Get().FileSize(*Packet)==140) {
         TArray<uint8> Bytes;
-        if (FFileHelper::LoadFileToArray(Bytes,*Packet) && Bytes.Num()==136) {
+        if (FFileHelper::LoadFileToArray(Bytes,*Packet) && Bytes.Num()==140) {
             uint32 Seq, Next;
             FMemory::Memcpy(&Seq,Bytes.GetData(),4);
             FMemory::Memcpy(&Next,Bytes.GetData()+4,4);
@@ -30,6 +30,10 @@ if (FParse::Param(FCommandLine::Get(),TEXT("InspectorLive"))) {
                 Pose.View[r][c]=Value;
             }
             if (!SceneWorld->InspectorCamera(Pose)) { Fail(TEXT("Invalid inspector camera")); return; }
+            uint32 Stage;
+            FMemory::Memcpy(&Stage,Bytes.GetData()+136,4);
+            if(Stage>3){ Fail(TEXT("Invalid inspector stage"));return; }
+            GetGameInstance()->GetSubsystem<USFCSessionSubsystem>()->InspectorDamage(Stage);
             CameraSeq=Pending=Seq;
             Settled=0;
         }

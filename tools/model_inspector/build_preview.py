@@ -13,10 +13,18 @@ NORMAL="""
     auto* Detail=Expression<UMaterialExpressionTextureSampleParameter2D>(SourceLit);
     Detail->Texture=White; Detail->SamplerType=SAMPLERTYPE_LinearColor;
     Detail->Coordinates.Connect(0,DamageCoord);Detail->ParameterName=TEXT("InspectorNormal");
-    auto* Centre=Expression<UMaterialExpressionSubtract>(SourceLit);
-    Centre->A.Connect(0,Detail);Centre->ConstB=128.f/255.f;
-    auto* Unpack=Expression<UMaterialExpressionMultiply>(SourceLit);
-    Unpack->A.Connect(0,Centre);Unpack->ConstB=255.f/127.f;
+    auto* Unpack=Custom(CMOT_Float3);
+    Connect(Unpack,TEXT("Detail"),Detail);
+    Connect(Unpack,TEXT("Orientation"),DamageCoord,2);
+    Unpack->Code=TEXT(R"HLSL(
+if(Orientation<0) return (Detail*255-128)/127;
+float2 xy=clamp((Detail.gb*255-128)/127,-1,1);
+xy.y*=Orientation>=512 ? -1 : 1;
+float sn,cs;
+sincos(fmod(Orientation,512)*(6.28318530718/512),sn,cs);
+return normalize(float3(cs*xy.x-sn*xy.y,sn*xy.x+cs*xy.y,sqrt(max(1-dot(xy,xy),1e-5))));
+)HLSL");
+    Unpack->RebuildOutputs();
     auto* Flat=Expression<UMaterialExpressionConstant3Vector>(SourceLit);
     Flat->Constant=FLinearColor(0,0,1);
     auto* NormalMix=Expression<UMaterialExpressionLinearInterpolate>(SourceLit);
@@ -26,7 +34,7 @@ NORMAL="""
 
 TANGENTS="""
     // Explicit corner triples. Derive surface tangents from displayed card coordinates.
-    if(!Candidate.DamageUV.IsEmpty()){
+    if(Candidate.InspectorStage<0 && !Candidate.DamageUV.IsEmpty()){
         for(int i=0;i<Candidate.Indices.Num();i+=3){
             const int a=Candidate.Indices[i],b=Candidate.Indices[i+1],c=Candidate.Indices[i+2];
             const auto p=Positions[D.GetVertexInstanceVertex(Corners[a])];
@@ -54,7 +62,14 @@ READ="""
     if(O->HasField(TEXT("inspector"))){
         const TSharedPtr<FJsonObject>* Art=nullptr;
         if(S.DamageUV.IsEmpty()||!O->TryGetObjectField(TEXT("inspector"),Art))return Fail(TEXT("Inspector UVs missing"));
-        for(const TCHAR* Key:{TEXT("DamageTexture0"),TEXT("DamageEmissionTexture0"),TEXT("DamageRoughnessTexture0"),TEXT("InspectorNormal")}){
+        if(O->HasField(TEXT("inspector_stage"))){
+            int64 Stage;
+            if(!Integer(O,TEXT("inspector_stage"),Stage)||Stage<0||Stage>3)return Fail(TEXT("Invalid inspector stage"));
+            S.InspectorStage=int32(Stage);
+        }
+        for(const TCHAR* Key:{TEXT("DamageTexture0"),TEXT("DamageEmissionTexture0"),TEXT("DamageRoughnessTexture0"),TEXT("InspectorNormal"),TEXT("AtlasLow"),TEXT("AtlasHigh")}){
+            if(S.InspectorStage<0 && FString(Key).StartsWith(TEXT("Atlas")))continue;
+            if(S.InspectorStage>=0 && FString(Key)==TEXT("InspectorNormal"))continue;
             const TSharedPtr<FJsonObject>* Desc=nullptr;
             FSFCSceneData::FImage Map;
             if(!(*Art)->TryGetObjectField(Key,Desc)||!ReadImage(*Desc,Map))return Fail(TEXT("Invalid artwork"));
@@ -66,9 +81,15 @@ READ="""
 BIND="""
             if(!Candidate.InspectorMaps.IsEmpty()){
                 for(const auto& Pair:Candidate.InspectorMaps){
-                    auto* Art=Upload(Pair.Value,Pair.Key==TEXT("InspectorNormal")||Pair.Key==TEXT("DamageRoughnessTexture0"),true);
+                    auto* Art=Upload(Pair.Value,Pair.Key.StartsWith(TEXT("Atlas"))||Pair.Key==TEXT("InspectorNormal")||Pair.Key==TEXT("DamageRoughnessTexture0"),true);
                     if(!Art){Error=TEXT("Artwork upload failed");return false;}
                     Material->SetTextureParameterValue(FName(*Pair.Key),Art);
+                    if(Candidate.InspectorStage>=0 && Pair.Key==TEXT("DamageRoughnessTexture0"))
+                        Material->SetTextureParameterValue(TEXT("InspectorNormal"),Art);
+                }
+                if(Candidate.InspectorStage>=0){
+
+                    Material->SetScalarParameterValue(TEXT("InspectorStage"),Candidate.InspectorStage);
                 }
                 Material->SetScalarParameterValue(TEXT("UseDamage"),1);
                 Material->SetScalarParameterValue(TEXT("UseDamageRoughness0"),1);
@@ -90,6 +111,11 @@ def stage():
                     data=data.replace(('../../../../../'+folder).encode(),('../../../../../../../src/'+folder).encode())
             substitutions={
                 'BuildBridgeCommandlet.cpp':[
+                    ('#include "Materials/Material.h"', '#include "Materials/Material.h"\n#include "Materials/MaterialExpressionCustom.h"\n#include "Materials/MaterialExpressionTextureObjectParameter.h"'),
+                    ('    auto* DamageCoord=Expression<UMaterialExpressionTextureCoordinate>(SourceLit);DamageCoord->CoordinateIndex=1;',
+                     Path(__file__).with_name('AtlasMaterial.inl').read_text()),
+                    ('Mask->A.Connect(4,Damage);','Mask->A.Connect(0,Gate(Damage));'),
+                    ('Color->A.Connect(0,Damage);','Color->A.Connect(0,Recess(Damage,Rough,DamageSI));'),
                     ('DamageWeights->bUseCustomPrimitiveData=true;', 'DamageWeights->bUseCustomPrimitiveData=false;'),
                     # Keep independent artwork emission outside the hull colour modulation.
                     ('auto* CombinedEmission=Expression<UMaterialExpressionAdd>(SourceLit);CombinedEmission->A.Connect(0,OriginalEmission);CombinedEmission->B.Connect(0,Sum(DamageEmissions));',
@@ -97,7 +123,7 @@ def stage():
                     ('UMaterialExpression* EmissiveResult=Tinted;',
                      'auto* LitArt=Expression<UMaterialExpressionAdd>(SourceLit);LitArt->A.Connect(0,Tinted);LitArt->B.Connect(0,Sum(DamageEmissions)); UMaterialExpression* EmissiveResult=LitArt;'),
                     ('    auto* BaseWeight=',NORMAL+'    auto* BaseWeight=')],
-                'SFCSceneData.h':[('TMap<FString,FImage> Images;', 'TMap<FString,FImage> InspectorMaps, Images;')],
+                'SFCSceneData.h':[('TMap<FString,FImage> Images;', 'int32 InspectorStage=-1; TMap<FString,FImage> InspectorMaps, Images;')],
                 'SFCSceneData.cpp':[('    const TSharedPtr<FJsonObject>* Rough=nullptr;',READ+'    const TSharedPtr<FJsonObject>* Rough=nullptr;')],
                 'SFCAppearance.cpp':[('static uint32 LastChanges=0;',
                     'bool InspectorAppearance(const FString& Text){auto P=SFCParseAppearance(Text);if(!P.Valid)return false;MutableAppearance()=MoveTemp(P);return true;}\nstatic uint32 LastChanges=0;')],
@@ -114,7 +140,7 @@ def stage():
 }
 void USFCWorldSubsystem::ApplyLiveAppearance(uint32 Changes){''')],
                 'SFCWorldSubsystem.h':[('    void Stop();','    void Stop();\n    void InspectorRig(int32 Degrees);\n    bool InspectorCamera(const FSFCFrame& F){return ApplyCamera(F);}')],
-                'SFCSessionSubsystem.h':[('    virtual void Deinitialize()', '    void ResetInspection();\n    virtual void Deinitialize()')],
+                'SFCSessionSubsystem.h':[('    virtual void Deinitialize()', '    void InspectorDamage(int32 Stage);\n    void ResetInspection();\n    virtual void Deinitialize()')],
                 'SFCInspectionMode.cpp':[
                     ('ASFCInspectionMode::ASFCInspectionMode()', '#include "InspectorExport.inl"\nASFCInspectionMode::ASFCInspectionMode()'),
                     ('    if(SourceParent.IsValid())FPlatformProcess::CloseProc(SourceParent);',
@@ -129,7 +155,11 @@ void USFCWorldSubsystem::ApplyLiveAppearance(uint32 Changes){''')],
                     ('    if(StillLightingCheck){TickLightingStability();return;}',
                      Path(__file__).with_name('LiveTick.inl').read_text()+'    if(StillLightingCheck){TickLightingStability();return;}')],
                 'SFCSessionSubsystem.cpp':[
-                    ('void USFCSessionSubsystem::Deinitialize(){','void USFCSessionSubsystem::Deinitialize(){ ResetInspection(); Super::Deinitialize(); }\nvoid USFCSessionSubsystem::ResetInspection(){'),
+                    ('void USFCSessionSubsystem::Deinitialize(){','''void USFCSessionSubsystem::InspectorDamage(int32 Stage){
+    if(Data().InspectorStage<0)return;
+    for(auto& Mat:Materials())if(Mat)Mat->SetScalarParameterValue(TEXT("InspectorStage"),Stage);
+}
+'''+'void USFCSessionSubsystem::Deinitialize(){ ResetInspection(); Super::Deinitialize(); }\nvoid USFCSessionSubsystem::ResetInspection(){'),
                     ('ArraysChecked=false;Super::Deinitialize();','ArraysChecked=false;'),
                     ('& I,bool Roughness)->UTexture2D*','& I,bool Roughness,bool Clamp=false)->UTexture2D*'),
                     ('const FString ImageKey=TextureIdentity(I,Roughness);','const FString ImageKey=TextureIdentity(I,Roughness)+(Clamp?TEXT("-stamp"):TEXT(""));'),

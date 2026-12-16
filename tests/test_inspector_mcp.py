@@ -10,7 +10,7 @@ class InspectorProtocol(unittest.TestCase):
     def test_discovery_is_idle(self):
         client = mcp.Inspector()
         listing = mcp.handle(client, {"method": "tools/list"})
-        self.assertEqual(len(listing["tools"]), 11)
+        self.assertEqual(len(listing["tools"]), 13)
         client.call("get_state", {})
         self.assertIsNone(client.child)
 
@@ -19,6 +19,14 @@ class InspectorProtocol(unittest.TestCase):
                      {"mirror": 1}, {"tier": 4}, {"turns": -1}, {"file": "x"}):
             with self.subTest(args=args), self.assertRaises(ValueError):
                 mcp.validate("place_damage", args)
+
+    def test_discrete_atlas(self):
+        for stage in range(4):
+            mcp.validate("atlas_control", dict(action="seek",stage=stage))
+        for args in (dict(action="seek",stage=.5),dict(action="seek"),dict(action="play"),
+                     dict(action="pause"),dict(action="seek",time=1),dict(action="next",stage=1)):
+            with self.subTest(args=args), self.assertRaises(ValueError):
+                mcp.validate("atlas_control", args)
 
     def test_pan(self):
         mcp.validate("pan_camera", {"dx": -.3, "dy": .05})

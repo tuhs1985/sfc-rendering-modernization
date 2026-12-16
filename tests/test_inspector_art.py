@@ -60,15 +60,48 @@ class ArtTest(unittest.TestCase):
         self.data['levels'][0]['roughness']='missing.png'
         with self.assertRaises(FileNotFoundError): self.read()
 
-    def test_static_index(self):
+    def static_index(self, cells):
         index=self.path.parent/'index.json'
         index.write_text(json.dumps(dict(progressive=False,alpha='explicit',normal='DirectX tangent space',
-                                         linear=['roughness','height','normal-dx'],cells=[dict(id='graze',rect=[0,0,4,2])])))
+                                         linear=['roughness','height','normal-dx'],cells=cells)))
         for name,mode in [('color','RGBA'),('emissive','RGB'),('roughness','L'),('normal-dx','RGB'),('height','I;16')]:
             Image.new(mode,(4,2)).save(index.parent/(name+'.png'))
-        card=load(index)[0]
+        return index
+
+    def test_static_index(self):
+        index=self.static_index([dict(id='graze',rect=[0,0,2,2]),
+                                 dict(id='scrape',rect=[2,0,2,2],width_m=40.0)])
+        card, scrape=load(index)
         self.assertEqual(len(card['levels']),1)
         self.assertIsNone(card['width'])
+        self.assertEqual(scrape['width'],40.0)
+
+    def test_invalid_static_width_does_not_default(self):
+        for width in (None, True, '40', 0, -1, float('inf'), float('nan')):
+            with self.subTest(width=width):
+                index=self.static_index([dict(id='graze',rect=[0,0,4,2],width_m=width)])
+                with self.assertRaises(ValueError):
+                    load(index)
+
+    def test_static_projection_scale(self):
+        from ue_preview import add_stamp
+        index=self.static_index([dict(id='legacy',rect=[0,0,2,2]),
+                                 dict(id='scrape',rect=[2,0,2,2],width_m=40)])
+
+        def uv_span(stamp, scale):
+            scene=dict(positions=[[0,0,0],[.1,0,0],[0,.1,0]],
+                       corners=[[i,None,None] for i in range(3)],indices=[0,1,2])
+            art=dict(path=index,id=stamp,tier=1,turns=0,mirror=False,scale=scale,
+                     face=0,point=[0,0,0],right=[1,0,0],normal=[0,0,1])
+            add_stamp(scene,index.parent,art)
+            uv=scene['damage_uv']
+            return abs(uv[1][0]-uv[0][0])
+
+        # A wider stamp covers the same mesh edge with a smaller UV span.
+        legacy=uv_span('legacy',1)
+        self.assertGreater(legacy,0)
+        self.assertAlmostEqual(uv_span('scrape',1),legacy/4)
+        self.assertAlmostEqual(uv_span('scrape',.5),legacy/2)
 
     def test_basis(self):
         normal=Image.new('RGBA',(3,2),(255,128,128,255))

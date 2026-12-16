@@ -43,6 +43,7 @@ public partial class Inspector
     object ArtState()=>new {
         model=hull==null?null:Path.GetFileName(hull.Data.model),pack=packPath==null?null:Path.GetFileName(Path.GetDirectoryName(packPath)),
         stamps=cards.Select(c=>new {c.id,tiers=c.levels.Length,c.width}),
+        atlas=AtlasState(),
         selected=Stamps.SelectedItem as string,tier=(int)Tier.Value,scale=Scale.Value,turns,mirror,
         anchor=anchor==null?null:new[]{anchor.point.X,anchor.point.Y,anchor.point.Z},
         focus=new[]{focus.X,focus.Y,focus.Z},yaw=yaw*180/Math.PI,pitch=pitch*180/Math.PI,distance,
@@ -67,10 +68,17 @@ public partial class Inspector
         }
         switch(name)
         {
+            case "load_atlas":
+                await LoadAtlas();
+                break;
+            case "atlas_control":
+                await ControlAtlas(a);
+                break;
             case "load_material_pack":
                 await ReadPack(a.GetProperty("path").GetString()!,0,false);
                 break;
             case "place_damage":
+                if(atlas!=null)throw new InvalidOperationException("Return to manual mode first.");
                 if(cards.Length==0 || packPath==null)throw new InvalidOperationException("Load artwork first.");
                 int index=a.TryGetProperty("stamp",out var stamp)?Array.FindIndex(cards,c=>c.id==stamp.GetString()):Stamps.SelectedIndex;
                 if(index<0)throw new ArgumentException("Unknown stamp. Check get_state.");
@@ -127,6 +135,8 @@ public partial class Inspector
                 if(start!=(live!=null))throw new IOException(Status.Text);
                 break;
             case "capture_render":
+                if(atlas!=null && a.GetProperty("backend").GetString()!="ue")
+                    throw new InvalidOperationException("Prepared atlas requires UE capture.");
                 var state=ArtState();
                 if(a.GetProperty("backend").GetString()=="ue"){
                     rendering=true;

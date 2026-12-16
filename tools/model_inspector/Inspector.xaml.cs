@@ -60,6 +60,7 @@ public partial class Inspector : Window
         try
         {
             var next=await Hull.Load(path);
+            ManualMode();
             liveRevision++;
             hull=next;
             anchor=null;
@@ -169,7 +170,7 @@ public partial class Inspector : Window
     void StartDrag(object sender,MouseButtonEventArgs e)
     {
         if(hull==null)return;
-        if(cards.Length>0 && e.ChangedButton==MouseButton.Left && Keyboard.Modifiers.HasFlag(ModifierKeys.Shift))
+        if(atlas==null && cards.Length>0 && e.ChangedButton==MouseButton.Left && Keyboard.Modifiers.HasFlag(ModifierKeys.Shift))
         {
             Pick(e.GetPosition(Viewport));
             return;
@@ -235,6 +236,7 @@ public partial class Inspector : Window
         if(busy || hull==null)return;
         try
         {
+            if(atlas!=null){await LoadAtlas();return;}
             if(ArtPanel.IsVisible && packPath!=null){await LoadArt(packPath,turns,mirror);return;}
             var replacements=edits.ToDictionary(x=>x.Key,x=>(x.Value.file,Hull.Texture(x.Value.file)));
             var originals=hull.Images.Keys.ToDictionary(x=>x,Hull.Texture,StringComparer.OrdinalIgnoreCase);

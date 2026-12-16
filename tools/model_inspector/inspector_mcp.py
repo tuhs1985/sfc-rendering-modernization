@@ -1,5 +1,7 @@
 """Local, line-delimited MCP stdio server. No listener or arbitrary file tools."""
+import base64
 import json
+import uuid
 import math
 import os
 from pathlib import Path
@@ -42,8 +44,12 @@ TOOLS = {item['name']:item for item in [
          dict(degrees=number(-180,180,True)),['degrees']),
     tool('set_live','Start or stop embedded UE. The artist can watch and edit the same window.',
          dict(enabled=BOOL),['enabled']),
-    tool('capture_render','Return a fresh PNG and settings. UE renders a new still, fast captures the local viewport with live off. Optionally remember in A or B.',
-         dict(backend=dict(type='string',enum=['ue','fast']),slot=dict(type='string',enum=['A','B'])),['backend']),
+    tool('load_atlas','Validate the current hull against the selected prepared gameplay library. Returns scar IDs, first-hit stages and transition seconds.'),
+    tool('atlas_control','Control prepared damage. Seek by integer stage 0..3. Wait for the matching live frame. Manual restores the stamp.',
+         dict(action=dict(type='string',enum=['manual','next','previous','seek','wait']),
+              stage=number(0,3,True)),['action']),
+    tool('capture_render','Return a fresh matched PNG and settings. Optional save writes a generated PNG under artifacts/inspector/captures. Optional A/B slot.',
+         dict(backend=dict(type='string',enum=['ue','fast']),save=BOOL,slot=dict(type='string',enum=['A','B'])),['backend']),
     tool('compare_variants','Return both remembered PNGs and their captured settings, A then B.'),
     tool('close_inspector','End this client’s viewer session and discard its two temporary captures.'),
 ]}
@@ -67,6 +73,8 @@ def validate(name, args):
             ok=type(value) in (int,float) and (kind!='integer' or type(value) is int) and spec['minimum']<=value<=spec['maximum'] and math.isfinite(value)
         if not ok:
             raise ValueError('Invalid '+key)
+    if name=='atlas_control' and (args['action']=='seek')!=('stage' in args):
+        raise ValueError('Supply stage only with seek')
     if ('x' in args)!=('y' in args):
         raise ValueError('Supply both x and y')
     if 'path' not in args:
@@ -144,7 +152,15 @@ class Inspector:
             raise ValueError(reply['error'])
         if name!='capture_render':
             return [text(reply)]
-        result=[text(dict(slot=slot,backend=args['backend'],state=reply['state'])),
+        metadata=dict(slot=slot,backend=args['backend'],state=reply['state'])
+        if args.get('save'):
+            folder=ROOT/'artifacts/inspector/captures'
+            folder.mkdir(parents=True,exist_ok=True)
+            target=folder/(uuid.uuid4().hex+'.png')
+            with target.open('xb') as output:
+                output.write(base64.b64decode(reply['png'],validate=True))
+            metadata['path']=str(target)
+        result=[text(metadata),
                 dict(type='image',mimeType='image/png',data=reply['png'])]
         if slot:
             self.captures[slot]=result
