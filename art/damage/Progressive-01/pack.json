@@ -1,0 +1,146 @@
+{
+  "version": 1,
+  "alpha": "authored",
+  "levels": [
+    {
+      "tier": "light",
+      "color": "light-color.png",
+      "illumination": "light-emissive.png",
+      "roughness": "light-roughness.png"
+    },
+    {
+      "tier": "medium",
+      "color": "medium-color.png",
+      "illumination": "medium-emissive.png",
+      "roughness": "medium-roughness.png"
+    },
+    {
+      "tier": "heavy",
+      "color": "heavy-color.png",
+      "illumination": "heavy-emissive.png",
+      "roughness": "heavy-roughness.png"
+    }
+  ],
+  "stamps": [
+    {
+      "id": "rupture-a",
+      "width_m": 36.32,
+      "rect": [
+        0,
+        0,
+        256,
+        256
+      ]
+    },
+    {
+      "id": "phaser-a",
+      "width_m": 43.64,
+      "rect": [
+        0,
+        256,
+        256,
+        256
+      ]
+    },
+    {
+      "id": "photon-a",
+      "width_m": 29.6,
+      "rect": [
+        0,
+        512,
+        256,
+        256
+      ]
+    },
+    {
+      "id": "photon-b",
+      "width_m": 35.2,
+      "rect": [
+        256,
+        512,
+        256,
+        256
+      ]
+    },
+    {
+      "id": "photon-c",
+      "width_m": 31.6,
+      "rect": [
+        512,
+        512,
+        256,
+        256
+      ]
+    },
+    {
+      "id": "photon-d",
+      "width_m": 32.8,
+      "rect": [
+        768,
+        512,
+        256,
+        256
+      ]
+    },
+    {
+      "id": "rupture-b",
+      "width_m": 34.18,
+      "rect": [
+        256,
+        0,
+        256,
+        256
+      ]
+    },
+    {
+      "id": "rupture-c",
+      "width_m": 43.64,
+      "rect": [
+        512,
+        0,
+        256,
+        256
+      ]
+    },
+    {
+      "id": "rupture-d",
+      "width_m": 39.2,
+      "rect": [
+        768,
+        0,
+        256,
+        256
+      ]
+    },
+    {
+      "id": "phaser-b",
+      "width_m": 50.4,
+      "rect": [
+        256,
+        256,
+        256,
+        256
+      ]
+    },
+    {
+      "id": "phaser-c",
+      "width_m": 43.64,
+      "rect": [
+        512,
+        256,
+        256,
+        256
+      ]
+    },
+    {
+      "id": "phaser-d",
+      "width_m": 46.8,
+      "rect": [
+        768,
+        256,
+        256,
+        256
+      ]
+    }
+  ]
+}

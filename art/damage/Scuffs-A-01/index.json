@@ -1,0 +1,158 @@
+{
+  "usage": "Offline review only",
+  "progressive": false,
+  "alpha": "explicit",
+  "normal": "DirectX tangent space",
+  "linear": [
+    "roughness",
+    "height",
+    "normal-dx"
+  ],
+  "emissive": "zero",
+  "cells": [
+    {
+      "id": "graze",
+      "rect": [
+        0,
+        0,
+        256,
+        256
+      ]
+    },
+    {
+      "id": "double-graze",
+      "rect": [
+        256,
+        0,
+        256,
+        256
+      ]
+    },
+    {
+      "id": "heat-crescent",
+      "rect": [
+        512,
+        0,
+        256,
+        256
+      ]
+    },
+    {
+      "id": "heat-cloud",
+      "rect": [
+        768,
+        0,
+        256,
+        256
+      ]
+    },
+    {
+      "id": "scrape",
+      "rect": [
+        0,
+        256,
+        256,
+        256
+      ]
+    },
+    {
+      "id": "skid",
+      "rect": [
+        256,
+        256,
+        256,
+        256
+      ]
+    },
+    {
+      "id": "pits",
+      "rect": [
+        512,
+        256,
+        256,
+        256
+      ]
+    },
+    {
+      "id": "pepper",
+      "rect": [
+        768,
+        256,
+        256,
+        256
+      ]
+    },
+    {
+      "id": "carbon",
+      "rect": [
+        0,
+        512,
+        256,
+        256
+      ]
+    },
+    {
+      "id": "blast-fan",
+      "rect": [
+        256,
+        512,
+        256,
+        256
+      ]
+    },
+    {
+      "id": "thermal-fleck",
+      "rect": [
+        512,
+        512,
+        256,
+        256
+      ]
+    },
+    {
+      "id": "heat-streak",
+      "rect": [
+        768,
+        512,
+        256,
+        256
+      ]
+    },
+    {
+      "id": "abrasion",
+      "rect": [
+        0,
+        768,
+        256,
+        256
+      ]
+    },
+    {
+      "id": "parallel-scores",
+      "rect": [
+        256,
+        768,
+        256,
+        256
+      ]
+    },
+    {
+      "id": "stress-web",
+      "rect": [
+        512,
+        768,
+        256,
+        256
+      ]
+    },
+    {
+      "id": "fracture",
+      "rect": [
+        768,
+        768,
+        256,
+        256
+      ]
+    }
+  ]
+}

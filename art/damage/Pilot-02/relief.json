@@ -1,0 +1,22 @@
+{
+  "normal": "DirectX tangent space",
+  "height": "linear 16-bit, 32768 neutral",
+  "roughness": "linear",
+  "levels": [
+    {
+      "tier": "light",
+      "height": "light-height.png",
+      "normal": "light-normal-dx.png"
+    },
+    {
+      "tier": "medium",
+      "height": "medium-height.png",
+      "normal": "medium-normal-dx.png"
+    },
+    {
+      "tier": "heavy",
+      "height": "heavy-height.png",
+      "normal": "heavy-normal-dx.png"
+    }
+  ]
+}
