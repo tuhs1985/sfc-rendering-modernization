@@ -52,6 +52,7 @@ Current verified capabilities include:
 - **Appearance controls:** a Windows configure-and-launch tool with live lighting and material adjustments, calibrated ship scale, ray-traced shadows, roughness-map controls and original illumination maps. Controls identify which changes require relaunch.
 - **Game-driven weapon lights:** qualified source positions, colours and activation drive UE lights; artistic radius, intensity and attenuation controls remain separate from original source data.
 - **Damage and repair:** original damage layers follow reversible SFC state, with adjustable transparency feathering, transition duration, damage illumination and independent damage roughness.
+- [How damage stamps, hull atlases and progression work](docs/DAMAGE_ATLAS.md) covers the UE custom artwork path, stock fallback and future editing workflow.
 - **Destruction:** supported original `_brk.mod` pieces retain their own motion and retirement while sharing cached geometry. The simultaneous F-CA checkout verified two parents, eight fragments, four shared piece models and heavy damage on every piece.
 - **Normal untimed play:** the appearance launcher enables accepted damage and break pieces, keeps diagnostic recording off and preserves saved settings. Performance and capture launchers are separate opt-in tools.
 

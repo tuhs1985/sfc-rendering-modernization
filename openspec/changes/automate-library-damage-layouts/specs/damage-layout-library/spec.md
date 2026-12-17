@@ -142,6 +142,25 @@ The generator SHALL support distinct stamp dimensions and aligned artwork across
 - **WHEN** an artist selects a valid pack
 - **THEN** placement uses the physical footprint of each stamp and aligned sampling for its colour, mask, illumination and roughness
 
+#### Scenario: Custom ship placement and coverage
+- **WHEN** a valid sheet is prepared for a supported hull
+- **THEN** the solver SHALL choose sites, spacing, rotation and mapped extent using the selected stamps' physical dimensions and alpha at all three stages, independent of stock placements
+- **AND** it SHALL measure staged area coverage with overlap counted once and preserve verified stock fallback and saved settings
+- **AND** a prior substitution-based cache entry SHALL NOT satisfy a fresh custom preparation
+
 #### Scenario: No pack selected
 - **WHEN** no custom card is selected
 - **THEN** original damage artwork and existing profile settings remain in effect
+
+#### Scenario: Partial sheet and material refresh
+
+- **WHEN** a pack declares three stamps on a partially filled sheet
+- **THEN** preparation SHALL use only those stamps with their authored alpha and physical sizes across all tiers
+- **AND** a change only to illumination or roughness SHALL refresh the artwork without rebuilding placement
+- **AND** a changed footprint SHALL invalidate its derived mapping
+
+#### Scenario: Optional selection fails
+
+- **WHEN** an artwork pack is missing, invalid or incomplete
+- **THEN** the launcher SHALL explain the failure, preserve the previous selection and allow original SFC damage
+- **AND** disabling the optional library SHALL leave the game, saved profiles and previous supported workflow usable

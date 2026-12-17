@@ -101,7 +101,11 @@ class LibraryTests(unittest.TestCase):
     def test_sharded_refresh(self):
         key=self.key()
         rows=[lib.entry(f'fleet/{i}.mod',digest(i),0,0,0,key,digest('layout')) for i in range(600)]
+        self.assertGreater(len(lib.encode(rows)),65536)
         old=lib.index(self.root,rows)
+        pages=list(self.root.glob('*.json'))
+        self.assertGreater(len(pages),1)
+        self.assertTrue(all(p.stat().st_size<=65536 for p in pages))
         self.assertLess(len(lib.encode(old)),65536)
         self.assertEqual(old,lib.index(self.root,list(reversed(rows))))
         for row in rows:

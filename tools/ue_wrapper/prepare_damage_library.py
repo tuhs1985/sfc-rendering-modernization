@@ -129,9 +129,7 @@ def atlas_payload(game,directory,g,profile,family,sha,layout):
     xyz=np.asarray(g.points)[indices]*METRES_PER_UNIT
     span=np.ptp(xyz,axis=(0,1)).max()
     density=min(16.,2./lib.scar_factor(span,family))
-    if family==1:
-        density=atlas.fit_density(xyz,layout,density)
-    tex,corners=atlas.build(xyz,layout,density,atlas.guarded_support(masks,rc.q.sample))
+    tex,corners=atlas.build(xyz,layout,density,atlas.guarded_support(masks,rc.q.sample),fit=True)
     raw=lookup.encode(sha,tex,corners)
     lookup.decode(raw,sha,len(g.polygons))
     reserve(directory,len(raw))
@@ -140,19 +138,25 @@ def atlas_payload(game,directory,g,profile,family,sha,layout):
     return address,len(raw)
 
 
-def prepare(args,directory):
+def overflow_token(sha,policy='1024x4096-half-step05-v1'):
+    # Only deterministic exhaustion of every allowed packing rate is reusable.
+    return b'!'+lib.digest(lib.encode([lib.checked(sha),policy])).encode('ascii')
+
+
+def prepare(args,directory,*,families=None,stop=None):
     import damage_lookup as lookup
     if not args.models or not args.profile or args.reserve<0:
         raise ValueError('Supply a profile and model paths')
     profile=json.loads(args.profile.read_bytes())
     images=artwork(args.game)
-    stop=directory/('cancel-'+uuid4().hex)
+    stop=stop or directory/('cancel-'+uuid4().hex)
     emit(state='start',cancel=str(stop),total=len(args.models))
     rows=[]
     rejected=[]
     files={}
     validated={}
     for index,name in enumerate(args.models):
+        family=args.family if families is None else families[name]
         if stop.exists():
             raise InterruptedError('Cancelled')
         emit(state='model',path=name,completed=index,total=len(args.models))
@@ -168,7 +172,7 @@ def prepare(args,directory):
         for lod,g in enumerate(geometries):
             if stop.exists():
                 raise InterruptedError('Cancelled')
-            key=lib.layout_key(g,lod,METRES_PER_UNIT,args.family,images,args.variant,profile)
+            key=lib.layout_key(g,lod,METRES_PER_UNIT,family,images,args.variant,profile)
             checkpoint=lib.safe(directory/('done-'+key))
             faces=len(g.polygons)
             try:
@@ -179,7 +183,7 @@ def prepare(args,directory):
             except (FileNotFoundError,ValueError,KeyError,TypeError,IndexError):
                 reserve(directory,args.reserve)
                 req=dict(path=name,source=file_sha,lod=lod,key=key,images=images,
-                         profile=profile,family=args.family,variant=args.variant)
+                         profile=profile,family=family,variant=args.variant)
                 emit(state='building',path=name,lod=lod)
                 result=run_one(args,directory,req,stop)
                 if 'unsupported' in result:
@@ -193,14 +197,21 @@ def prepare(args,directory):
             link=lib.safe(directory/('atlas2-'+sha))
             try:
                 with link.open('rb') as stream:
-                    address=lib.checked(stream.read(65).decode('ascii'))
+                    token=stream.read(66)
+                if token==overflow_token(sha):
+                    rejected.append(name)
+                    emit(state='unsupported',path=name,lod=lod,reason='Atlas overflow',cached=True)
+                    continue
+                address=lib.checked(token.decode('ascii'))
                 lookup.read(directory,sha,faces,address)
             except (FileNotFoundError,ValueError):
                 emit(state='rasterizing',path=name,lod=lod)
                 req=dict(path=name,source=file_sha,lod=lod,key=key,images=images,
-                         profile=profile,family=args.family,variant=args.variant,layout=sha)
+                         profile=profile,family=family,variant=args.variant,layout=sha)
                 result=run_one(args,directory,req,stop)
                 if 'unsupported' in result:
+                    if result['unsupported']=='Atlas overflow':
+                        lib.atomic(link,overflow_token(sha))
                     rejected.append(name)
                     emit(state='unsupported',path=name,lod=lod,reason=result['unsupported'])
                     continue
@@ -209,7 +220,7 @@ def prepare(args,directory):
                 lib.atomic(link,address.encode('ascii'))
                 emit(state='rasterized',path=name,lod=lod,**result)
             validated[key,sha,address]=faces
-            rows.append(lib.entry(name,file_sha,lod,args.family,args.variant,key,sha,address))
+            rows.append(lib.entry(name,file_sha,lod,family,args.variant,key,sha,address))
     if not rows:
         raise ValueError('No usable entries')
     reserve(directory,args.reserve+len(rows)*1024)
@@ -224,6 +235,7 @@ def prepare(args,directory):
         raise InterruptedError('Cancelled')
     lib.atomic(directory/'candidate.json',lib.encode(marker))
     emit(state='complete',completed=len(args.models),entries=len(rows),unsupported=len(set(rejected)))
+    return marker,profile,images,files,set(rejected)
 
 
 def main():

@@ -232,6 +232,7 @@ bool USFCSessionSubsystem::Admit(FSFCSceneData Candidate,bool Diagnostics,FStrin
             else Error=PreviousError; // Optional map cannot remove the base ship.
         }
         Pending.Materials.SetNum(Candidate.Groups.Num());
+        Pending.IlluminationKeys.SetNumZeroed(Candidate.Groups.Num());
         for(int32 Index=0;Index<Candidate.Groups.Num();++Index){
             const auto& G=Candidate.Groups[Index];
             auto* Material=UMaterialInstanceDynamic::Create(Base,this);
@@ -251,6 +252,8 @@ bool USFCSessionSubsystem::Admit(FSFCSceneData Candidate,bool Diagnostics,FStrin
             // revisions may enumerate groups differently; bind by source ID.
             const int32 Slot=CachedSlots?CachedSlots->Find(GroupKeys[Index]):Index;
             Pending.Materials[Slot]=Material;
+            if(EmissionImages.Contains(G.EmissionImage))
+                Pending.IlluminationKeys[Slot]=GetTypeHash(G.EmissionImage)|1u;
         }
         const auto* CachedGeometry=Geometry.Find(Candidate.GeometryContent);
         UStaticMesh* Built=CachedGeometry?CachedGeometry->Get():BuildGeometry(this,Candidate,Pending.Materials,Diagnostics,ArraysChecked,Error);
@@ -296,6 +299,13 @@ UTexture2D* USFCSessionSubsystem::SurfaceMap(const FString& LayoutKey)const{
     return Found?Found->Get():nullptr;
 }
 
+UTexture2D* USFCSessionSubsystem::DamageLookup(const FString& Key,int32 Plane)const{
+    const auto* ID=Plane<0?LookupKeys.Find(Key):CardKeys.Find(Key);
+    if(!ID)return nullptr;
+    const auto* Texture=LookupTextures.Find(*ID+FString::FromInt(Plane));
+    return Texture?Texture->Get():nullptr;
+}
+
 bool USFCSessionSubsystem::AdmitSurface(const FSFCSceneData& Candidate,bool Diagnostics,FString& Error){
     auto Reject=[&](const TCHAR* Reason){Error=Reason;return false;};
     auto* Bound=Bindings.Find(FSFCRevisionKey{Candidate.OwnerEpoch,Candidate.Revision});
@@ -336,6 +346,40 @@ bool USFCSessionSubsystem::AdmitSurface(const FSFCSceneData& Candidate,bool Diag
     const FString Signature=Candidate.GeometryContent+
         FSHA1::HashBuffer(Candidate.SurfaceUV.GetData(),uint64(Count)*sizeof(FVector2f)).ToString()+
         FSHA1::HashBuffer(Candidate.SurfaceRegions.GetData(),uint64(Count)*sizeof(int32)).ToString();
+    if(!Candidate.LookupHash.IsEmpty()){
+        // All file reads and SHA validation have completed on the worker.
+        auto Upload=[&](const FString& ID,int32 Plane,int32 W,int32 H,const TArray<uint8>& Blob){
+            const FString CacheKey=ID+FString::FromInt(Plane);
+            if(const auto* Cached=LookupTextures.Find(CacheKey))
+                return (*Cached)->GetSizeX()==W&&(*Cached)->GetSizeY()==H;
+            const bool Table=Plane<0;
+            const int64 Bytes=int64(W)*H*(Table?8:4);
+            const int64 Offset=Table?0:Bytes*Plane;
+            const auto& Budget=SFCAssetBudget();
+            if(!Budget.Valid||W<=0||H<=0||W>1024||H>4096||Offset+Bytes>Blob.Num()||
+               uint64(Bytes)>Budget.decoded_image_bytes||(Budget.source_session_bytes&&
+               (uint64(Bytes)>Budget.source_session_bytes||RetainedBytes>Budget.source_session_bytes-uint64(Bytes))))return false;
+            auto* Tex=UTexture2D::CreateTransient(W,H,Table?PF_A16B16G16R16:PF_B8G8R8A8);
+            if(!Tex||!Tex->GetPlatformData()||Tex->GetPlatformData()->Mips.Num()!=1)return false;
+            Tex->SRGB=!Table&&Plane%3!=2;Tex->NeverStream=true;Tex->Filter=Table?TF_Nearest:TF_Bilinear;
+            Tex->AddressX=TA_Clamp;Tex->AddressY=TA_Clamp;
+            auto& Data=Tex->GetPlatformData()->Mips[0].BulkData;
+            if(Data.GetBulkDataSize()!=Bytes)return false;
+            void* Ptr=Data.Lock(LOCK_READ_WRITE);
+            if(Ptr)FMemory::Memcpy(Ptr,Blob.GetData()+Offset,Bytes);
+            Data.Unlock();
+            if(!Ptr)return false;
+            Tex->UpdateResource();
+            if(!Tex->GetResource())return false;
+            LookupTextures.Add(CacheKey,Tex);RetainedBytes+=Bytes;
+            return true;
+        };
+        if(!Upload(Candidate.LookupHash,-1,Candidate.LookupWidth,Candidate.LookupHeight,Candidate.LookupBytes))
+            return Reject(TEXT("Damage lookup upload failed"));
+        if(!Candidate.CardHash.IsEmpty())for(int32 Plane=0;Plane<9;++Plane)
+            if(!Upload(Candidate.CardHash,Plane,1024,1024,Candidate.CardBytes))
+                return Reject(TEXT("Damage artwork upload failed"));
+    }
     if(SurfaceMap(Key)){
         if(SurfaceSignatures.FindRef(Key)!=Signature)return Reject(TEXT("Conflicting surface layout key"));
     }else{
@@ -370,6 +414,8 @@ bool USFCSessionSubsystem::AdmitSurface(const FSFCSceneData& Candidate,bool Diag
         SurfaceMaps.Add(Key,Texture);SurfaceSignatures.Add(Key,Signature);RetainedBytes+=Bytes;
     }
     Bound->DamageProjection=Candidate.DamageProjection;
+    if(!Candidate.LookupHash.IsEmpty())LookupKeys.Add(Key,Candidate.LookupHash);
+    if(!Candidate.CardHash.IsEmpty())CardKeys.Add(Key,Candidate.CardHash);
     Bound->SurfaceLayoutKey=Key;
     if(Diagnostics)UE_LOG(LogTemp,Display,TEXT("SFC surface bound owner=%lld revision=%lld corners=%d maps=%d"),
         Bound->Owner,Bound->Revision,Count,SurfaceMaps.Num());
@@ -386,7 +432,7 @@ void USFCSessionSubsystem::Retire(int64 Owner){
     for(auto It=Bindings.CreateIterator();It;++It)if(It.Key().Owner==Owner)It.RemoveCurrent();
 }
 void USFCSessionSubsystem::Deinitialize(){
-    SurfaceMaps.Empty();SurfaceSignatures.Empty();
+    SurfaceMaps.Empty();SurfaceSignatures.Empty();LookupTextures.Empty();LookupKeys.Empty();CardKeys.Empty();
     DamagePrimary.Empty();DamageCompanion.Empty();DamageRoughness.Empty();DamageGeneration=0;DamagePreparationSeconds=0;
     LiveReader.Reset();Bindings.Empty();Retired.Empty();Assets.Empty();Geometry.Empty();GeometryGroups.Empty();TextureDescriptors.Reset();Textures.Empty();Pending=FSFCRetainedAsset();
     Session.Empty();PrimaryContent.Empty();RetainedBytes=0;ArraysChecked=false;Super::Deinitialize();

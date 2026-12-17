@@ -35,7 +35,7 @@ def rectangles(xyz, faces, density, width, height):
 
 
 def fit_density(xyz,layout,target,width=1024,height=4096):
-    """Trial-pack station rectangles before allocating. Never change scar geometry."""
+    """Trial-pack chart rectangles before allocating. Never change scar geometry."""
     faces={face for chart in layout['charts'] for face,_,_ in chart['rows']}
     for step in range(11):
         density=target*(1-step*.05)
@@ -71,7 +71,7 @@ def guarded_support(masks,sample):
     return support
 
 
-def build(xyz,layout,density,support,width=1024,height=4096):
+def build(xyz,layout,density,support,width=1024,height=4096,*,by_chart=False,fit=False,frame=None):
     """Store one UV and chart tag per texel, leaving artwork and lighting live."""
     if not np.isfinite(density) or density<=0 or len(xyz)!=layout['faces']:
         raise ValueError('Invalid atlas dimensions')
@@ -82,7 +82,13 @@ def build(xyz,layout,density,support,width=1024,height=4096):
             raise ValueError('Atlas tag overflow')
         for face,tri,uv in scar['rows']:
             by_face[face].append((tag,tri,uv))
-    rects=list(rectangles(xyz,by_face,density,width,height))
+    try:
+        rects=list(rectangles(xyz,by_face,density,width,height))
+    except ValueError as exc:
+        if not fit or str(exc) not in ('Oversized atlas face','Atlas overflow'):
+            raise
+        density=fit_density(xyz,layout,density,width,height)
+        rects=list(rectangles(xyz,by_face,density,width,height))
     if not rects:
         raise ValueError('Empty atlas')
     rows=max(y+h for _,_,_,y,_,h in rects)
@@ -104,17 +110,19 @@ def build(xyz,layout,density,support,width=1024,height=4096):
                 external=np.all(np.abs(np.asarray(tri)[[[1,2],[2,0],[0,1]]])<1e-7,axis=1).any(1)
                 inside=(external | (weights>=-1e-7)).all(-1)
                 coords=weights[inside]@uv
-                strength=support(coords,(tag-1)%3)
+                strength=support(coords,(tag-1)//3 if by_chart else (tag-1)%3)
                 wins=strength>score[inside]
                 iy,ix=np.nonzero(inside)
                 idx=iy[wins],ix[wins]
                 score[idx]=strength[wins]
                 block[idx[0],idx[1],:2]=np.rint(np.clip(coords[wins],0,1)*65535)
                 block[idx[0],idx[1],2:]=[65535,tag]
+                if frame is not None and len(idx[0]):
+                    block[idx[0],idx[1],2]=frame(face,tri,uv,bary[idx])
     return tex,corners
 
 
-def sample(tex,corners,faces,bary):
+def sample(tex,corners,faces,bary,*,by_chart=False):
     """Mirror DamageLookup.usf nearest-tag filtering on the packed uint2 data."""
     addr=np.einsum('ij,ijk->ik',bary,corners[faces])
     size=np.array(tex.shape[1::-1])
@@ -130,4 +138,4 @@ def sample(tex,corners,faces,bary):
         w=np.where(off,f,1-f).prod(1)*(data[:,3]==tag)
         uv+=w[:,None]*data[:,:2]
         total+=w
-    return uv/(65535*np.maximum(total[:,None],1e-6)),np.where(valid&(tag>0),(tag-1)%3,-1)
+    return uv/(65535*np.maximum(total[:,None],1e-6)),np.where(valid&(tag>0),(tag-1)//3 if by_chart else (tag-1)%3,-1)

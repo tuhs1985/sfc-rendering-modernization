@@ -184,6 +184,25 @@ bool LoadSFCPreparedScene(const FString& Filename,FSFCSceneData& Out,FString& Er
                 if(P.ContainsNaN()||(I%3&&int32(Region)!=S.SurfaceRegions[I-I%3])){Valid=false;break;}
                 S.SurfaceUV.Add(P);S.SurfaceRegions.Add(int32(Region));
             }
+            if(Valid&&(*Surface)->HasField(TEXT("lookup"))){
+                auto Blob=[&](const TCHAR* Field,int64 Bytes,FString& Hash,TArray<uint8>& Out){
+                    if(!(*Surface)->TryGetStringField(Field,Hash)||Hash.Len()!=64)return false;
+                    for(TCHAR Ch:Hash)if(!FChar::IsHexDigit(Ch))return false;
+                    const FString File=FPaths::GetPath(Filename)/(Hash+TEXT(".surfacebin"));
+                    TUniquePtr<FArchive> Stream(IFileManager::Get().CreateFileReader(*File));
+                    if(!Stream||Stream->TotalSize()!=Bytes||Bytes<=0||Bytes>MAX_int32)return false;
+                    Out.SetNumUninitialized(int32(Bytes));Stream->Serialize(Out.GetData(),Bytes);
+                    uint8 Digest[32];
+                    return !Stream->IsError()&&BCryptHash(BCRYPT_SHA256_ALG_HANDLE,nullptr,0,Out.GetData(),
+                        ULONG(Bytes),Digest,32)==0&&BytesToHex(Digest,32).Equals(Hash,ESearchCase::IgnoreCase);
+                };
+                Valid=(*Surface)->TryGetNumberField(TEXT("width"),S.LookupWidth)&&
+                    (*Surface)->TryGetNumberField(TEXT("height"),S.LookupHeight)&&
+                    S.LookupWidth>0&&S.LookupWidth<=1024&&S.LookupHeight>0&&S.LookupHeight<=4096&&
+                    Blob(TEXT("lookup"),int64(S.LookupWidth)*S.LookupHeight*8,S.LookupHash,S.LookupBytes);
+                if(Valid&&(*Surface)->HasField(TEXT("cards")))
+                    Valid=Blob(TEXT("cards"),9*1024*1024*4,S.CardHash,S.CardBytes);
+            }
             if(Valid)S.SurfaceLayoutKey=Key;
             else{S.SurfaceUV.Empty();S.SurfaceRegions.Empty();}
         }

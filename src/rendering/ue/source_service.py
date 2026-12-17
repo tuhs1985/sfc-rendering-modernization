@@ -111,6 +111,8 @@ class SourceService:
             self.frames+=1;self.last=snapshot
             for instance in snapshot['instances']:
                 revision=instance['revision']
+                if self.surfaces and self.surfaces.library.awaiting:
+                    self.surfaces.library.observe(self.reader,instance,self.surfaces._current)
                 if revision in self.published or revision in self.discarded_definitions:continue
                 if revision in self.definition_jobs.pending or revision in self.definition_queue:continue
                 # Value identities are captured once. Keep living offscreen

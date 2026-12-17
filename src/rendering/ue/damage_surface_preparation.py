@@ -9,6 +9,7 @@ from damage_projection_alignment import qualify_piece_alignment
 
 class SurfacePreparation:
     def __init__(self,appearance):
+        self.profile=appearance
         values=appearance['values']
         self.options=dict(tile=values['damage_projection_tile'],
                           rotation=tuple(values['damage_projection_rotation_'+s] for s in 'xyz'),
@@ -26,6 +27,8 @@ class SurfacePreparation:
         self.curved_error=None
         self.layouts={}
         self.pieces={}
+        self.pending_alignment={}
+        self.last_faces=(None,None)
 
     def set_manifest(self,path):
         """Assign names only before polling; the optional worker reads later."""
@@ -63,37 +66,42 @@ class SurfacePreparation:
             self.layouts[key]=layout
         return self.layouts[key]
 
-    def prepare(self,reader,revision,frame):
+    def prepare(self,reader,revision,frame,atlas=None):
         if not frame['qualified']:return None
         content=reader.revisions[revision][0]
         asset=reader.assets[content]
         fragment=reader.origins[revision].get('fragment')
         if not fragment:
-            layout=self._layout(asset)
+            layout=atlas or self._layout(asset)
             if layout is None:return None
             uv,regions,stats=layout.uv,layout.regions,layout.stats
         else:
             parent=reader.assets[reader.revisions[frame['parent_revision']][0]]
             key=(getattr(parent,'geometry_content',None) or parent.content,
-                 getattr(asset,'geometry_content',None) or content)
+                 getattr(asset,'geometry_content',None) or content,atlas.payload['lookup'] if atlas else None)
             if key not in self.pieces:
-                proof=qualify_piece_alignment(mesh(parent),mesh(asset))
+                proof=self.pending_alignment.pop(key[:2],None)
+                if proof is None:
+                    proof=qualify_piece_alignment(mesh(parent),mesh(asset))
                 if not proof.qualified:return None
-                layout=self._layout(parent)
+                layout=atlas or self._layout(parent)
                 if layout is None:return None
                 # Match oriented triangles through the qualified vertex map.
-                first={}
-                for i,p in enumerate(parent.positions):first.setdefault(tuple(p),i)
-                faces=defaultdict(list)
-                for face,tri in enumerate(mesh(parent).triangles):
-                    ids=tuple(first[tuple(parent.positions[v])] for v in tri)
-                    for shift in range(3):
-                        order=tuple((j+shift)%3 for j in range(3))
-                        faces[tuple(ids[j] for j in order)].append((face,order))
+                cached,faces=self.last_faces
+                if cached!=key[0]:
+                    first={}
+                    for i,p in enumerate(parent.positions):first.setdefault(tuple(p),i)
+                    faces=defaultdict(list)
+                    for face,tri in enumerate(mesh(parent).triangles):
+                        ids=tuple(first[tuple(parent.positions[v])] for v in tri)
+                        for shift in range(3):
+                            order=tuple((j+shift)%3 for j in range(3))
+                            faces[tuple(ids[j] for j in order)].append((face,order))
+                    self.last_faces=(key[0],faces)
                 uv=[];regions=[]
                 for tri in mesh(asset).triangles:
                     ids=tuple(proof.vertex_maps[0][v] for v in tri)
-                    matches=faces[ids]
+                    matches=faces.get(ids,())
                     if len(matches)!=1:return None
                     face,order=matches[0]
                     uv.extend(layout.uv[face*3+j] for j in order)
@@ -103,5 +111,6 @@ class SurfacePreparation:
         if stats.get('accepted')==0:return None
         body=dict(schema='sfc.ue.surface-damage.v1',uv=uv,regions=regions,stats=stats,
                   source_geometry=getattr(asset,'geometry_content',None) or content)
+        if atlas:body.update(atlas.payload)
         body['geometry_key']=hashlib.sha256(json.dumps(body,separators=(',',':'),sort_keys=True).encode()).hexdigest()
         return body

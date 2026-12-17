@@ -1,4 +1,5 @@
 """Immutable offline lookup payload. No generator or source artwork on read."""
+import json
 from struct import Struct
 import numpy as np
 import damage_library as lib
@@ -61,3 +62,43 @@ def resolve(directory,marker,asset,*,source,lod,family,variant,metres,images,pro
         return row['atlas'],tex,corners
     except (OSError,ValueError,TypeError,KeyError,IndexError,OverflowError,RecursionError):
         return None
+
+
+SCHEMA='sfc.ue.damage-selection.v2'
+BINDING='card-local-metres.1'
+DIRECT='authored-footprint.3'
+
+
+def binding_key(row,pack):
+    policy='card-relief-age.2' if getattr(pack,'relief',False) else BINDING
+    placement=getattr(pack,'placement',None)
+    if placement is None:
+        return lib.digest(lib.encode([policy,row['layout'],pack.shape]))
+    if placement not in ('authored-footprint.2',DIRECT):
+        raise ValueError('Unsupported card placement')
+    return lib.digest(lib.encode([policy,placement,row['key'],pack.shape]))
+
+
+def read_binding(directory,row,pack,faces):
+    key=binding_key(row,pack)
+    link=lib.safe(directory/('binding-'+key))
+    with link.open('rb') as f:
+        sha=lib.checked(f.read(65).decode('ascii'))
+    binding=lib.read(directory,sha,lib.PAGE*16)
+    if binding['key']!=key or not binding['ids'] or any(k not in pack.stamps for k in binding['ids']):
+        raise ValueError('Invalid stamp binding')
+    tex,corners=read(directory,key,faces,binding['atlas'])
+    if not tex[...,3].any() or int(tex[...,3].max())>3*len(binding['ids']):
+        raise ValueError('Unusable stamp tags')
+    return binding,tex,corners
+
+
+def selected(directory):
+    with lib.safe(directory/'selected.json').open('rb') as f:
+        raw=f.read(lib.PAGE+1)
+    if len(raw)>lib.PAGE:
+        raise ValueError('Oversized selection')
+    doc=json.loads(raw)
+    if doc['schema']!=SCHEMA:
+        raise ValueError('Unknown selection')
+    return doc

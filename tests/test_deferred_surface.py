@@ -84,6 +84,110 @@ class DeferredTests(unittest.TestCase):
             time.sleep(.001)
         self.assertTrue(predicate())
 
+    def test_blocked_library_does_not_block_ordinary_surface_or_retirement(self):
+        self.instance['damage']=dict(owner_epoch=3,revision=7,qualified=1,family=0)
+        self.reader.game_root=self.folder
+        self.reader.origins[7]['model_filename']='assets/models/test/test.mod'
+        started=threading.Event()
+        release=threading.Event()
+        self.addCleanup(release.set)
+        self.gate.set()
+        def blocked(*args):
+            started.set()
+            release.wait(5)
+            return 'late'
+        with patch('deferred_library.resolve',side_effect=blocked):
+            self.until(started.is_set)
+            self.assertIn(7,self.service.published)
+            self.until(lambda:self.channel.guard()==4)
+            self.reader.retired_epochs[3]=1
+            release.set()
+            self.until(lambda:not self.worker.library.jobs.pending)
+            self.assertNotIn(7,self.worker.library.ready)
+
+    def test_family_arrives_after_publication(self):
+        self.reader.game_root=self.folder
+        self.reader.origins[7]['model_filename']='assets/models/test/test.mod'
+        self.gate.set()
+        with patch('deferred_library.resolve',return_value='verified') as resolve:
+            self.until(lambda:self.channel.guard()==4)
+            self.instance['damage']=dict(owner_epoch=9,revision=7,qualified=1,family=0)
+            self.service.poll()
+            self.assertIn(7,self.worker.library.awaiting)
+            self.instance['damage']['owner_epoch']=3
+            self.until(lambda:self.worker.prepared_binding(self.reader,7)=='verified')
+            self.service.poll()
+            resolve.assert_called_once()
+
+    def test_upgrade_after_legacy_read_lock(self):
+        import os
+        from deferred_library import Binding
+        self.instance['damage']=dict(owner_epoch=3,revision=7,qualified=1,family=0)
+        self.reader.game_root=self.folder
+        self.reader.origins[7]['model_filename']='assets/models/test/test.mod'
+        self.gate.set()
+        release=threading.Event()
+        self.addCleanup(release.set)
+        def lookup(*args):
+            release.wait(3)
+            return Binding('test',0,0,'source','layout','atlas')
+        fake=NS(uv=[[.1,.2]]*3,regions=[0]*3,stats={'accepted':1},payload={'lookup':'a'*64})
+        replace=os.replace
+        locked=[]
+        def deny_once(src,dst):
+            if str(dst).endswith('.surface.json') and not locked:
+                locked.append(True)
+                raise PermissionError()
+            replace(src,dst)
+        with patch('deferred_library.resolve',side_effect=lookup), patch('deferred_library.stage',return_value=fake):
+            self.until(lambda:self.channel.guard()==4)
+            with patch('deferred_surface.os.replace',side_effect=deny_once):
+                release.set()
+                self.until(lambda:self.channel.guard()==6)
+        self.assertTrue(locked)
+        sidecar=next(self.worker.publisher.folder.glob('*.surface.json'))
+        self.assertEqual(json.loads(sidecar.read_bytes())['ue_surface_damage']['lookup'],'a'*64)
+        self.assertFalse(self.worker.failures)
+
+    def test_unrelated_owner_can_finish_while_first_lookup_waits(self):
+        from deferred_library import DeferredLibrary
+        library=DeferredLibrary({})
+        self.addCleanup(library.close)
+        self.addCleanup(self.gate.set)
+        reader=self.reader
+        reader.game_root=self.folder
+        catalogue={}
+        for revision in (7,8):
+            owner=revision-4
+            name=f'assets/models/{revision}.mod'
+            reader.revisions[revision]=('a'*64,owner,53,59)
+            reader.origins[revision]=dict(packet_sha256='e'*64,model_filename=name)
+            instance=dict(self.instance,owner_epoch=owner,revision=revision,
+                          damage=dict(owner_epoch=owner,revision=revision,qualified=1,family=0))
+            meta=self.worker.publisher.metadata(reader,dict(self.snapshot,instances=[instance]),instance)
+            library.enqueue(reader,meta,instance)
+        current=self.worker._current
+        def read(game,name,*args):
+            if name.endswith('7.mod'):
+                self.started.set()
+                self.gate.wait(5)
+            return name
+        with patch('deferred_library.resolve',side_effect=read):
+            library.poll(reader,catalogue,current,True)
+            self.assertFalse(library.jobs.pending)
+            catalogue.update({7:b'first',8:b'second'})
+            library.poll(reader,catalogue,current,True)
+            self.assertTrue(self.started.wait(1))
+            deadline=time.monotonic()+2
+            while time.monotonic()<deadline and 8 not in library.ready:
+                library.poll(reader,catalogue,current,True)
+                time.sleep(.001)
+            self.assertEqual(library.binding(reader,8,current),'assets/models/8.mod')
+            self.assertIsNone(library.binding(reader,7,current))
+            reader.origins[8]['packet_sha256']='f'*64
+            self.assertIsNone(library.binding(reader,8,current))
+            self.gate.set()
+
     def test_blocked_fit_does_not_block_base_or_mutate_catalogue(self):
         self.until(self.started.is_set)
         self.until(lambda:self.channel.guard()==2)
@@ -136,6 +240,27 @@ class DeferredTests(unittest.TestCase):
         self.assertEqual(self.channel.guard(),0)
         self.gate.set()
         self.until(lambda:self.channel.guard()==4)
+
+    def test_fragment_uses_qualified_retired_parent_map_on_first_notification(self):
+        r=self.reader
+        shape=shapes.fixture()
+        r.origins[7]['fragment']={'parent_owner_epoch':1}
+        r.assets['a'*64].__dict__.update(vars(shape.assets['b']))
+        r.origins[1]={'fragment':None}
+        r.assets['parent']=shape.assets['a']
+        r.revisions[1]=('parent',1,1,1)
+        r.retired_epochs[1]=12
+        n=len(r.assets['parent'].corners)
+        self.worker.library.maps[1]=NS(uv=((.1,.2),)*n,regions=(0,)*n,
+            stats={'accepted':1},payload={'lookup':'ready','cards':'sheet'})
+        self.gate.set()
+        self.until(lambda:self.channel.guard()==4)
+        self.assertFalse(self.started.is_set())
+        self.assertFalse(self.surface.pending_alignment)
+        self.assertEqual(self.worker.jobs.completed,1)
+        self.assertFalse(self.worker.jobs.pending or self.worker.upgrades)
+        path,=self.service.publisher.folder.glob('*.surface.json')
+        self.assertEqual(json.loads(path.read_text())['ue_surface_damage']['cards'],'sheet')
 
     def test_parent_admitted_after_fragment_base_survives_retirement(self):
         r=self.reader;shape=shapes.fixture()

@@ -44,3 +44,11 @@ Create `Project Parking Note.md` in the same project folder on the first actual 
 - **Session Summary** — A compact list of completed work, decisions, validation results and unresolved issues. Include links to `[[SFC Modernization - Status Tracker]]` and `[[Parking Lot]]` where relevant.
 
 These updates run as part of normal agent sessions, using the existing notes and repository instructions.
+
+## Desktop CLI attachment
+If the official CLI reports that it cannot find Obsidian inside the sandbox
+while the desktop app is running, retry that same CLI in the permitted desktop
+execution context. The error does not establish that the app is closed.
+Use normal platform approval for the boundary; do not bypass the official CLI
+with direct vault-file writes. Read back updates in the same working context.
+This resolved the December 11 tracker attachment problem.

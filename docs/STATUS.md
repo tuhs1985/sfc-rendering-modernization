@@ -1,13 +1,37 @@
 ---
 title: SFC Modernization — Status Tracker
-updated: 2026-12-14
-checkpoint: UE 5.8 retained. B selected. FCA and LPFT standalone atlas passed. Station B tested. FSB support review before 4.3. UE 5.9 parked.
+updated: 2026-12-16
+checkpoint: UE breakup illumination staged. Pending live pause and lighting review.
 tags:
   - sfc-modernization
   - project-status
 ---
 
 # SFC Modernization — Status Tracker
+
+## Inspector validation, December 16
+
+[FCA placement and progression match](runs/2026-12-16-inspector-parity.md) in the tested view. Damage emission is lower in the inspector material comparison. Its profile reader rejects the new breakup controls.
+
+## Breakup illumination, December 16
+
+[Offline and packaged checks](runs/2026-12-16-codex-break-illumination.md) passed. Use progressive-01-break-flicker-20261216.json for live review of the surge, independent map failure, pause and persistent breach heat. Existing profiles default off. No change to the accepted regional layout.
+
+## Damage library, December 16
+
+[Regional coverage and breakup](runs/2026-12-16-codex-progressive-release.md#regional-coverage-and-breakup) passed five offline hulls, eight saved fragment bindings and intact FCA replay. Sponsor accepted FCA damage distribution and breakup in game.
+
+[Sheet-driven placement](runs/2026-12-16-codex-progressive-release.md#direct-custom-placement) passed four offline hull checks and FCA replay. In-game review remains open, especially LPFT seams.
+
+[Window continuity](runs/2026-12-16-codex-progressive-release.md#custom-card-continuation) passed offline and standalone checks. Gameplay review pending.
+
+[Independent damage glow](runs/2026-12-16-codex-progressive-release.md#independent-damage-emission) passed packaged pixel and replay checks. Gameplay appearance at 5x awaits review.
+
+[Progressive 01](runs/2026-12-16-codex-progressive-release.md) passed offline FCA and LPFT checks and a two-owner FCA GPU replay with repair. The prepared library remains opt-in. [Staged relief](runs/2026-12-16-codex-progressive-release.md#relief-and-scar-age) passed standalone replay. Scuffs remain separate.
+
+## Damage library, December 15
+
+[4.3 offline checks](runs/2026-12-15-codex-damage-selection.md) passed with Pilot-02 and Photon R4.1 on FCA and LPFT. Original SFC textures remain available. Gameplay and saved profiles are unchanged. [4.4 results](runs/2026-12-15-codex-damage-roster.md) cover 409 files and 95 of 98 eligible models prepared. HSB, MDD and MDM need ordinary fallback. [5.1 deferred lookup](runs/2026-12-15-codex-deferred-library.md) passed. Next 5.2 connects these bindings to UE materials and verifies owner and fragment behavior. FSB repair review remains open.
 
 ## Station damage, December 14
 

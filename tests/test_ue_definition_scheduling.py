@@ -62,7 +62,7 @@ class DefinitionScheduling(unittest.TestCase):
         reader.preparation=NS(pending={4:object()})
         service.receiver=NS(channel=object())
         starts=[]
-        service.surfaces=NS(enqueue=lambda *args:None,
+        service.surfaces=NS(library=NS(awaiting={}),enqueue=lambda *args:None,
             poll=lambda *args,allow_start:starts.append(allow_start))
         service.poll()
         self.assertTrue(started.wait(1))

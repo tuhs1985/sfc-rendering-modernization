@@ -1,8 +1,21 @@
 # UE appearance window and calibration
 
+## Illumination → Breakup
+
+Enable **Power failure on breakup** to surge and flicker existing hull lights on UE fragments. Default off. Peak brightness multiplies calibrated ship emission (default 2.5×). Flicker rate sets irregular changes per second (6). Blackout deadline sets the latest shutdown (2.5 s). Different maps can go dark earlier. Damage heat stays independent. Master emission still controls both. The clock follows debris movement, so a stationary piece alone can hold its phase. Use the separate Progressive-01 breakup profile for checkout. Save explicitly to retain live changes.
+
+
 This is the development configure-and-launch tool for the UE wrapper, not a new
 Remix alpha release. It uses the existing verified SFC copy and replacement path.
 The starting Lit profile is adjustable, not a sponsor-approved SFC appearance match.
+
+## Prepared damage library
+
+Select a saved profile using **Surface stamps** and open **Damage projection**. Under **Prepared damage**, choose **Progressive 01 (12 stamps)** and **FCA + Lyran PF**, then **Prepare & enable library**. Wait for the selected summary before launching. Preparation reads saved values. Save layout edits first. Preparation writes beneath `artifacts/ue-foundation/data/curved-layouts/v2-library`. The ordinary curved controls manage the separate v1 fallback. At startup the window selects the saved profile associated with the prepared library if it still exists. Disabling the library restores the usual default startup on the next launch.
+
+**Original SFC** uses the original images. **Browse pack** accepts a custom pack.json. The UE sheet path supports up to 16 declared 256 x 256 cells with three tiers. Other sizes require conversion before UE delivery. With a registered relief.json, preparation includes DirectX normals, recessed shading from height and progressive scar ages. Each new location starts light. Scuffs remain separate. **Cancel** leaves the prior selection intact. **Disable library** clears the v2 selection and retains the cache. Restart a session to switch selections.
+
+**Entire roster** can take substantial time and several GB. The [offline roster check](runs/2026-12-15-codex-damage-roster.md) prepared 95 of 98 models with earlier artwork. Stations retain original artwork. Unsupported ships and ships awaiting a qualified layout can use ordinary damage. See the [release check](runs/2026-12-16-codex-progressive-release.md) for tested coverage.
 
 ## Optional curved damage
 
@@ -413,9 +426,11 @@ Lighting, Materials, Illumination, Damage, Image, Rendering. Existing saved valu
 and setting names are retained; reset targets only the selected sub-tab.
 
 Damage adds Feather (%) default5 (launch-time), Transition Duration default0.15s
-(live) and Damage Emissive Strength default1x (live). Damage strength affects its
-own SI maps before the existing Illumination masters; it does not enable bloom or
-raise the normal ship illumination input. Strength0 disables that damage SI input.
+(live) and Damage Emissive Strength default1x (live). Damage strength scales masked damage emission independently of hull levels,
+gamma, desaturation, tint and diffuse modulation. Set it to zero to remove
+damage glow alone. The Illumination enable switch and Emissive Strength still
+control both sources. Ray-Traced Emission Multiplier scales their combined
+ray contribution. These controls do not enable bloom.
 New fields load into old profiles without rewriting them. Post-stream CPU/GUI/native automation and actual packaged live-control/GPU checks
 pass; the qualified package is active. The normal untimed appearance session now
 enables accepted damage textures with recording OFF. Choose the existing saved

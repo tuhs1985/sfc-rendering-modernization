@@ -32,6 +32,10 @@ struct FSFCDamageProjection {
 };
 struct FSFCSceneData {
     FString Session, Content, GeometryContent, PacketHash, ModelName,SurfaceLayoutKey;
+    // Optional worker-loaded v2 resources. Retained by content only after admission.
+    TArray<uint8> LookupBytes,CardBytes;
+    FString LookupHash,CardHash;
+    int32 LookupWidth=0,LookupHeight=0;
     TSharedPtr<class FJsonObject> FragmentRelationship;
     FSFCDamageProjection DamageProjection;
     int32 FixedBreakDamageFamily=INDEX_NONE; // Native indexed fixed-heavy selection, not health.

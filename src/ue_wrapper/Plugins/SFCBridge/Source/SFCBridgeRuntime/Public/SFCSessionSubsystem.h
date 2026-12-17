@@ -22,6 +22,7 @@ struct FSFCRetainedAsset {
     FSFCSceneData Data;
     UPROPERTY() TObjectPtr<class UStaticMesh> Mesh;
     UPROPERTY() TArray<TObjectPtr<class UTexture2D>> Images;
+    TArray<uint32> IlluminationKeys;
     UPROPERTY() TArray<TObjectPtr<class UMaterialInstanceDynamic>> Materials;
 };
 UCLASS()
@@ -33,6 +34,7 @@ public:
     FSFCTextureSnapshot TextureSnapshot()const{return TextureDescriptors;}
     bool AdmitSurface(const FSFCSceneData& Candidate,bool Diagnostics,FString& Error);
     class UTexture2D* SurfaceMap(const FString& LayoutKey)const;
+    class UTexture2D* DamageLookup(const FString& Key,int32 Plane=-1)const;
     void ApplyLiveAppearance(uint32 Changes);
     void AdmitDamageLibrary(const struct FSFCDamageLibrary& Library);
     class UTexture2D* DamageTexture(int32 Index,bool Companion=false)const;
@@ -69,6 +71,8 @@ private:
     TSharedPtr<TSet<FString>,ESPMode::ThreadSafe> TextureDescriptors;
     UPROPERTY() TMap<FString,TObjectPtr<class UTexture2D>> Textures;
     UPROPERTY() TMap<FString,TObjectPtr<class UTexture2D>> SurfaceMaps;
+    UPROPERTY() TMap<FString,TObjectPtr<class UTexture2D>> LookupTextures;
+    TMap<FString,FString> LookupKeys,CardKeys;
     TMap<FString,FString> SurfaceSignatures;
     UPROPERTY() FSFCRetainedAsset Pending;
     UPROPERTY() TArray<TObjectPtr<class UTexture2D>> DamagePrimary;

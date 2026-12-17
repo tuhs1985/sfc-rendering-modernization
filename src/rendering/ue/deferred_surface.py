@@ -4,6 +4,7 @@ from copy import deepcopy
 from dataclasses import dataclass
 import json
 import os
+import time
 from types import MappingProxyType
 
 from background_preparation import PreparationPool
@@ -36,6 +37,10 @@ class DeferredSurface:
     def __init__(self,publisher,session):
         self.publisher=publisher
         self.session=session
+        from deferred_library import DeferredLibrary
+        self.library=DeferredLibrary(publisher.surface.profile,publisher.folder)
+        self.ordinary={}
+        self.upgrades=deque()
         self.jobs=PreparationPool(1)
         self.queue=deque()
         self.waiting={}
@@ -51,6 +56,7 @@ class DeferredSurface:
         # Called once, only after the base worker accepts this revision.
         metadata=deepcopy(self.publisher.metadata(reader,snapshot,instance))
         self.queue.append(metadata)
+        self.library.enqueue(reader,metadata,instance)
 
     def _current(self,reader,meta):
         rev=meta['asset']['revision']
@@ -62,8 +68,8 @@ class DeferredSurface:
                 and reader.origins[rev]['packet_sha256']==meta['source_packet_sha256'])
 
     def _start(self,reader):
-        while self.queue and not self.jobs.pending:
-            meta=self.queue.popleft()
+        while (self.queue or self.upgrades) and not self.jobs.pending:
+            meta,atlas=(self.queue.popleft(),None) if self.queue else self.upgrades.popleft()
             if not self._current(reader,meta):continue
             revision=meta['asset']['revision']
             inputs=capture(reader,revision)
@@ -71,28 +77,60 @@ class DeferredSurface:
                 self.waiting[revision]=meta
                 self.unqualified[revision]='Missing parent revision'
                 continue
-            self.jobs.submit(revision,lambda:self._prepare(inputs,meta))
+            if not atlas and not meta['fragment'] and revision in self.library.maps:
+                atlas=(revision,self.library.maps[revision])
+            # The worker qualifies the exact parent (there may be several LODs).
+            # Snapshot staged maps here so it never reads the poller's live catalogue.
+            candidates={r:self.library.maps[r] for r in inputs.revisions
+                        if r!=revision and r in self.library.maps} if not atlas else {}
+            self.jobs.submit(revision,lambda:self._prepare(inputs,meta,atlas,candidates))
 
-    def _prepare(self,inputs,meta):
+    def _prepare(self,inputs,meta,atlas=None,candidates=None):
         revision=meta['asset']['revision']
+        target=None
         try:
             frame=self.publisher.projection.frame(inputs,revision)
             if not frame['qualified']:return meta,inputs,'retry',frame['reason']
-            surface=self.publisher.surface.prepare(inputs,revision,frame)
+            target=frame.get('parent_revision') if meta['fragment'] else revision
+            if candidates and target in candidates:
+                atlas=(target,candidates[target])
+            if atlas and atlas[0]!=target:
+                return meta,inputs,'failed','Changed parent mapping'
+            surface=(self.publisher.surface.prepare(inputs,revision,frame,atlas[1]) if atlas else
+                     self.publisher.surface.prepare(inputs,revision,frame))
             if not surface:
                 reason=getattr(self.publisher.surface,'footprint_error',None) or 'No surface mapping'
-                return meta,inputs,'failed',reason
+                raise ValueError(reason)
             stem=f"{meta['asset']['content']}-{meta['owner_epoch']}-{revision}"
             patch=dict(meta,asset_reference=stem+'.json',ue_damage_projection=frame,ue_surface_damage=surface)
             path=self.publisher.folder/(stem+'.surface.json')
             path.parent.mkdir(parents=True,exist_ok=True)
             pending=path.with_suffix('.pending')
             pending.write_text(json.dumps(patch,separators=(',',':')),encoding='utf-8')
-            os.replace(pending,path)
-            return meta,inputs,'ready',None
+            # Windows can deny replacement during UE's short read of the first
+            # sidecar. Retry on this optional worker only, with a fixed bound.
+            for delay in (0,.005,.015,.035,.075,.15):
+                if delay:time.sleep(delay)
+                try:
+                    os.replace(pending,path)
+                    break
+                except PermissionError:
+                    if delay==.15:
+                        pending.unlink(missing_ok=True)
+                        raise
+            return meta,inputs,'ready',None if atlas else target
         except Exception as error:
             # Optional detail cannot take down base delivery. Keep evidence.
-            return meta,inputs,'failed',f'{type(error).__name__}: {error}'
+            message=f'{type(error).__name__}: {error}'
+            if not atlas and target is not None:
+                return meta,inputs,'ordinary_failed',(target,message)
+            return meta,inputs,'failed',message
+
+    def _request_upgrade(self,meta,target):
+        if target in self.library.maps:
+            self.upgrades.append((meta,(target,self.library.maps[target])))
+        else:
+            self.ordinary.setdefault(target,[]).append(meta)
 
     def poll(self,reader,channel,*,allow_start=True):
         if self.jobs.closed:return
@@ -105,12 +143,15 @@ class DeferredSurface:
             self.unqualified.pop(revision,None)
             if status=='failed':
                 self.failures[revision]=reason
+            elif status=='ordinary_failed':
+                target,self.failures[revision]=reason
+                self._request_upgrade(meta,target)
             elif status=='retry':
                 self.unqualified[revision]=reason
                 if capture(reader,revision).revisions!=inputs.revisions:self.queue.append(meta)
                 else:self.waiting[revision]=meta
-            else:self.ready[revision]=(meta,inputs)
-        for revision,(meta,inputs) in list(self.ready.items()):
+            else:self.ready[revision]=(meta,inputs,reason)
+        for revision,(meta,inputs,target) in list(self.ready.items()):
             if not self._current(reader,meta):
                 del self.ready[revision]
                 continue
@@ -123,11 +164,26 @@ class DeferredSurface:
                 continue
             try:wire.notify_definition(channel,revision,self.catalogue[revision])
             except ValueError as error:self.failures[revision]=str(error)
-            else:self.notified+=1
+            else:
+                self.notified+=1
+                self.failures.pop(revision,None)
+                if target is not None:self._request_upgrade(meta,target)
         if allow_start:self._start(reader)
+        self.library.poll(reader,self.catalogue,self._current,allow_start)
+        while self.library.completed:
+            target=self.library.completed.popleft()
+            for meta in self.ordinary.pop(target,()):
+                self.upgrades.append((meta,(target,self.library.maps[target])))
+
+    def prepared_binding(self,reader,revision):
+        """Poller-only lookup. Never wait or return a previous owner's atlas."""
+        return self.library.binding(reader,revision,self._current)
 
     def close(self):
         self.queue.clear()
+        self.ordinary.clear()
+        self.upgrades.clear()
         self.waiting.clear()
         self.ready.clear()
         self.jobs.close()
+        self.library.close()

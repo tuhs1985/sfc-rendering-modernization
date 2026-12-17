@@ -21,8 +21,34 @@ double DamageTransitionSeconds(){
 }
 }
 
+void USFCWorldSubsystem::ApplyBreakPower(int32 Slot){
+    const auto& A=SFCAppearance();
+    auto& State=Instances[Slot];
+    if(!State.OwnMaterials||!A.Lit()||!A.Bool(TEXT("emissive_enabled")))return;
+    const bool Enabled=A.Bool(TEXT("emissive_break_enabled"));
+    if(!Enabled&&!State.PowerApplied)return;
+    State.PowerApplied=Enabled;
+    auto* Group=BreakPower.Find(State.BreakParent);
+    const auto* Asset=Source->Asset(State.Content);
+    auto* Component=Cast<UStaticMeshComponent>(Owners[Slot]->GetRootComponent());
+    if(!Group||!Asset||!Component)return;
+    const FLinearColor Tint(A.Number(TEXT("emissive_tint_r")),A.Number(TEXT("emissive_tint_g")),A.Number(TEXT("emissive_tint_b")));
+    const uint32 Seed=HashCombine(GetTypeHash(Source->SessionName()),State.BreakParent);
+    for(int32 G=0;G<Asset->IlluminationKeys.Num();++G){
+        const uint32 Key=Asset->IlluminationKeys[G];
+        if(!Key)continue;
+        auto* MID=Cast<UMaterialInstanceDynamic>(Component->GetMaterial(G));
+        if(!MID||MID->GetOuter()!=Component)continue;
+        const float* Gain=Group->Gains.Find(Key);
+        if(!Gain)Gain=&Group->Gains.Add(Key,sfc_break_light::gain(Group->Clock.age,HashCombine(Seed,Key),
+            A.Number(TEXT("emissive_break_peak")),A.Number(TEXT("emissive_break_rate")),A.Number(TEXT("emissive_break_duration"))));
+        // EmissiveTint affects only the hull, before the independent damage sum.
+        MID->SetVectorParameterValue(TEXT("EmissiveTint"),Tint*(Enabled?*Gain:1.f));
+    }
+}
+
 void USFCWorldSubsystem::BindOwnerMaterials(UStaticMeshComponent* Component,const FSFCRetainedAsset& Asset,FInstance& State){
-    const bool Own=SFCAppearance().Lit()&&!Asset.Data.DamageUV.IsEmpty();State.OwnMaterials=Own;
+    const bool Own=SFCAppearance().Lit()&&(State.BreakParent||!Asset.Data.DamageUV.IsEmpty());State.OwnMaterials=Own;
     Component->SetCustomPrimitiveDataVector4f(sfc_ue_damage::Transition::PrimitiveDataIndex,FVector4f(0,0,0,0));
     UTexture2D* Surface=Source?Source->SurfaceMap(State.SurfaceLayoutKey):nullptr;
     UMaterialInterface* ProjectionMaterial=nullptr;
@@ -49,6 +75,9 @@ void USFCWorldSubsystem::BindOwnerMaterials(UStaticMeshComponent* Component,cons
             Instance->SetScalarParameterValue(*FString::Printf(TEXT("UseDamageEmission%d"),Tier),0);
         }
         if(ProjectionMaterial&&Surface){
+            auto* Lookup=Source->DamageLookup(State.SurfaceLayoutKey);
+            if(Lookup)Instance->SetTextureParameterValue(TEXT("DamageLookup"),Lookup);
+            Instance->SetScalarParameterValue(TEXT("DamageLookupEnabled"),Lookup?(Source->DamageLookup(State.SurfaceLayoutKey,0)?2.f:1.f):0.f);
             Instance->SetTextureParameterValue(TEXT("DamageSurfaceMap"),Surface);
             Instance->SetScalarParameterValue(TEXT("DamageSurfaceMapWidth"),Surface->GetSizeX());
             Instance->SetScalarParameterValue(TEXT("DamageSurfaceMapHeight"),Surface->GetSizeY());
@@ -95,6 +124,11 @@ void USFCWorldSubsystem::ApplyOwnerDamage(UStaticMeshComponent* Component,const 
                 auto* Image=Source->DamageTexture(Family*3+Level);
                 auto* SI=Source->DamageTexture(Family*3+Level,true);
                 auto* Rough=Source->DamageRoughnessTexture(Family*3+Level);
+                if(State.SurfaceBound&&Family==0&&Source->DamageLookup(State.SurfaceLayoutKey,0)){
+                    Image=Source->DamageLookup(State.SurfaceLayoutKey,3*Level);
+                    SI=Source->DamageLookup(State.SurfaceLayoutKey,3*Level+1);
+                    Rough=Source->DamageLookup(State.SurfaceLayoutKey,3*Level+2);
+                }
                 if(Rough)Material->SetTextureParameterValue(*FString::Printf(TEXT("DamageRoughnessTexture%d"),Level),Rough);
                 Material->SetScalarParameterValue(*FString::Printf(TEXT("UseDamageRoughness%d"),Level),Rough?1:0);
                 if(Image)Material->SetTextureParameterValue(*FString::Printf(TEXT("DamageTexture%d"),Level),Image);
@@ -205,6 +239,17 @@ bool USFCWorldSubsystem::SetDamageFixture(int32 Tier,const FString& Manifest,FSt
         FSFCSourceInstance Input;Input.Owner=Source->Data().OwnerEpoch;Input.Revision=Source->Data().Revision;
         Input.Damage={Input.Owner,Input.Revision,0,0,1};const float Scalar=Tier<0?0.f:(Tier+1)*.25f;
         FMemory::Memcpy(&Input.Damage.scalar,&Scalar,4);ApplyOwnerDamage(Component,Input,State);
+        // Standalone pixel fixture only. Live source playback never enters SetDamageFixture.
+        double Seconds=0;
+        uint32 Parent=0;
+        if(Bound->Fragment.IsValid()&&Bound->Fragment->TryGetNumberField(TEXT("parent_owner_epoch"),Parent)&&Parent&&
+           FParse::Value(FCommandLine::Get(),TEXT("SFCBreakProbeSeconds="),Seconds)&&Seconds>=0&&Seconds<=10){
+            State.BreakParent=Parent;
+            auto& Group=BreakPower.FindOrAdd(Parent);
+            Group.Clock.age=Seconds;
+            Group.Gains.Reset();
+            ApplyBreakPower(I);
+        }
     }
     return true;
 }

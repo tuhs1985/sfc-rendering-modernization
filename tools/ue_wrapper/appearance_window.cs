@@ -210,7 +210,7 @@ internal sealed class LaunchSnapshot : IDisposable
     public void Dispose() { if (File.Exists(Path)) File.Delete(Path); }
 }
 
-internal sealed class AppearanceForm : Form
+internal sealed partial class AppearanceForm : Form
 {
     readonly string root, profileDir;
     readonly ProfileModel model;
@@ -273,6 +273,7 @@ internal sealed class AppearanceForm : Form
     {
         if(updating || inputs.Count!=model.Fields.Count)return;
         bool idle=!curvedBusy && live==null;
+        LibraryAvailability(idle);
         prepareCurved.Enabled=idle && packingValues!=null;
         disableCurved.Enabled=idle && curvedSelected;
         if(curvedBusy)return;
@@ -371,6 +372,8 @@ internal sealed class AppearanceForm : Form
             check(disableCurved.Enabled==(action=="prepare"),"selection state "+action);
             check(File.ReadAllText(profile)==original && !dirty,"preserve profile "+action);
         }
+        VerifyLibrary(check,profile);
+        check(File.ReadAllText(profile)==original && !dirty,"library preserved profile");
         ((NumericUpDown)inputs["damage_projection_tile"]).Value+=1;
         check(curvedHint.Text.Contains("differ"),"layout mismatch warning");
         dirty=false;
@@ -409,7 +412,7 @@ internal sealed class AppearanceForm : Form
                 foreach (var f in model.Fields.Where(f=>f.section==section && f.key!="damage_feather_start_percent"))
                 {
                     stack.Controls.Add(CreateRow(f));
-                    if(f.key=="damage_projection_mode") stack.Controls.Add(CurvedControls());
+                    if(f.key=="damage_projection_mode") {stack.Controls.Add(CurvedControls());stack.Controls.Add(LibraryControls());}
                 }
                 if(section=="Damage roughness")stack.Controls.Add(CreateRoughnessPreview());
                 scroll.Controls.Add(stack); content.Controls.Add(scroll);
@@ -419,6 +422,11 @@ internal sealed class AppearanceForm : Form
         profiles.SelectedIndexChanged+=delegate { if (!updating) SelectProfile(); };
         SetValues(model.Defaults()); RefreshProfiles(null); dirty=false;
         status.Text="Choose settings, save a profile, then launch untimed calibration (recording off). Lighting/material/image controls apply live while running; map generation stays launch-time.";
+        // Only select an existing local profile, once, before the user starts editing.
+        if(!String.IsNullOrEmpty(preparedProfile)) {
+            int match=profiles.FindStringExact(preparedProfile);
+            if(match>0)profiles.SelectedIndex=match;
+        }
         RefreshCurved();
         liveTimer.Tick+=delegate {
             if(live==null)return;
@@ -656,6 +664,7 @@ internal sealed class AppearanceForm : Form
                 active &= Convert.ToString(((ComboBox)inputs["damage_projection_mode"]).SelectedItem)=="Surface stamps";
             if(f.key=="damage_projection_sharpness")
                 active &= Convert.ToString(((ComboBox)inputs["damage_projection_mode"]).SelectedItem)=="Triplanar";
+            if(f.key.StartsWith("emissive_break_") && f.key!="emissive_break_enabled") active &= ((CheckBox)inputs["emissive_break_enabled"]).Checked;
             if(f.key=="damage_emissive_strength") active &= ((CheckBox)inputs["emissive_enabled"]).Checked;
             if (f.key.StartsWith("light"))
             {
@@ -834,6 +843,11 @@ internal sealed class AppearanceForm : Form
         foreach(string key in new[]{"dark","bright","red","green","blue"})check(!rows["damage_roughness_"+key].Enabled,"damage roughness locked for active run");
         check(rows["roughness"].Enabled && rows["exposure"].Enabled,"scalar roughness and image controls live without generated map");
         check(rows["emissive_strength"].Enabled && rows["emissive_desaturation"].Enabled,"independent illumination controls are live");
+        ((CheckBox)inputs["emissive_break_enabled"]).Checked=false;Applicability();
+        check(!rows["emissive_break_peak"].Enabled,"breakup tuning is opt-in");
+        ((CheckBox)inputs["emissive_break_enabled"]).Checked=true;Applicability();
+        check(rows["emissive_break_peak"].Enabled && rows["emissive_break_duration"].Enabled && rows["emissive_break_rate"].Enabled,"breakup tuning live");
+        ((CheckBox)inputs["emissive_break_enabled"]).Checked=false;Applicability();
         check(!rows["lumen_final_gather_quality"].Enabled,"gather quality inactive with GI None");
         ((ComboBox)inputs["gi_method"]).SelectedItem="Lumen";Applicability();
         check(rows["lumen_final_gather_quality"].Enabled,"gather quality live with Lumen GI");

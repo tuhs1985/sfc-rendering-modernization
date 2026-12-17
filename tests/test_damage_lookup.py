@@ -47,6 +47,20 @@ class AtlasTest(unittest.TestCase):
         self.assertGreater(near,far)
         self.assertGreater(far,empty)
 
+    def test_library_overflow_preserves_charts_and_tag_modes(self):
+        for custom in (False,True):
+            def support(uv,index):
+                return (uv[:,0]>.4)==bool(index)
+            with self.assertRaisesRegex(ValueError,'Oversized atlas face'):
+                atlas.build(self.xyz,self.layout,8,support,90,64,by_chart=custom)
+            fitted=atlas.build(self.xyz,self.layout,8,support,90,64,by_chart=custom,fit=True)
+            rate=atlas.fit_density(self.xyz,self.layout,8,90,64)
+            expected=atlas.build(self.xyz,self.layout,rate,support,90,64,by_chart=custom)
+            for result,reference in zip(fitted,expected):
+                np.testing.assert_array_equal(result,reference)
+            with self.assertRaisesRegex(ValueError,'Atlas overflow'):
+                atlas.build(self.xyz,self.layout,8,support,16,16,by_chart=custom,fit=True)
+
     def test_large_station_fits_without_moving_marks(self):
         density=atlas.fit_density(self.xyz,self.layout,8,width=90,height=64)
         self.assertLess(density,8)

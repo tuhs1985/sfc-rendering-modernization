@@ -20,6 +20,8 @@ def qualification_files():
         'src/rendering/ue/source_reader.py','src/rendering/ue/damage_projection.py',
         'src/rendering/ue/damage_projection_alignment.py','src/rendering/ue/damage_surface.py',
         'src/rendering/ue/damage_footprint.py','src/rendering/ue/curved_layout.py',
+        'src/rendering/ue/deferred_library.py','src/rendering/ue/damage_library.py',
+        'src/rendering/ue/damage_lookup.py','src/assets/sfc_mod_geometry.py',
         'src/rendering/ue/damage_surface_preparation.py','src/rendering/ue/deferred_surface.py','src/transport/multi_scene.py','src/rendering/ue/appearance_profile.py','src/transport/source_scene_view.h','src/transport/source_target_view.h',
         'src/transport/source_damage_view.h','src/transport/source_damage.py','src/assets/damage_resources.py',
         'src/transport/source_scene_channel.h','src/transport/source_effect_light_view.h','src/transport/effect_light_source.py','src/transport/light_transport.py',
@@ -350,7 +352,8 @@ def run(exe,scene,consumer,fixture,output,*,replacement=False,disconnect=False,l
             tiers={event['applied_tier'] for event in events}
             if not {-1,0,1,2}.issubset(tiers):raise ValueError('Damage source progression not applied to UE')
             report['damage_check']=dict(events=len(events),applied_tiers=sorted(tiers),telemetry_bytes=applied.stat().st_size,
-                source_scope='Existing synthetic native fixture progression and explicit bounds; original damage images')
+                source_scope='Synthetic native progression and explicit bounds. See applied layout keys for artwork.',
+                applied_layouts=sorted({e.get('surface_layout_key') for e in events if e.get('surface_bound') and e.get('surface_layout_key')}))
 
         if report.get('first_commit_frame'):
             import numpy as np

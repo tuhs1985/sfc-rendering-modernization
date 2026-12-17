@@ -4,6 +4,60 @@ Sponsor-facing current work and parked items: [status tracker](STATUS.md).
 Diagnostic tools, triggers, limits and known pitfalls: [diagnostic reference](DIAGNOSTICS.md).
 The tracker is a sponsor-facing summary; the newest authoritative checkpoint below controls technical work.
 
+## Inspector comparison, December 16
+
+[Offline FCA comparison](runs/2026-12-16-inspector-parity.md) verified the shared layout and clean UE baseline. Before judging brightness with the inspector, address its colour filtering and profile compatibility. Full damaged gameplay frame comparison remains open. No implementation changes in this check.
+
+## Breakup illumination, December 16
+
+[Offline and packaged checks](runs/2026-12-16-codex-break-illumination.md) passed. Use progressive-01-break-flicker-20261216.json for live review of the surge, independent map failure, pause and persistent breach heat. Existing profiles default off. No change to the accepted regional layout.
+
+## Regional damage and breakup, December 16
+
+[Regional coverage and breakup](runs/2026-12-16-codex-progressive-release.md#regional-coverage-and-breakup) is active for the Progressive-01 pair. Sponsor accepted the FCA distribution and confirmed a clean breakup in game. Keep the current placement quality preference. Other hulls still need gameplay review. Saved fragments passed CPU mapping. Standalone GPU replay covered intact ships only.
+
+## Direct sheet placement, December 16
+
+[Direct placement](runs/2026-12-16-codex-progressive-release.md#direct-custom-placement) is active on the Progressive-01 FCA and LPFT pair. Review the new positions, light-to-heavy progression, repair and thin panel edges in gameplay. The stock atlas remains a separate fallback. No profile changes or manual preparation needed.
+
+## FCA window continuity, December 16
+
+[Custom card continuation](runs/2026-12-16-codex-progressive-release.md#custom-card-continuation) is active for the Progressive 01 FCA and LPFT pair after offline and standalone checks. Inspect the blue secondary hull windows and nearby markings in gameplay. No preparation or setting edits needed. Other hulls get the same algorithm on next preparation.
+
+## Damage illumination, December 16
+
+UE 5.8 Shipping now adds masked damage after hull processing. [GPU comparison and inspector merge instructions](runs/2026-12-16-codex-progressive-release.md#independent-damage-emission). Preflight passed. Check Progressive 01 at saved 5x in play for visible heat and clipped highlights. No profile or selection changes. Before rebuilding the inspector after merge, remove its duplicate emission edits and update the texture identity match.
+
+## Progressive relief and scar age, December 16
+
+Artwork refresh 17d4d94 from master is active for FCA and LPFT. The new planes begin f86a1832. Packaged replay relief52-17d4d94 passed all tiers and repair with 120 commits and zero invalid or partial. Untimed preflight passed. Saved profiles unchanged. Check revised Rupture A and glare in gameplay.
+
+[Relief replay](runs/2026-12-16-codex-progressive-release.md#relief-and-scar-age) passed. The earlier live test showed the original all-at-once progression was too dense. The active prepared pair now uses the staged preview and DirectX normals with height shading. Next inspect the FCA in game under changing light through all tiers and repair. Fragment, variant and comparative timing work remains open.
+
+## Progressive damage delivery, December 16
+
+[5.2 release check](runs/2026-12-16-codex-progressive-release.md) integrates master df84192 art on the damage branch. The normal UE 5.8 package and launcher preflight passed. Use the saved surface packing proof profile, Progressive 01 and FCA + Lyran PF. The pair is enabled locally using progressive-01-20261216.json, copied from calibration with four layout settings from the packing proof. The window selected the correct profile, artwork and pair on startup. Untimed preflight passed. Gameplay review pending.
+
+Next verify visual appearance, then fragment inheritance, ambiguous pieces, variants, mission restart and timing against disabled preparation. No new gameplay or clean-machine pass claimed.
+
+## Deferred library, December 15
+
+[5.1 reader proof](runs/2026-12-15-codex-deferred-library.md) passed. The poller can retrieve verified references after base publication. The existing ordinary and v1 surface path stays live. Standalone GPU gates and untimed preflight passed. The audit selection remains isolated. No profile changes or live checkout.
+
+Next 5.2 must actually consume prepared_binding in material delivery, keep stable per-owner choices and validate matching fragments and fallback. Compare timings and ordinary behavior with library disabled. No claim of v2 rendering yet.
+
+## Full roster, December 15
+
+[4.4 passed offline](runs/2026-12-15-codex-damage-roster.md) on the damage branch with 78 custom, 17 original and three unprepared models. The separate roster44 audit cache is not enabled. HSB, MDD and MDM exceeded the atlas floor. Both runs agreed and warm rebuilt nothing. Saved settings and active switch unchanged. The running appearance window was left alone. The standard launcher rebuilds from source after it closes.
+
+Next 5.1 qualifies deferred consumption after initial model publication. Exercise disabled, stale, missing and corrupt inputs plus slow reads and unrelated owners. Keep the FSB review open and distinguish this offline selection from gameplay.
+
+## Damage selection, December 15
+
+On codex/damage-texture-followup, [4.3 verification](runs/2026-12-15-codex-damage-selection.md) covers launcher selection and the offline v2 reader. Real selections live under v2-library. Tests used disposable selections and the verify43 cache. No migration of enabled.json. Three stamps on two models passed with both art packs. Mappings reuse existing chart positions. Review footprint clipping and repeated patterns before judging them visually. Do not infer a gameplay pass.
+
+Next 4.4 checks cold and warm full-roster preparation including pseudo fighters, exclusions, family totals, disk use and large indexes. Preserve the separate FSB review. Phase 5 still owns gameplay and fragments. Inspector work has since merged separately.
+
 ## Development checkpoint, December 14
 
 Damage work paused before 4.3 and the local scar decision below. The inspector branch shares commit 17e9664, including the read-only MOD geometry decoder, damage cards, surface mapping and tests. The remaining damage changes stay on codex/damage-texture-followup. Atlas activation is still pending. The inspector worktree and its OpenSpec proposal are separate. No publication or merge to the default branch.

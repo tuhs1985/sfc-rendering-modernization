@@ -217,7 +217,8 @@ class SourceReader:
             # The source supplies unique child epochs, not a visual-lifetime token.
             fragment = dict(mesh['piece'],visual_identity=mesh['header'][9],visual_epoch=None)
             if mesh.get('break_damage'):fragment['damage']=dict(mesh['break_damage'])
-        self.origins[revision] = dict(packet_sha256=mesh['packet_sha256'],packet_bytes=mesh['header'][2],fragment=fragment)
+        self.origins[revision] = dict(packet_sha256=mesh['packet_sha256'],packet_bytes=mesh['header'][2],fragment=fragment,
+                                      model_filename=mesh['refs']['model_filename'])
         if asset.secondary_evidence:
             self.origins[revision]['secondary_evidence'] = asset.secondary_evidence
 
@@ -363,17 +364,17 @@ class SourceReader:
             if camera is not None and current_camera != camera:
                 raise ValueError('Source cohort camera changed within frame')
             camera = current_camera
+            damage=damage_state(struct.unpack_from('<5I',raw,32+((FRAME_BYTES-40)//404)*384+index*20),row[1],row[7])
             if row[7] not in self.revisions:
                 try:pose=native_matrix(row[8:25])
                 except ValueError:
                     invalid_preparation.append(row[1])
                     continue
-                unprepared.append((row[1],row[7],row[5],row[6],pose,row[94] | (row[95] << 32)))
+                unprepared.append((row[1],row[7],row[5],row[6],pose,row[94] | (row[95] << 32),damage))
                 continue
             content, owner, model, source = self.revisions[row[7]]
             if (row[1], row[5], row[6]) != (owner, model, source):
                 raise ValueError('Cross-associated source asset')
-            damage=damage_state(struct.unpack_from('<5I',raw,32+((FRAME_BYTES-40)//404)*384+index*20),owner,row[7])
             instances.append(dict(session=self.session, owner_epoch=owner, revision=row[7],
                                   asset=content, model=native_matrix(row[8:25]),
                                   owner_sequence=row[94] | (row[95] << 32),damage=damage))
@@ -392,8 +393,8 @@ class SourceReader:
         for owner in invalid_preparation:self._definition_observations.pop(owner,None)
         context={key:result[key] for key in ('session','source_pid','frame','sequence',
                                             'anchor','anchor_revision','camera')}
-        for owner,rev,model,source,pose,owner_sequence in unprepared:
-            self._definition_observations[owner]=(context,rev,model,source,pose,owner_sequence)
+        for owner,rev,model,source,pose,owner_sequence,damage in unprepared:
+            self._definition_observations[owner]=(context,rev,model,source,pose,owner_sequence,damage)
         if include_lights:
             from effect_light_source import read
             result['effect_lights']=read(self.receiver.channel,self.source_pid,number)
@@ -404,7 +405,7 @@ class SourceReader:
         if not self._definition_observations or self.source_header() is None:return []
         requests=[]
         for owner,observation in list(self._definition_observations.items()):
-            context,revision,model,source,pose,owner_sequence=observation
+            context,revision,model,source,pose,owner_sequence,damage=observation
             if owner in self.retired_epochs or revision in self.unavailable_assets:
                 del self._definition_observations[owner]
                 continue
@@ -414,6 +415,6 @@ class SourceReader:
             if (context['session']!=self.session or context['source_pid']!=self.source_pid
                     or binding[1:]!=(owner,model,source)):continue
             instance=dict(session=self.session,owner_epoch=owner,revision=revision,
-                          asset=binding[0],model=pose,owner_sequence=owner_sequence)
+                          asset=binding[0],model=pose,owner_sequence=owner_sequence,damage=damage)
             requests.append((dict(context,instances=[instance]),instance))
         return requests

@@ -20,6 +20,19 @@ class DefinitionObservations(unittest.TestCase):
         target.revisions[7]=('a'*64,41,model,13)
         target.origins[7]=dict(packet_sha256='b'*64)
 
+    def test_first_observation_carries_qualified_damage_family_through_decode(self):
+        from owner_rebind import fnv
+        channel=Frame()
+        raw=channel.raw
+        offset=32+((len(raw)-40)//404)*384
+        struct.pack_into('<5I',raw,offset,41,7,0,1,1)
+        struct.pack_into('<Q',raw,len(raw)-8,fnv(raw[:-8]))
+        target=reader(channel)
+        target.snapshot(owners_observed=True)
+        self.admit(target)
+        _,instance=target.take_definition_requests()[0]
+        self.assertEqual(instance['damage']['family'],1)
+
     def test_decode_after_last_frame_yields_preparation_only_once(self):
         target=self.observed()
         self.assertEqual(target.take_definition_requests(),[])

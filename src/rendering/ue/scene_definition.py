@@ -30,6 +30,8 @@ class DefinitionPublisher:
         if appearance and appearance['values'].get('damage_projection_mode','SFC-derived')!='SFC-derived':
             from damage_projection import ProjectionFrames
             self.projection=ProjectionFrames()
+            if self.surface:
+                self.surface.pending_alignment=self.projection.pending_alignment
 
     @staticmethod
     def binding(reader,snapshot,instance):

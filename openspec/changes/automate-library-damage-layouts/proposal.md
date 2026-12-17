@@ -28,3 +28,7 @@ None. The pending `evaluate-damage-projection` change owns the original optional
 ## Impact
 
 Affects the appearance launcher, offline model and texture readers, surface preparation, layout index and deferred UE lookup. A reusable MOD reader and exact corner matching require proof. No editor or Blender installation, live capture campaign, game file changes, new rendering interface, artwork changes or automatic generation at launch. No claim of universal geometry support.
+
+## Phase 4.3 artwork choice
+
+Offer original SFC art and an optional local damage pack during explicit preparation. Keep the three-stamp Pilot-02 case and use the selected sheet, including Progressive-01, to drive ship placement and coverage from the first candidate. Preserve the original path without a usable pack. No game launch or artwork authoring is part of preparation.

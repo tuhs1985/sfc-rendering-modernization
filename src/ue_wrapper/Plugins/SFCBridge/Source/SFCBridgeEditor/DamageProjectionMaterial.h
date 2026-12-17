@@ -1,6 +1,7 @@
 #pragma once
 #if WITH_EDITOR
 #include "Materials/MaterialExpressionCustom.h"
+#include "Materials/MaterialExpressionTextureObjectParameter.h"
 #include "Materials/MaterialExpressionScalarParameter.h"
 #include "Materials/MaterialExpressionVectorParameter.h"
 #include "Materials/MaterialExpressionTextureCoordinate.h"
@@ -48,6 +49,12 @@ return (float2(columns.x,rows.x)+.5)/sizeUV;
     C->Description=TEXT("Interpolate surface damage atlas coordinates");
     auto* Bary=Add<UMaterialExpressionTextureCoordinate>(Material);Bary->CoordinateIndex=3;
     Input(C,TEXT("Bary"),Bary);
+    auto* Lookup=Add<UMaterialExpressionTextureObjectParameter>(Material);
+    Lookup->ParameterName=TEXT("DamageLookup");Lookup->Texture=LinearWhite;Lookup->SamplerType=SAMPLERTYPE_LinearColor;
+    Input(C,TEXT("Lookup"),Lookup);
+    auto* Mode=Add<UMaterialExpressionScalarParameter>(Material);
+    Mode->ParameterName=TEXT("DamageLookupEnabled");Mode->DefaultValue=0;
+    Input(C,TEXT("UseLookup"),Mode);
     for(int32 Corner=0;Corner<3;++Corner){
         auto* T=Add<UMaterialExpressionTextureSampleParameter2D>(Material);
         T->ParameterName=TEXT("DamageSurfaceMap");T->Texture=LinearWhite;T->SamplerType=SAMPLERTYPE_LinearColor;
@@ -57,6 +64,42 @@ return (float2(columns.x,rows.x)+.5)/sizeUV;
     Output(C,TEXT("UnusedY"),CMOT_Float2);Output(C,TEXT("UnusedZ"),CMOT_Float2);Output(C,TEXT("AxisWeights"),CMOT_Float3);
     C->Code=TEXT(R"HLSL(
 float2 Atlas=Corner0.xy*Bary.x+Corner1.xy*Bary.y+Corner2.xy*(1-Bary.x-Bary.y);
+// Interpolate only neighbours belonging to the nearest chart. Adjacent
+// scars can have completely different UVs even within one triangle.
+if(UseLookup>.5){
+    UnusedY=UnusedZ=float2(0,0); AxisWeights=float3(0,0,0);
+    if(any(Atlas<0)||any(Atlas>=1))return float2(0,0);
+    uint sx,sy;Lookup.GetDimensions(sx,sy);
+    float2 q=Atlas*float2(sx,sy)-.5;
+    int2 baseXY=int2(floor(q));
+    float2 fracXY=frac(q);
+    float4 centre=Lookup.Load(int3(int2(q+.5),0));
+    if(centre.w==0)return float2(0,0);
+    float2 coord=0;float total=0;
+    [unroll]for(int k=0;k<4;k++){
+        int2 delta=int2(k&1,k>>1);
+        int2 tap=clamp(baseXY+delta,int2(0,0),int2(sx,sy)-1);
+        float4 sampleUV=Lookup.Load(int3(tap,0));
+        float2 factors=lerp(1-fracXY,fracXY,float2(delta));
+        float weight=sampleUV.w==centre.w ? factors.x*factors.y : 0;
+        total+=weight;coord+=sampleUV.xy*weight;
+    }
+    coord/=max(total,1e-6);
+    AxisWeights.x=1;
+    if(UseLookup>1.5){
+        float cell=round(centre.z*65535)-1;
+        // Original sheets use 0..15. Relief carries a 10-bit signed frame,
+        // first visible damage level and cell in the same 16-bit channel.
+        if(cell>=16){
+            float code=cell-16;
+            AxisWeights.z=1+floor(code/48);
+            AxisWeights.y=floor(fmod(code,48)/16);
+            cell=fmod(code,16);
+        }
+        coord=(float2(fmod(cell,4),floor(cell/4))+clamp(coord,.5/256.,255.5/256.))*.25;
+    }
+    return coord;
+}
 float Region=Corner0.z;
 float2 pixel=Atlas*256-.5;
 float selected=pixel.x+pixel.y<135?0:(pixel.x-pixel.y<-13?1:2);
@@ -129,9 +172,10 @@ return a.x>=0.99999?uvX:(a.y>=0.99999?UVY:UVZ);
 // Premultiply by each axis's DAMAGE alpha before blending all channels, then
 // unpremultiply once because SourceLit's established tier graph applies alpha.
 inline UMaterialExpressionCustom* Tier(UMaterial* Material,UMaterialExpressionCustom* Coordinates,
-                                      bool Triplanar,bool Volume,int32 Level,UTexture2D* ColourWhite,UTexture2D* LinearWhite){
+                                      bool Triplanar,bool Volume,bool Surface,int32 Level,UTexture2D* ColourWhite,UTexture2D* LinearWhite){
     auto* B=Add<UMaterialExpressionCustom>(Material);B->Description=TEXT("Alpha weighted damage axis blend");B->OutputType=CMOT_Float3;
     Output(B,TEXT("DamageAlpha"),CMOT_Float1);Output(B,TEXT("DamageSI"),CMOT_Float3);Output(B,TEXT("DamageRoughness"),CMOT_Float1);
+    if(Surface)Output(B,TEXT("NormalDelta"),CMOT_Float3);
     Input(B,TEXT("Weights"),Coordinates,3);
     FString Colour=TEXT("float3 sumC=0,sumSI=0;float sumR=0;DamageAlpha=0;\n");
     for(int32 Axis=0;Axis<((Triplanar||Volume)?3:1);++Axis){
@@ -143,6 +187,26 @@ inline UMaterialExpressionCustom* Tier(UMaterial* Material,UMaterialExpressionCu
         auto* R=Sample(TEXT("DamageRoughnessTexture"),LinearWhite,SAMPLERTYPE_LinearColor);
         Input(B,*FString::Printf(TEXT("C%d"),Axis),D);Input(B,*FString::Printf(TEXT("A%d"),Axis),D,4);
         Input(B,*FString::Printf(TEXT("SI%d"),Axis),SI);Input(B,*FString::Printf(TEXT("R%d"),Axis),R,1);
+        if(Surface){
+            Input(B,TEXT("PackedRelief"),R);
+            Input(B,TEXT("HighByte"),R,4);
+            Input(B,TEXT("LowByte"),SI,4);
+            Colour+=TEXT(R"HLSL(
+NormalDelta=0;
+if(Weights.z>.5){
+    float frame=Weights.z-1;
+    float angle=fmod(frame,512)*(6.28318530718/512);
+    float sn,cs; sincos(angle,sn,cs);
+    float2 detail=clamp((PackedRelief.gb*255-128)/127,-1,1);
+    detail.y*=frame>=512 ? -1 : 1;
+    float2 rotated=float2(cs*detail.x-sn*detail.y,sn*detail.x+cs*detail.y);
+    NormalDelta=normalize(float3(rotated,sqrt(max(1-dot(rotated,rotated),1e-5))))-float3(0,0,1);
+    // Linear 16-bit reference. Only darken recessed diffuse detail, never emission.
+    float depth=saturate(1-(HighByte*65280+LowByte*255)/32768);
+    C0*=1-.22*depth;
+}
+)HLSL");
+        }
         Colour+=FString::Printf(TEXT("float wa%d=Weights[%d]*A%d;DamageAlpha+=wa%d;sumC+=wa%d*C%d;sumSI+=wa%d*SI%d;sumR+=wa%d*R%d;\n"),Axis,Axis,Axis,Axis,Axis,Axis,Axis,Axis,Axis,Axis);
     }
     if(Volume){

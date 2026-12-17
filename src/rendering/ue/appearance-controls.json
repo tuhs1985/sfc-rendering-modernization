@@ -979,6 +979,55 @@
       "page": "Illumination"
     },
     {
+      "section": "Breakup",
+      "key": "emissive_break_enabled",
+      "label": "Power failure on breakup",
+      "type": "bool",
+      "default": false,
+      "optional": true,
+      "help": "Surge, flicker and switch off ship lights on break pieces. Damage heat stays independent.",
+      "page": "Illumination"
+    },
+    {
+      "section": "Breakup",
+      "key": "emissive_break_peak",
+      "label": "Peak brightness (×)",
+      "type": "number",
+      "default": 2.5,
+      "optional": true,
+      "help": "Maximum multiplier on calibrated hull illumination.",
+      "page": "Illumination",
+      "min": 1,
+      "max": 3,
+      "step": 0.1
+    },
+    {
+      "section": "Breakup",
+      "key": "emissive_break_rate",
+      "label": "Flicker rate (changes/s)",
+      "type": "number",
+      "default": 6,
+      "optional": true,
+      "help": "Irregular brightness targets per second. Each illumination texture has its own pattern.",
+      "page": "Illumination",
+      "min": 1,
+      "max": 12,
+      "step": 0.5
+    },
+    {
+      "section": "Breakup",
+      "key": "emissive_break_duration",
+      "label": "Blackout deadline (s)",
+      "type": "number",
+      "default": 2.5,
+      "optional": true,
+      "help": "Time from first rendered piece until all powered lights go dark.",
+      "page": "Illumination",
+      "min": 0.5,
+      "max": 10,
+      "step": 0.1
+    },
+    {
       "section": "Illumination",
       "key": "emissive_raytraced_multiplier",
       "label": "Ray-Traced Emission Multiplier",
