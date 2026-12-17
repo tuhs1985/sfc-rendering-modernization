@@ -49,6 +49,9 @@ bool ASFCInspectionMode::TickRegistry(){
         if(Session->IsRetired(Descriptor.owner)){++Session->RegistryLateDiscards;continue;}
         AssetPreparation->Enqueue(Descriptor);
     }
+    for(const auto& Descriptor:LiveSource->SurfaceUpdates()){
+        if(!Session->IsRetired(Descriptor.owner))AssetPreparation->Enqueue(Descriptor,true);
+    }
     bool Admitted=false;
     // Completed results may be collected out of order; never wait during Tick.
     for(auto& Prepared:AssetPreparation->Collect()){
@@ -73,11 +76,16 @@ bool ASFCInspectionMode::TickRegistry(){
             if(Diagnostics)FFileHelper::SaveStringToFile(Prepared.Error.IsEmpty()?TEXT("Source definition/catalog identity mismatch"):Prepared.Error,*(OutputDirectory/TEXT("registry-admission-error.txt")));
             continue;
         }
-        TraceAdmission(TEXT("asset-build"));
+        TraceAdmission(Prepared.SurfaceUpdate?TEXT("surface-update"):TEXT("asset-build"));
         const double AdmissionStart=FPlatformTime::Seconds();
-        const bool Accepted=Session->Admit(MoveTemp(Candidate),Diagnostics,Error);
+        bool RetryImages=false;
+        const bool Accepted=Prepared.SurfaceUpdate?Session->AdmitSurface(MoveTemp(Candidate),Diagnostics,Error):Session->Admit(MoveTemp(Candidate),Diagnostics,Error,&RetryImages);
         const double AdmissionSeconds=FPlatformTime::Seconds()-AdmissionStart;
         RegistryAdmissionSeconds+=AdmissionSeconds;RegistryAdmissionMaxSeconds=FMath::Max(RegistryAdmissionMaxSeconds,AdmissionSeconds);
+        // A forced read has no snapshot and therefore cannot retry again.
+        if(!Accepted&&RetryImages&&Prepared.Images.Reuses){
+            AssetPreparation->Enqueue(Descriptor,false,true);Error.Empty();continue;
+        }
         if(!Accepted){
             ++Session->RegistryAssetRejected;
             if(Diagnostics)FFileHelper::SaveStringToFile(Error,*(OutputDirectory/TEXT("registry-admission-error.txt")));
@@ -85,12 +93,18 @@ bool ASFCInspectionMode::TickRegistry(){
         }
         Admitted=true;TraceAdmission(TEXT("admitted"));
     }
-    AssetPreparation->Dispatch(DefinitionDirectory,[&](const FString& Content){return Session->Asset(Content)!=nullptr;});
+    AssetPreparation->Dispatch(DefinitionDirectory,[&](const FString& Content){return Session->Asset(Content)!=nullptr;},
+        [&](const sfc_source_view::Asset& A){
+            const auto* Binding=Session->Binding(A.owner,A.revision,A.model,A.source);
+            return Binding&&Binding->Pid==LiveSource->Pid()&&Binding->Content==FSFCAssetPreparation::Content(A);
+        },Session->TextureSnapshot());
     if(Diagnostics&&RegistryDiagnosticCounter!=LiveSource->CatalogPublications()+AssetPreparation->Completed){
         RegistryDiagnosticCounter=LiveSource->CatalogPublications()+AssetPreparation->Completed;
-        const FString State=FString::Printf(TEXT("{\"catalog\":%u,\"received\":%d,\"admissions\":%d,\"rejected\":%d,\"geometry_builds\":%d,\"materials\":%d,\"preparation_jobs\":%u,\"preparation_total_ms\":%.3f,\"preparation_max_ms\":%.3f,\"admission_total_ms\":%.3f,\"admission_max_ms\":%.3f}"),
+        const auto& Images=AssetPreparation->Images;
+        const FString State=FString::Printf(TEXT("{\"catalog\":%u,\"received\":%d,\"admissions\":%d,\"rejected\":%d,\"geometry_builds\":%d,\"materials\":%d,\"preparation_jobs\":%u,\"preparation_total_ms\":%.3f,\"preparation_max_ms\":%.3f,\"admission_total_ms\":%.3f,\"admission_max_ms\":%.3f,\"image_reads\":%llu,\"image_reuses\":%llu,\"image_reused_bytes\":%llu,\"json_total_ms\":%.3f,\"image_total_ms\":%.3f}"),
             LiveSource->CatalogPublications(),LiveSource->NewAssets().Num(),Session->AssetAdmissions,Session->RegistryAssetRejected,Session->AssetBuilds,Session->MaterialBuilds,
-            AssetPreparation->Completed,AssetPreparation->TotalSeconds*1000,AssetPreparation->MaximumSeconds*1000,RegistryAdmissionSeconds*1000,RegistryAdmissionMaxSeconds*1000);
+            AssetPreparation->Completed,AssetPreparation->TotalSeconds*1000,AssetPreparation->MaximumSeconds*1000,RegistryAdmissionSeconds*1000,RegistryAdmissionMaxSeconds*1000,
+            Images.Reads,Images.Reuses,Images.ReusedBytes,Images.JsonSeconds*1000,Images.ImageSeconds*1000);
         FFileHelper::SaveStringToFile(State,*(OutputDirectory/TEXT("registry-admission.json")));
     }
     if(!SceneWorld&&Session->Mesh()&&Snapshot.Sequence){

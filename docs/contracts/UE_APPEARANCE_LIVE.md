@@ -175,3 +175,32 @@ match colour. Roughness = intact roughness*(1-damage mask) + weighted damage
 roughness; matte .9 optional-map fallback. Repair restores underlying hull.
 Source RGB/SI, base metallic/specular and emission controls are unchanged.
 [GPU/native evidence](../runs/2026-12-10-codex-damage-roughness.md).
+
+## Optional damage projection controls — December 11
+
+Optional `damage_projection_mode` defaults to `SFC-derived`; choices also include
+`Hard-axis`, `Triplanar` and `Volumetric`. It is launch-locked in UI, C# transport and native UE
+acceptance. Separate cooked materials avoid evaluating triplanar samples in the
+default path. `damage_projection_tile` (default 100 metres, 1..2000),
+`damage_projection_sharpness` (default 4, 1..32), `damage_projection_rotation_{x,y,z}`
+(default 0 degrees, -180..180), `damage_projection_offset_{x,y,z}` (default 0 metres,
+-2000..2000) and `damage_projection_variation` (default 0 metres, 0..1000) are live
+material changes (bit 2). Inactive controls are disabled in the UI. Modes remain
+artistic adapter interpretation, not source requirements or physical damage size.
+
+No saved-field migration. Shared original textures and geometry remain retained;
+per-owner MIDs receive fixed rest scale/offset and stable root-owner variation.
+All three damage channels and mask share the same projection. Missing rest
+qualification falls back per owner to SFC-derived mapping, without native ship
+fallback or terminating the scene. [Source metadata](UE_SOURCE.md#optional-ue-damage-rest-interpretation--december-11).
+
+Volumetric uses the same tile, offset, rotation and root variation. It ignores
+sharpness and normals. Feather endpoints apply to both original image keys
+and the three nested field thresholds. Equal handles produce a hard edge.
+Dark damage roughness also controls the scorch between original marks.
+
+Surface stamps is launch-locked. All damage_projection_* controls are also
+launch-locked in that mode in the UI, C# transport and UE acceptance. Existing
+shading/fade live behavior remains. Variation moves the geometry-specific
+placement lattice; it is shared by instances and their qualified fragments.
+This differs from the owner-specific shader offset in earlier projection modes.

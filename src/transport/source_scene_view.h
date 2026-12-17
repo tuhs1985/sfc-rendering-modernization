@@ -58,13 +58,19 @@ inline bool valid(const Frame& f){
     return anchor;
 }
 enum class Status {Empty,Retry,Unchanged,Ready,InvalidHeader,InvalidFrame,Stopped};
-inline Status catalog(const void* base,size_t bytes,uint32_t index,Asset& result){
+inline uint32_t catalog_generation(const void* base,size_t bytes,uint32_t index){
+    if(!base||bytes<MappingBytes||index>=Assets)return 0;
+    const auto* store=reinterpret_cast<const Store*>(static_cast<const uint8_t*>(base)+SceneOffset);
+    return load(store->assets[index].guard);
+}
+inline Status catalog(const void* base,size_t bytes,uint32_t index,Asset& result,uint32_t* generation=nullptr){
     if(!base||bytes<MappingBytes||index>=Assets)return Status::InvalidHeader;
     const auto* store=reinterpret_cast<const Store*>(static_cast<const uint8_t*>(base)+SceneOffset);
     const auto& slot=store->assets[index];const auto before=load(slot.guard);
     if(!before)return Status::Empty;if(before&1)return Status::Retry;
     std::memcpy(&result,&slot.packet,sizeof(result));std::atomic_thread_fence(std::memory_order_acquire);
     if(load(slot.guard)!=before)return Status::Retry;
+    if(generation)*generation=before;
     bool content=false;for(auto byte:result.content)content|=byte!=0;
     return result.id==index+1&&result.path_id&&result.path_id<=Assets&&result.owner&&result.revision&&
         result.model&&result.source&&result.geometry_bytes&&result.geometry_bytes<=128*1024*1024&&

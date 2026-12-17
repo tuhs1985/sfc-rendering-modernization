@@ -1,0 +1,113 @@
+#include "/Engine/Public/Platform.ush"
+uint StartVertex;
+uint Columns;
+uint Rows;
+uint Mode;
+Texture2D<float4> Surface;
+uint Tier;
+uint Pitch;
+uint Height;
+StructuredBuffer<float4> Vertices;
+StructuredBuffer<uint2> Atlas;
+StructuredBuffer<float4> Artwork;
+
+struct Raster
+{
+    float4 Position : SV_Position;
+    float3 UVFade : TEXCOORD0;
+    nointerpolation float Face : TEXCOORD1;
+    nointerpolation float Region : TEXCOORD2;
+};
+
+Raster MainVS(uint id : SV_VertexID, uint instance : SV_InstanceID)
+{
+    Raster v;
+    uint offset=2*(StartVertex+id);
+    float4 vertexData=Vertices[offset];
+    float4 mapping=Vertices[offset+1];
+    v.Position=float4(vertexData.xy,0.5+vertexData.z/1024,1);
+    v.Face=vertexData.w;
+    if (Columns>0)
+    {
+        float2 cell=float2(instance%Columns,instance/Columns);
+        v.Position.xy=(v.Position.xy+2*cell+1)/float2(Columns,Rows)-1;
+        v.Face+=instance*16384;
+    }
+    v.UVFade=mapping.xyz;
+    v.Region=mapping.w;
+    return v;
+}
+
+float4 Paint(int2 p)
+{
+    return Artwork[Tier*65536+(p.y&255)*256+(p.x&255)];
+}
+
+float4 MainPS(Raster v) : SV_Target0
+{
+    if (Mode==0) return float4(0,0,v.Face,v.Position.z);
+    float depth=v.Position.z;
+    if (Mode==4)
+    {
+        float4 visible=Surface.Load(int3(v.Position.xy,0));
+        if (visible.z!=v.Face) discard;
+        depth=visible.w;
+    }
+    float3 coord=v.UVFade;
+    uint expected=uint(v.Region);
+    if (Mode==1)
+    {
+        float2 address=v.UVFade.xy;
+    if (any(address<0) || any(address>=1)) discard;
+    float2 p=address*float2(Pitch,Height)-0.5;
+    int2 base=int2(floor(p));
+    float2 f=frac(p);
+    coord=0;
+    uint tag=Atlas[uint(p.y+0.5)*Pitch+uint(p.x+0.5)].y>>16;
+    if (!tag) discard;
+    float weight=0;
+    [unroll] for (int j=0;j<4;j++)
+    {
+        int2 off=int2(j&1,j>>1);
+        int2 q=clamp(base+off,int2(0,0),int2(Pitch-1,Height-1));
+        uint2 raw=Atlas[q.y*Pitch+q.x];
+        float2 factors=lerp(1-f,f,float2(off));
+        float w=((raw.y>>16)==tag) ? factors.x*factors.y : 0;
+        coord+=w*float3(raw.x&65535,raw.x>>16,raw.y&65535)/65535;
+        weight+=w;
+    }
+    coord/=max(weight,0.000001);
+        expected=(tag-1)%3;
+    }
+    if (any(coord.xy<0) || any(coord.xy>1)) discard;
+    float2 tex=coord.xy*256-0.5;
+    uint region=tex.x+tex.y<135 ? 0 : (tex.x-tex.y< -13 ? 1 : 2);
+    if (region!=expected) discard;
+    int2 a=int2(floor(tex));
+    float2 t=frac(tex);
+    float4 art=lerp(lerp(Paint(a),Paint(a+int2(1,0)),t.x),
+                    lerp(Paint(a+int2(0,1)),Paint(a+1),t.x),t.y);
+    float alpha=art.x*coord.z;
+    if (alpha<=0) discard;
+    return float4(alpha,alpha*art.z,v.Face,depth);
+}
+
+float4 ExportVS(uint id : SV_VertexID) : SV_Position
+{
+    return float4(id==2?3:-1,id==1?3:-1,0,1);
+}
+struct Planes
+{
+    float4 Color : SV_Target0;
+    float Linear : SV_Target1;
+    float Owner : SV_Target2;
+};
+Planes ExportPS(float4 position : SV_Position)
+{
+    float4 hit=Surface.Load(int3(position.xy,0));
+    Planes p;
+    p.Color=float4(hit.xy,0,hit.z>0 ? 1 : 0);
+    p.Linear=hit.z>0 ? 1/(1-hit.w) : 0;
+    p.Owner=floor(hit.z/16384);
+    return p;
+}

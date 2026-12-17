@@ -4,6 +4,726 @@ Sponsor-facing current work and parked items: [status tracker](STATUS.md).
 Diagnostic tools, triggers, limits and known pitfalls: [diagnostic reference](DIAGNOSTICS.md).
 The tracker is a sponsor-facing summary; the newest authoritative checkpoint below controls technical work.
 
+## Engine and inspector integration, December 16
+
+Combined engine checkpoint d094ad3 with artwork and inspector through eaec94c.
+The [combined build check](runs/2026-12-16-engine-integration.md) covers fresh
+UE stages and the remaining OpenSpec scope. The sponsor accepted the last FCA
+gameplay tests. The next qualification work concerns additional hulls and
+owner lifetimes. No further FCA visual review requested for this milestone.
+
+## Inspector comparison, December 16
+
+[Offline FCA comparison](runs/2026-12-16-inspector-parity.md) verified the shared layout and clean UE baseline. The [filtering and profile fixes](runs/2026-12-16-inspector-filtering.md) and [GPU stages](runs/2026-12-16-inspector-gpu-stages.md) supersede the initial inspector results. Full damaged gameplay frame comparison remains open. No implementation changes in this check.
+
+## Breakup illumination, December 16
+
+[Offline and packaged checks](runs/2026-12-16-codex-break-illumination.md) passed. The sponsor saw the flicker in game and accepted the last tests. A longer visible interval is a tuning option. Multi-parent pause and restart remain unqualified. Existing profiles default off. No change to the accepted regional layout.
+
+## Regional damage and breakup, December 16
+
+[Regional coverage and breakup](runs/2026-12-16-codex-progressive-release.md#regional-coverage-and-breakup) is active for the Progressive-01 pair. Sponsor accepted the FCA distribution and confirmed a clean breakup in game. Keep the current placement quality preference. Other hulls still need gameplay review. Saved fragments passed CPU mapping. Standalone GPU replay covered intact ships only.
+
+## Direct sheet placement, December 16
+
+[Direct placement](runs/2026-12-16-codex-progressive-release.md#direct-custom-placement) is active on the Progressive-01 FCA and LPFT pair. Review the new positions, light-to-heavy progression, repair and thin panel edges in gameplay. The stock atlas remains a separate fallback. No profile changes or manual preparation needed.
+
+## FCA window continuity, December 16
+
+[Custom card continuation](runs/2026-12-16-codex-progressive-release.md#custom-card-continuation) is active for the Progressive 01 FCA and LPFT pair after offline and standalone checks. Inspect the blue secondary hull windows and nearby markings in gameplay. No preparation or setting edits needed. Other hulls get the same algorithm on next preparation.
+
+## Damage illumination, December 16
+
+UE 5.8 Shipping now adds masked damage after hull processing. [GPU comparison and inspector merge instructions](runs/2026-12-16-codex-progressive-release.md#independent-damage-emission). Preflight passed. Check Progressive 01 at saved 5x in play for visible heat and clipped highlights. No profile or selection changes. Before rebuilding the inspector after merge, remove its duplicate emission edits and update the texture identity match.
+
+## Progressive relief and scar age, December 16
+
+Artwork refresh 17d4d94 from master is active for FCA and LPFT. The new planes begin f86a1832. Packaged replay relief52-17d4d94 passed all tiers and repair with 120 commits and zero invalid or partial. Untimed preflight passed. Saved profiles unchanged. Check revised Rupture A and glare in gameplay.
+
+[Relief replay](runs/2026-12-16-codex-progressive-release.md#relief-and-scar-age) passed. The earlier live test showed the original all-at-once progression was too dense. The active prepared pair now uses the staged preview and DirectX normals with height shading. Next inspect the FCA in game under changing light through all tiers and repair. Fragment, variant and comparative timing work remains open.
+
+## Progressive damage delivery, December 16
+
+[5.2 release check](runs/2026-12-16-codex-progressive-release.md) integrates master df84192 art on the damage branch. The normal UE 5.8 package and launcher preflight passed. Use the saved surface packing proof profile, Progressive 01 and FCA + Lyran PF. The pair is enabled locally using progressive-01-20261216.json, copied from calibration with four layout settings from the packing proof. The window selected the correct profile, artwork and pair on startup. Untimed preflight passed. Gameplay review pending.
+
+Next verify visual appearance, then fragment inheritance, ambiguous pieces, variants, mission restart and timing against disabled preparation. No new gameplay or clean-machine pass claimed.
+
+## Deferred library, December 15
+
+[5.1 reader proof](runs/2026-12-15-codex-deferred-library.md) passed. The poller can retrieve verified references after base publication. The existing ordinary and v1 surface path stays live. Standalone GPU gates and untimed preflight passed. The audit selection remains isolated. No profile changes or live checkout.
+
+Next 5.2 must actually consume prepared_binding in material delivery, keep stable per-owner choices and validate matching fragments and fallback. Compare timings and ordinary behavior with library disabled. No claim of v2 rendering yet.
+
+## Full roster, December 15
+
+[4.4 passed offline](runs/2026-12-15-codex-damage-roster.md) on the damage branch with 78 custom, 17 original and three unprepared models. The separate roster44 audit cache is not enabled. HSB, MDD and MDM exceeded the atlas floor. Both runs agreed and warm rebuilt nothing. Saved settings and active switch unchanged. The running appearance window was left alone. The standard launcher rebuilds from source after it closes.
+
+Next 5.1 qualifies deferred consumption after initial model publication. Exercise disabled, stale, missing and corrupt inputs plus slow reads and unrelated owners. Keep the FSB review open and distinguish this offline selection from gameplay.
+
+## Damage selection, December 15
+
+On codex/damage-texture-followup, [4.3 verification](runs/2026-12-15-codex-damage-selection.md) covers launcher selection and the offline v2 reader. Real selections live under v2-library. Tests used disposable selections and the verify43 cache. No migration of enabled.json. Three stamps on two models passed with both art packs. Mappings reuse existing chart positions. Review footprint clipping and repeated patterns before judging them visually. Do not infer a gameplay pass.
+
+Next 4.4 checks cold and warm full-roster preparation including pseudo fighters, exclusions, family totals, disk use and large indexes. Preserve the separate FSB review. Phase 5 still owns gameplay and fragments. Inspector work has since merged separately.
+
+## Development checkpoint, December 14
+
+Damage work paused before 4.3 and the local scar decision below. The inspector branch shares commit 17e9664, including the read-only MOD geometry decoder, damage cards, surface mapping and tests. The remaining damage changes stay on codex/damage-texture-followup. Atlas activation is still pending. The inspector worktree and its OpenSpec proposal are separate. No publication or merge to the default branch.
+
+## Station damage, December 14
+
+[Station B offline results](runs/2026-12-14-codex-damage-library-pilot.md#station-b-and-final-distortion-checks). Sponsor chose square-root scaling for oversized stations. KBS and FSB prepared. Repaired FSB passed the standalone UE shader. Review v2-station-repair/comparison.png before generalizing relocation of badly stretched scars. Next 4.3 with a compatible reader. V1 active selection and profile unchanged. Optional art maps recorded in OpenSpec. No game run, commit or publication.
+
+## Offline damage library, December 14
+
+[4.1–4.2 pilot](runs/2026-12-14-codex-damage-library-pilot.md) verified two-model staging, indexed reuse, cancellation and interrupted switch recovery. Sponsor accepted all six prior crossing examples. Sponsor selected B and accepted all three. Keep the automatic untrimmed result. Saved tagged atlases passed CPU replay and standalone UE 5.8 on FCA and LPFT. Station sizing resolved above. Live v1 cannot represent overlapping charts. No active v1 selection or settings changed. Local working tree only.
+
+## FCA damage card review, December 14
+
+[3B.2 standalone UE card fit](runs/2026-12-14-codex-ue-card-fitting.md) passed six placements and 179 damage tests. Sponsor accepted A/B/C at both crossings. All three exceed the 8% preferred reuse level. No production change or live test. Local working tree only.
+
+## Damage cards, December 14
+
+[3B.1 offline validation](runs/2026-12-14-codex-damage-cards.md) passed with 175 damage tests. All nine original pairs matched. No launcher or settings changes. The next test used real artwork.
+
+## Damage fleet comparison, December 14
+
+[3A.4 standalone results](runs/2026-12-14-codex-ue-damage-fleet.md) — At 72 repeated FCAs the atlas took 0.124 ms median versus 0.214 ms for conforming decals. Decals prepared faster. Shared-texture return preserved depth and owners. Thin edges showed position-sensitive differences in scar detail. Settings and active layouts stayed unchanged. [3A.5 selected the atlas](runs/2026-12-14-codex-ue-damage-fleet.md#3a5-decision) for persistent damage with ordinary mapping as fallback. No hybrid or live change. Next is 3B.1 expanded card validation with original art as the control.
+
+## Conforming damage batches, December 13
+
+[3A.3 standalone mesh results](runs/2026-12-13-codex-ue-damage-mesh.md) cover 69 draws. Depth-only overlay lost paint. Matching the visible face recovered it with no wrong-face pixels, at the cost of an extra visibility copy. Both protected routes passed isolated depth and background checks. Next 3A.4 compares the real return path and fleet costs. Keep the atlas as reference. No live settings changed.
+
+## Isolated damage atlas proof, December 13
+
+[UE 5.8.4 GPU results and reproduction](runs/2026-12-13-codex-ue-damage-atlas.md) complete 3A.2. The coordinate lookup preserved panel coverage across 2 to 2,048 faces. Full-resolution FCA #52 and #152 mask errors were 0.38% and 0.21%. Reversed stages and independent material gains passed. Use the full-resolution reference. The Canvas triangle control is preliminary. Next is 3A.3 with actual 3D conforming batches, projected bleed, distance, overlap, breakup and emission. No game changes or production format choice.
+
+## Continuity preference, December 13
+
+The sponsor selected the middle local remaps on FCA #52 and #152. [Offline replay and rule](runs/2026-12-13-codex-local-scar-recovery.md) retained all 61 previous crossings and added seven across 109 trials. Three partial and 38 declined. Keep thresholds/recovery.csv for paired replay. Next is the isolated 3A.2 UE 5.8 atlas proof using identical placements for both candidates. Full-layout density remains open. No live or settings changes.
+
+## FCA local stretch calibration, December 13
+
+Run damage_stretch.py then view_damage_stretch.py in tools/ue_wrapper with the same --game and --profile as the ranking. Original IDs preserved in thresholds/stretch.html, stretch.csv and stretch-review.png. Heavy art only. Measure scale, reciprocal scale and directional ratio on receiving triangles. Sample pigment by hull area, weighting bright colour and SI. Penalize log distortion from 2x to 8x by up to 30 points each for whole painted surface and worst weighted 1%. Provisional calibration on sponsor rejects 52, 55, 70, 99, 152, 155 and 175. All seven now below 75, which is a review guideline only. Of 93 geometry-eligible trials the same 68 clear 75 across 30 joints. Another 61 unsafe attempts still score at least 75. Keep fold and stretch gates independent. #175 shows limited visible evidence from this angle. Next test local remap or partial retention at 52 and 152 and validate on unseen hulls. No live or profile changes. 146 tests passed.
+
+## FCA ranked visual review, December 13
+
+Offline only. Run score_damage_thresholds.py then gallery_damage_thresholds.py under tools/ue_wrapper with the threshold experiment's --game and --profile. Keep the existing threshold fits. See artifacts/ue-foundation/damage-benchmark/thresholds/gallery.html, ranking.csv, ranked.png and matched/selected.png. 351 unique fits and PNGs verified. 93 geometry-eligible fits across 39 of 65 groups, 162 stretch rejects and 96 folds. 145 tests passed. No publication. Profile digest unchanged.
+
+Provisional heavy ship-art score starts at 100. Subtract 35 times alpha loss, 25 times twice the interrupted perimeter fraction capped at one, 25 times lost pigment weighted by squared peak colour or SI, 15 times painted mean absolute log2 strain capped per texel at one. Subtract up to 30 more for screen discontinuity across nearby faces in 20 depth-tested views. Use the worst supported view and normalize by equivalent pigment width. UV coverage measures artwork retained somewhere, not visible area from one angle. Folds and excess stretch remain separate rejects. The gallery isolates one mark on neutral geometry. Review 15 for missed occlusion and 92 versus 114 before setting thresholds. Geometry-eligible joint counts at 95/90/85/80/70 were 23/25/27/30/32. No cutoff chosen.
+
+## FCA edge tolerance, December 13
+
+Offline diagnostic only. Run tools/ue_wrapper/damage_thresholds.py with the blind FCA --game, --source and --profile arguments and then view_damage_thresholds.py with --game and --profile. Compare artifacts/ue-foundation/damage-benchmark/thresholds/{hull,nacelles,tips}.png. The 351 fitted attempts retained all baseline decisions. Excluding the one shared-edge control, 65 contact groups gave 9/9/9/10/10/12/14/16/39 curved selections at edge limits .05/.10/.20/.30/.50/.70/.95/.99/1. The separate seam limit alone and reducing minimum common pigment to .01 gained none. Only 22-24 changed at .30. At .70 inspect the missing strip on 21-27. At 1 inspect clipped neighbouring paint on 0-11. These CPU views replace the candidate faces on the ordinary layout. They do not simulate a fully repacked scene or UE shading. Prefer measuring visible cut length and missing pigment before relaxing the global gate. 142 tests passed. Profile hash matches prior receipt. No settings or live changes.
+
+## Offline contact and packing trials, December 13
+
+[Phases 2 and 3](runs/2026-12-13-codex-contact-challenge.md). All 17 fixed-size benchmark runs met the experimental targets. FCA accepted 9 of 66 forced groups and selected ordinary mapping on the rest. Fixed-size FCA heavy coverage around 16.2% is lower than 19.18% in the earlier adaptive trial. Keep the current user profile and active layout. Next is 3A.2 in isolated UE 5.8. Check station cost and local fallback before any deployment. The old holdouts have been exercised.
+
+## Blind surface rebuild, December 13
+
+[Phase 2 evidence](runs/2026-12-13-codex-blind-damage.md). FCA found 10 of 11 direct historical connections and a painted chain through the intermediate shell for the other. Five direct connections received paint. Challenge unpainted contacts and ordinary fallback next. Keep 2.2-2.4 open. No installation or settings change.
+
+## Independent scar rotation, December 13
+
+[Four-hull offline comparison](runs/2026-12-13-codex-scar-rotation.md). Deterministic turns reduced local repetition while preserving scale and coverage within 0.42 points. Variant and card previews are offline only. Next qualify variant coverage and cost, then fit against actual card footprints before any cache or UE changes. No changes to saved settings or enabled layouts.
+
+## Adaptive sizing trial, December 13
+
+[20-hull comparison](runs/2026-12-13-codex-adaptive-roster.md). Explicit offline ceiling and local smaller stamps brought 18 of 20 hulls within the pilot tolerance at all three levels. Review FBCH excess, LDD medium, thin coverage on LFA/ZCV and complex-hull preparation cost. No settings or enabled layout change. Obsidian sync pending while unavailable.
+
+## Whole-hull packing trials, December 13
+
+[20 designs and seven scale comparisons](runs/2026-12-13-codex-roster-packing.md). Ship-relative sizing recovered all three PF and the small Lyran and Mirak shortfalls. Local thin areas still need attention. Offline FCV fallback isolated two singular fits. Nine distortion warnings remain elsewhere. Keep 2.2 and 3.2 open. No profile, launcher or enabled layout changes. Obsidian sync pending while unavailable.
+
+## FCA coverage recovery, December 13
+
+[Whole-layout offline replay](runs/2026-12-13-codex-damage-repack.md) corrected 18 and 31, preserved the other 32 placements and added two fixed-size scars. All nine coverage channels were within 0.27 points on two independent sweeps. Next test full-layout packing on other hulls and record local fallback areas before closing 3.2. No launcher, profile or layout changes. Obsidian sync pending while closed.
+
+## Automatic damage retries, December 13
+
+[Offline scoring proof](runs/2026-12-13-codex-damage-retries.md) corrected the two FCA strut streaks and preserved four visual controls. Next verify full-layout collisions and restore lost coverage through packing. OpenSpec 2.2 and 3.2 remain open. No launcher or settings changes. Obsidian sync pending while closed.
+
+## FCA exposed surface replay, December 13
+
+[Offline results](runs/2026-12-13-codex-exposed-fca.md). All four prior passes retained. Scar 28 passed,
+21 drifted and five others lost joins, stretched or folded. OpenSpec 2.2
+remains blocked on reliable multi-shell fitting. Next compare smaller
+connected charts on 31 against 30 without closing real gaps. No game or
+settings change. Obsidian sync pending while closed.
+
+## Automatic damage benchmark, December 13
+
+[Offline measurements, limitations and commands](runs/2026-12-13-codex-damage-benchmark.md).
+98 eligible paths include three pseudo-fighters. Exclude fighter-only rows.
+Area-based placement met trial coverage on six shapes with a separate
+small-hull scale experiment. No layout was enabled. Four of eleven FCA
+crossings passed local checks. Next isolate visible strips at cuts before
+fitting, starting with the failed multi-shell join. Preserve the accepted
+manual layout and ordinary fallback. Obsidian sync pending while closed.
+
+## Full roster census, December 13
+
+[Offline results and repeat commands](runs/2026-12-13-codex-roster-census.md).
+112 eligible models, 102 ordered geometries. The Blender project reader
+matches six captures exactly. Ordinary placement is especially constrained
+on large station panels. Current curved selection and settings unchanged.
+Next test sparse-panel capacity and negative corner matching. No packaging
+approval implied. Obsidian sync pending while closed.
+
+## FCA visible damage coverage, December 13
+
+Sponsor passed curved wrapping. Enabled FCA layout 88103f46 adds ten stamps
+at existing sizes. [Offline results](runs/2026-12-12-codex-local-damage-continuity.md#fca-coverage-increment-december-13)
+show about 25% more visible paint at each standard ship level. Next check in
+game with the same packing proof profile. Obsidian sync pending while closed.
+
+## FCA curved intersections, December 13
+
+Offline preparation and readback passed for the enabled layout a3897e89.
+See [joint evidence](runs/2026-12-12-codex-local-damage-continuity.md#fca-contact-extension-december-13).
+Next check both nacelle undersides, strut feet and saucer detailing in game
+using the unchanged surface-packing-proof-20261212 profile. Obsidian sync
+pending while closed.
+
+## Appearance launcher, December 13
+
+[Damage → Damage projection](UE_APPEARANCE.md#optional-curved-damage) now
+runs the separate offline script on request. Prepare & enable and Disable
+are locked during gameplay. Ordinary mapping remains selected. The launcher
+self-test passed 5,127 checks including a separate command fixture, error
+recovery and profile preservation. Untimed preflight passed. No live SFC run.
+Next engineering issue remains B at the overlapping nacelle shells.
+
+## Script-only curved damage, December 12
+
+[Optional setup](UE_APPEARANCE.md#optional-curved-damage) is off after testing.
+Both prepared and fallback standalone UE runs passed. Calibration preflight
+passed. Recording preflight hit its 20 GB reservation. No evidence deleted.
+Sponsor identified B (overlapping nacelle shells) as the visible issue. Continue
+that investigation offline. Keep generation separate from play and all generated
+layout data under the wrapper. Obsidian sync pending while closed.
+
+## FCA live review, December 12, 23:40 Eastern
+
+Sponsor found the result mostly correct with concern around the aft struts.
+The captured bridge appears continuous. Two screenshots do not establish repair,
+breakup or timing. Offline reconstruction of layout 361f1d67 found continuous
+paint on the strut edges but no pigment at the upper strut intersections.
+Nacelle pairs 18/26 and 21/27 each have one-sided paint at exposed shell
+intersections. See the joint run report. Confirm the sponsor's intended
+location before changing placement. No runtime or profile edits this review.
+
+## UE 5.8 curved checkout, December 12
+
+Use the appearance launcher, untimed calibration, unchanged
+surface-packing-proof-20261212.json. Test the FCA saucer/bridge join, repair
+and breakup. FBCH is optional. Live review pending. Obsidian sync pending.
+[Standalone results](runs/2026-12-12-codex-local-damage-continuity.md#ue-58-deferred-checkout)
+supersede the earlier offline-only decision.
+
+## FCA damage continuity, December 12
+
+[Offline comparison](runs/2026-12-12-codex-local-damage-continuity.md) reproduced the joint.
+Opaque buried paint is accepted. The 40 FCA faces need no clipping. Offline
+FBCH placements confirm rotation can improve a genuine join. Of 37 additional
+pairs only one demonstrated a newly cut painted seam. Keep current UE 5.8 charts.
+Next compare rotated placements visually and distinguish intentional rim wrap
+from reverse paint on thin parts before live work. No settings changed.
+Obsidian sync pending while the CLI is unavailable.
+
+## UE 5.8 timing extraction, December 12
+
+Sponsor parked the UE 5.9 upgrade and MegaLights after seeing a quality regression.
+Stay on 5.8.4 CL58902052. Push limited to codex/ue58-startup-timing at 1daa58a
+based on origin/master 14964a2. No merge. Local codex/damage-texture-followup
+is still based on 30e40c0 with earlier damage changes restored and timing
+integrated in the working tree. Keep these changes when resuming. Full upgrade
+snapshot is local stash 69b0d39 including its untracked third parent. Revisit
+in isolation if required and never pop it over the current checkout.
+
+The clean timing build passed a two-owner saved FCA comparison and six-owner
+GPU/native replay. Fixed 3000 ms passive lead, first commit from fixture start
+5281 ms loose, 4031 ms packed, 4656 ms six packed. These are standalone tests.
+Keep the earlier damage continuity research parked. Obsidian tracker and
+parking sync pending because the desktop app was unavailable.
+
+The normal 5.8 untimed launch preflight passed after restoring the exact
+previous CRLF bytes of break_scene.py and multi_scene.py and rerunning additive
+and six-owner standalone checks. 60 commits each, zero invalid/partial. Normal
+settings window 5109 self-checks passed. Six profiles and both former binaries
+verified against the original hashes. Previous package and native receipts
+kept in Shipping/rollback-before-timing-20261212 under artifacts/ue-foundation.
+The short packing fixture ended before the surface notifications. No live
+gameplay or visual signoff on the rebuilt 5.8 package yet. MSVC C4701 on
+image height remains despite the checked Integer read before use.
+
+## Damage continuity research: keep charts, compare shared projectors — December 12
+[Research and options](runs/2026-12-12-codex-damage-continuity-research.md). Sponsor
+asks for alternatives, not another implementation. Current charts already ignore
+hull UV/material seams; missing adjacency across intersecting parts is the gap.
+Astra Medium independent review identifies a shared affine projector per scar:
+current corner storage can represent matching UVs at intersection points without
+a whole-ship skin, subject to receiver selection, grazing distortion and filtering.
+Epic5.8also provides bounded local ExpMap parameterization; it still needs verified
+connectivity. Native decals, richer coordinate bakes, coarse/local proxy and
+preconverted data compared. No candidate adopted or speedup claimed.
+
+Saved census has1763cross-component segments/84pairs/1358of6370faces, so local
+work is promising but not automatically trivial. Fine FCA wrap failure rules out
+that configuration, not every coarser proxy; prior3.84mmoffset on305mship is tight.
+Next proposed comparison holds art/placement/settings fixed and contrasts current,
+shared planar and locally curved mapping at the proven joint and rim. No game
+run needed, no new build/tests/GPU/dependency/runtime/settings/Git action. Existing
+OpenSpec implementation gates remain unchanged and blocked; research is not
+approval to replace them. Current good damage method remains the baseline.
+
+## Existing wrap algorithms tested; global fine wrap too costly — December 12
+[Comparison](runs/2026-12-12-codex-wrap-candidate-plan.md#executed-comparison--same-day-continuation).
+UE128 seals the open-sheet control. Official isolated CGAL6.0.1 keeps openings;
+finer parameters preserve practical gaps but produce 610,744 triangles on the
+open-sheet control: 25.42 s end-to-end and 611 MiB private peak. One raw FCA
+resource diagnostic hit the 60.09 s deadline without output, 59.41 CPU seconds,
+733 MiB private peak. No GPU or game run. Stop the global sweep; do not raise
+limits or fill gaps. Tiny-gap fidelity and original-triangle transfer unresolved.
+
+31 focused wrap tests pass; isolated UE build/control executions completed. Astra Medium
+source/review work; lead corrected text-export rounding and runner ownership/
+measurement flaws. Final CGAL exports direct doubles; old failed measurements
+retained as superseded. No candidate runtime adoption; six profiles and all ten
+protected hashes match. Removed 2.48 GiB owned build scratch; total proof evidence
+~302 MiB including prior data/dependency/DLL. No Git actions or owned processes.
+
+OpenSpec14.2/14.3 complete,14.4/14.5 blocked,14.6 records current disposition.
+Next proposed direction is spatially bounded work at verified part intersections,
+using the local union proof, or preconverted data; no automatic hybrid implemented.
+No sponsor gameplay test needed yet. Current good damage rendering stays intact.
+
+## Existing wrapping comparison planned; source gate complete — December 12
+[Plan/source audit](runs/2026-12-12-codex-wrap-candidate-plan.md). Sponsor asks for
+an existing slicer-like solution, planned before further implementation. OpenSpec14
+now defines isolated UE solidify controls, separately qualified CGAL alpha-wrap
+reference, full-FCA geometry, original-triangle transfer and resource/lifecycle gates.
+Local source confirms UE solidify still uses winding classification; FWrapMesh
+is deformation, not an exterior union. CGAL package is GPL/commercial, so no normal
+runtime dependency is adopted. FCA305m gives~.596m cells at512 longest-axis cells;
+coarse voxel success cannot imply preservation of the1.919mm stress-gap fixture.
+These are inspected-source/arithmetic findings, not runtime timings/memory.
+
+Next implement the small serial bounded runner/solidify control; stop failed
+candidates before whole-FCA sweeps, then evaluate isolated alpha-wrap dependency.
+No new engine operation, build, game, helper, settings/runtime change or Git action.
+Prior local wrap proof retained; whole skin, exact transfer and startup lifecycle
+remain unqualified. OpenSpec14.1complete;14.2–14.6and13.2/13.4open.
+
+## FCA local wrap proved; whole-ship exterior remains blocked — December12
+[Evidence](runs/2026-12-12-codex-fca-wrap-proof.md). AstraMedium geometry implementation
+and independent AstraHigh review; lead original-triangle transfer proof. Isolated
+saucer/bridge union is closed, silhouette-preserving and has a130edge joined loop.
+Original art crosses35painted seam edges continuously using a piecewise lookup
+on unchanged original triangles. All channels coherent in CPU diagnostics only.
+
+Whole FCA raw has nonmanifold edges; representation-only splitting retains all
+faces, but self-union fails with577new boundaries/open-sheet classification
+ambiguity. Do not use that proxy. Existing corner-map approximation has.073atlas-
+pixel UV error and~.071peak alpha seam jump; richer/exact transfer not adopted.
+13newoffline+10existingdeferredtests and both launch preflights pass. Six profiles,
+normal renderer/package/runtime unchanged; no game/GPU/Shipping cook/Git action.
+Rebuildable fixture intermediates2.48GiBremoved, evidence/DLL/source retained.
+
+Next resolve open-detail exterior strategy or explicitly qualify local-only unions,
+then precise transfer and actual optional-worker/cache lifecycle. No live checkout
+needed yet. OpenSpec13.2/13.4blocked,13.3localproofcompletewithlimits. Futurecards
+remain parked; destruction mapping handover unchanged. CPU comparison images in
+artifacts/ue-foundation/wrap-proof-20261212/paint-isolated-oblique.png.
+
+## Offline FCA union-skin proof planned — December12
+[Plan](../openspec/changes/evaluate-damage-projection/design.md#offline-fca-union-skin-proof).
+Sponsor wants damage to continue across intersecting parts, not avoid them, and
+notes modelers commonly intersect components. Start with a temporary exterior
+self-union using existing pinned UE GeometryCore, preserve real gaps and visible
+geometry, and prove mapping back to original triangles separately. Wrapper hole
+filling/flap trimming/simplification defaults must be disabled. Existing three-
+corner maps may be insufficient at newly cut intersection edges; qualify that
+before proposing live integration. Blocked-skin fixture must prove base publication
+and tracking continue; geometry/cache/cost/cancellation measured separately.
+
+Planning only, no implementation/helper/game/build/settings/Git changes. First
+future step is saved FCA intersection/opening characterization and a diagnostic
+crossing scar. Current positive density feedback remains; future cards stay parked.
+
+## Damage density feedback positive — December12
+Sponsor completed the damage test and reports "much better density."
+[Recorded feedback](runs/2026-12-12-codex-damage-packing.md#sponsor-feedback--december12).
+This accepts the density improvement for the reported test, not all-model/rim,
+performance or destruction-continuity qualification. Saved tuning preserved; no
+runtime changes or repeat test requested. The destruction mapping handover and
+parked custom-card plan remain separate.
+
+## Alternate-position packing verified; separate density-2 checkout ready — December12
+[Evidence](runs/2026-12-12-codex-damage-packing.md). Authorized Astra6.3Medium
+implementation now preserves normal-pass scars, tries alternate centers/rotations,
+compacts reservations and adds full-size marks. No shrink tier or shader/wire
+change. Restore prior layout if no addition. Exact default/current1.5UVs, regions
+and stats independently preserved on FCA/HCA/HFT; all five original profiles intact.
+
+Independent4096samples/all-nine masks: at matched density2 FCA26→29marks,
+heavy7736→8785m² (+13.6%); HCA14→17,6226→7575 (+21.7%). All old motifs/scales
+retained; zero sampled cuts. HFT unchanged. Layout4.15→5.79s FCA,.98→1.77s HCA,
+optional only; no base-load dependency. Regional redistribution and live CPU cost
+remain limitations.68damage/169UE/10deferred, delayed/immediate actual Shipping
+FCA+fourpieces, four native checks and both preflights pass. No game/build/Git.
+
+Next sponsor uses new surface-packing-proof-20261212.json in familiar appearance
+launcher. Only that copy's density is2; existing profile1.5and all other tuning
+unchanged. Check denser large scars and rim. Destruction handover remains open,
+not addressed. Changes unstaged/uncommitted; source/package fingerprint qualified.
+
+## Future damage cards recorded — December12
+[Future damage-card plan](../openspec/changes/evaluate-damage-projection/design.md#parked-future-damage-cards-and-stamp-libraries). Planning only: optional versioned stamp library, larger/non-square
+cards, per-patch physical sizes and coherent channels, legacy original textures
+and existing saved values intact. Parked in Obsidian; no code, profile or active
+acceptance-task changes. Current next action remains the density-2 packing checkout.
+
+## Astra density-system review complete — December12
+[Review](runs/2026-12-12-codex-damage-density-system-review.md). Sponsor explicitly
+keeps DAMAGE DENSITY as current priority. GPT6.3Astra Medium read-only review and
+saved CPU sweeps confirm a plateau: FCA requested1.5→4 gives8.8→11.17%sampled
+heavy-painted hull, layout1.27→6.41s; HCA9.48→10.23%,.16→1.98s. Not geometric
+maximum or live performance proof. Existing size1.25 already satisfies relative
+coverage1.5, so no additions at that setting. Legacy target5.7%, baseline locking,
+whole-face reservations and one center/orientation/size per new motif constrain
+packing. Do not remove fold/continuity checks or merely raise limits.
+
+Next recommended comparison: bounded joint replan with alternate centers and
+rotations, keeping current large scar scale and saved tuning. Smaller secondary
+fill tier is a separate Astra-supported option, not yet selected or implemented.
+Layered/baked representation is later only if better packing still cannot meet
+coverage. All settings/runtime unchanged; no GPU/game/build/Git. Destruction
+handover remains known but is not the next focus. Daily baseline99stop84, latest97
+shared; attach timeout reported, existing daemon state available.
+
+## Damage video reviewed; destruction mapping handover confirmed — December 12
+[Review](runs/2026-12-12-codex-damage-video-review.md). Normal untimed recordingOFF
+retained no new run logs. Sponsor supplied184s video: new break pieces show
+native-style scars at160.7s, wrapped scars return by161.9s. This matches deferred
+piece map delivery and material fallback, not proof UE stopped rendering. Prior
+delayed GPU PASS explicitly allowed that transition; seamless first-piece damage
+was not qualified. No new telemetry splits the~1.2s into individual stages.
+
+Matched CPU reconstruction against preceding V4 at same Y30/profile gives FCA
++34.96%standard-heavy painted area (35→23larger marks), HCA+11.03% (28→13).
+Earlier+53%/+51%compared original baseline, not V4. Current baseline scars all25%
+larger; do not equate chart scale to uniform scar width. Sponsor says improved,
+requests more density; no new amount or saved-setting edits. Next proposal:
+independent coverage tuning, plus earlier cached inherited piece maps/first-bind
+readiness without delaying initial hull admission. Review only, no runtime/Git
+changes or fresh game launch. OpenSpec11.3 remains open.
+
+## Damage coverage correction ready — December 11
+[Evidence](runs/2026-12-11-codex-damage-density-correction.md). Supersedes rejected
+count-based density change below. Density1.5 targets visibly painted area;
+scar scale1.25 grows baseline scars before adding more. Actual artwork support
+replaces empty circular reservations without changing source UVs or shaders.
+Independent Astra6.3Medium CPU audit at saved Y30: FCA+53.3–53.7%, HCA+50.5–51.5%
+across nine maps; all23/13scars grow25%. Defaults retain exact prior arrays/stats.
+Optional worker derives source-hashed support once (~1.14s), FCA layout~1.22s;
+base admission never waits, live CPU contention not yet measured.
+
+65damage/169UE/10deferred tests, appearance self-test, delayed/immediate actual
+Shipping FCA+four-piece maps, four native gate checks and both launcher preflights
+pass. Current package unchanged; new Python source fingerprint qualified. All118
+old settings/four other profiles preserved; density1.5/size1.25 retained. No game,
+commit/push/merge. Next familiar appearance launcher, Surface profile, targeted
+visual density/size/rim check. Earlier shutdown outliers remain unexplained;
+current fixtures exit normally. User authorized continuation and Astra<=Medium.
+
+## Density and scar-size increase ready — December 11
+[Evidence](runs/2026-12-11-codex-damage-density-size.md). Sol-only increment: gpt-6.1-sol Medium helper, lead integration, no Astra. Current Surface profile adds density1.5/scar scale1.25; all118 old values and other profiles preserved. FCA23 to35marks (+52%), nominal size+25%, actual paint proxy+18% under fitting limits. Defaults1 preserve old layouts. 168UE/24surface/5109frontend/fullShipping/GPUrepeat/fournative/preflight pass. First GPU shutdown stalled; unchanged repeat clean, cause unresolved. Installed stage density-size-20261211; path-followup package is rollback. Next familiar appearance launcher/current Surface profile, visual acceptance pending. No game or Git actions.
+
+## Fleet checkout passed with fragment mapping limit — December 11
+
+[Review](runs/2026-12-11-codex-loading-fleet-review.md), latest run
+20261212-034740-362674-in-game. Sponsor saw no missing ships, flicker or incorrect
+pieces. 50 lifetime owner/revision bindings/25 content assets, zero registry
+rejects/unavailable assets; all 35 intact owners and 15 pieces received native
+insertions. First ship inserted in .720 s from first tactical frame, not a
+whole-fleet or matched FCA timing. 9,940 committed frame records, five later
+frame-level misses (longest two), zero invalid/partial, no backlog. Separate
+per-owner unavailable count 20, not additive to frame misses. Native period
+median 17.07 ms/p95 21.78 ms; ownerless final 10 s interval is separately scoped.
+
+All 35 intact layouts applied. Fifteen GFT/RFR pieces rendered with fixed heavy
+damage but use native-style mapping because unique geometry counts differ;
+new wrapped-scar inheritance is not qualified for those families. 84 actual
+texture reuses avoid 22.0 MB of pixel reads. Combat GPU averages 74.8%, peaks
+80%; whole-device VRAM peak 4.52 GiB/12, combined app working set peak 2.36 GiB.
+UE CPU averages 10.7% of machine. Settings/client unchanged; normal game, UE and
+monitor exit, no helper left. Controller code 8 is target exit before removal.
+Standalone initial shutdown uncertainty did not recur but is not root-caused.
+
+Next requested change: about 50% more damage density without larger scars or
+other tuning changes (OpenSpec 11.1, not implemented). Surface checkout task 5.3
+can close for tested coverage with explicit fragment fallback; universal coverage,
+other prototype modes and default adoption remain unclaimed. No source changes,
+game launch, commit, push or merge during this review.
+
+## Damage appearance passed; cleanup completed — December 11
+
+[Feedback and cleanup record](runs/2026-12-11-codex-damage-pass-cleanup.md).
+Sponsor says damage looks good; requests about 50% more density. Requested
+increase is NOT applied yet; preserve scar size and other tuning. Fleet checkout
+deferred for cleanup, now ready through the same start_loading_checkout.cmd.
+Latest damage run 20261212-033219-292609-in-game has normal game/renderer exit,
+unchanged client/settings and no remaining helpers. Target exit before controlled
+component removal accounts for controller exit 8, not an orphan process.
+
+Removed 11.54 GB logical obsolete files: superseded UE package/rollback binaries,
+restored old-run helper copies and seven unused old Remix texture ZIPs. All logs,
+receipts, source/texture captures, current qualification inputs, candidate and
+immediate rollback remain. Installed 27-file package and five profiles unchanged.
+No raw-triplet pruning performed. Both fleet and untimed preflight pass. Governed
+evidence 18.82/20.00 GB; 1.18 GB headroom before the 544 MiB reservation. Full
+deletion manifests in artifacts/cleanup-20261211-*.json. No Git actions.
+
+## Loading-path follow-up ready for live fleet checkout — December 11
+
+[Evidence, timings and shutdown observations](runs/2026-12-11-codex-ue-loading-path-followup.md).
+Two authorized GPT-6.3 Astra Medium helpers completed disjoint UE runtime and
+fixture work. Lead integrated pre-admission observations and owned serial build,
+GPU checks and documentation. Independent review found an unprepared-pose
+rejection regression; corrected and tested. No active helper assignments.
+
+Living-owner preparation can continue after decoding without another frame;
+the retained observation never becomes a fresh output pose. UE prioritizes
+cached base bindings, keeps first-content loads single-flight, and requires
+the exact base binding before optional work. Immutable retained texture hints
+avoid reads; game-thread revalidation and one full-read retry preserve fallback.
+No source wire, shader/appearance, refresh-cap or GPU-return change. Five saved
+profiles remain identical.
+
+168 focused Python tests, seven UE automation tests and full pinned Shipping
+cook pass. Saved FCA/four-piece immediate/delayed GPU tests verify five assets,
+zero rejects, 202 image reuses/70,600,704 avoided pixel bytes and normal exits.
+Corrected mixed streaming late arrival verifies all six maps after withholding
+the last member until 20 owner insertions. Passive lifetime/relaunch pass.
+Four installed native baselines each produce 60 complete commits, zero invalid
+or partial output and normal exit. Cohort additive/replacement have 4/2 isolated
+one-frame misses at 1 ms diagnostic cadence. Four launcher preflights pass.
+
+Earlier loading fixtures lacked FCA damage UVs: 108 optional rejects across
+24 comparisons. Their relative base-delivery gains remain historical evidence,
+not full-feature timing. Corrected mapped runs show no consistent additional
+first-ship gain: previous package 2.03–2.28 s, candidate warm repeat 2.03 s.
+Two initial candidate runs took about 3.2 s and exceeded the existing 10 s
+shutdown wait. Exact cause remains unresolved; they reached world teardown,
+with no crash evidence or surviving processes. A diagnostic-only extended
+observation exited in 1.23 s; all later map/native/lifetime runs exited normally.
+Production timeout remains unchanged. Preserve outliers; capture the actual
+waiting thread if this recurs.
+
+Candidate installed at Shipping/package/Windows, all 27 files verified. Existing
+prior package under Shipping/surface-deferred-20261211 is rollback; no new game
+copies. Evidence/build: Shipping/path-followup-20261211. Next use
+tools/ue_wrapper/start_loading_checkout.cmd: existing 90-second performance
+checkout, surface-rim-proof-20261211.json, bounded telemetry, lights/damage/pieces
+and no profile writes. Larger fleet, late arrivals, fast cameras and destruction;
+exit normally. Normal appearance launcher stays untimed/recording OFF. Live
+timing/artistic acceptance remains pending. Primary C:/Project/SFC-Modernize Engine,
+codex/damage-texture-followup, unstaged/uncommitted; avoid stale chat worktree.
+
+
+## Model-load CPU optimization ready for checkout — December 11
+
+[Measured startup evidence](runs/2026-12-11-codex-ue-model-load-cpu.md).
+Normal UE service now preloads/verifies and reuses the existing native FNV32/64
+checksum helper. Exact checks remain, other consumers retain defaults. A retained
+single-writer queue prioritizes the actual sealed anchor and progresses without
+another source frame; living offscreen requests survive and stale/retired ones
+are pruned. The break-enabled intact route now preserves the negotiated model
+budget; dedicated indexed-piece partition bounds are unchanged.
+
+159 focused UE tests pass, including real checksum/corruption parity and a valid
+2.16 MB intact model. Old scheduling fails the anchor regression; current code
+passes all four queue/lifetime cases. Existing Shipping package/C++/shaders and
+all five saved profiles are unchanged. No engine build or game/Git actions.
+
+24 matched native/GPU comparisons (two reverse-order trials) yield 1,440 commits,
+zero invalid/partial outputs. First parent-observed native commit improves about
+33–36%: shared groups 2.46–2.60s to 1.58–1.67s; mixed .82–.86s to .55s. Normal 5 ms
+polling and 3 s passive warmup are fixed. Mainly checksum gain; anchor priority
+helps the saturated shared anchor-last case, not every group beyond checksums.
+Full-fleet completion improves .64–.92s on a separate native clock including
+startup/warmup. Do not treat these as live gameplay times or sum stage durations.
+Four isolated one-frame misses in the 24 comparisons (two optimized) remain visible
+in evidence. No sustained miss chain or zero-fallback claim.
+
+Delayed/immediate actual FCA + four-piece GPU and native worker checks pass again.
+Required native player/six-owner receipts refreshed with actual output tests;
+calibration/cohort/destruction preflight passes. The faster 1 ms baseline qualifier
+had 3/4 isolated one-frame cohort misses; diagnostic cadence differs from normal 5 ms.
+No checks were relaxed. Tools/ue_wrapper/compare_model_load.py is diagnostic-only;
+normal startup imports none of its experiment patches or instrumentation.
+
+Next launch tools/ue_wrapper/start_appearance_session.cmd with unchanged
+surface-rim-proof-20261211.json and repeat the larger fleet, late arrivals/cameras
+and breakup. Normal calibration stays untimed/recordingOFF. Live speed and artistic
+acceptance remain sponsor questions; hull roughness/JSON preparation still gates
+base definitions and larger packets retain Python checksum fallback. Primary
+C:/Project/SFC-Modernize Engine, codex/damage-texture-followup, unstaged/uncommitted.
+Backups and all comparison evidence are in Shipping/surface-deferred-20261211;
+previous deferred-damage checkpoint remains below. No active owned jobs/agents.
+Scoped allowance through 23:11 ET applies; Obsidian continuity updated/read back.
+
+## Deferred damage delivery ready for visual checkout — December 11
+
+[Startup/debris evidence](runs/2026-12-11-codex-deferred-damage-startup.md).
+Surface stamps now publishes base geometry/images independently of fitting.
+Late binding-qualified sidecars update a GPU corner-map texture/material on the
+same mesh; source asset/revision/geometry identities remain unchanged. Repeated
+identical parent revisions no longer cause false ambiguity, and transient missing
+parents are retried when admitted dependencies change. First transfer only after
+parent retirement still lacks a proven parent and keeps native-style damage.
+
+179 focused Python tests, native ABI/cross-process refresh, five UE automation
+checks, full Shipping cook, delayed/immediate actual GPU with four pieces, live shading,
+roughness isolation and native insertion pass. Held-fit parent base is visible
+before release; map arrival changes pixels without rebuilding meshes/textures.
+Required installed six-owner baseline and Surface 120-commit checks pass with
+zero invalid/partial outputs or after-first misses. All three launcher preflights pass. Normal
+untimed calibration remains recordingOFF. Five saved profiles unchanged.
+
+Candidate installed in Shipping/package; source stage surface-deferred-20261211,
+prior package retained in surface-20261211 (verified 27 files). Source backups in
+surface-20261211/streaming-backup. New generation signalling is documented in ICD
+and UE_SOURCE; diagnostics remain explicit. Working BGRA duplicates consolidated
+by verified hard links, all evidence paths retained. No game/Git actions; no owned
+jobs/agents active. Primary checkout C:/Project/SFC-Modernize Engine, branch
+codex/damage-texture-followup, unstaged/uncommitted.
+
+Next launch tools/ue_wrapper/start_appearance_session.cmd and select unchanged
+surface-rim-proof-20261211.json. Check arrival, whole-hull damage/repair and breakup
+while another friendly survives. Exact latest-run density and fallback trigger
+cannot be reconstructed from recordingOFF; v3 layout distribution itself has not
+changed. CPU benchmarking showed no consistent speedup under contention, so no
+absolute live timing claim. Artistic acceptance, fleet cost, repetition/fighter
+coverage remain open (OpenSpec 5.3); 8.1–8.3 verified. Scoped spending clearance through
+23:11 ET still applies. Obsidian continuity updated through official desktop CLI.
+
+## Painted-area layout ready for comparison — December 11
+
+[Area and spacing evidence](runs/2026-12-11-codex-damage-area-spacing.md).
+Version 3 balances original-art paint area and local surface spacing, trying
+other seeds/motifs before shrinking. FCA total paint is nearly fixed; largest
+five marks' share drops from 71% to 37%, and top/underside balance improves.
+Six saved shapes have zero sampled edge disagreements. Preparation cost rises
+for the FCA from .22 to .52 seconds. Repetition and fighter undercoverage remain.
+Offline CPU, saved-piece/live GPU, full-heavy HD comparison, native fixtures and
+both launcher preflights passed. Settings unchanged, no SFC run or Git actions.
+Next use the same surface-rim-proof profile for visual comparison. No default
+adoption or all-model claim. Source and tests v2 backup retained.
+Official Obsidian CLI desktop execution succeeded. Existing tracker and two-paragraph restart note updated and read back; earlier closed-app assumption corrected.
+
+## Adaptive density and scale need revision — December 11
+
+[Visual review](runs/2026-12-11-codex-adaptive-damage-visual-review.md).
+Sponsor reports inconsistent density/odd scaling; no latest game screenshot
+exists. Astra inspected exact-layout reconstructions. Five large marks carry
+71percent of paint while eight smallest carry under4percent; underside is much
+denser than top/nacelles. Most tiny-part marks retain proportions; some large
+curved-patch distortion remains. Next compare alpha-area-aware distribution,
+spacing and alternate seeds/motifs before shrinking, preserving saved settings.
+No runtime changes this review, no active helper/jobs. Prior numerical success
+does not establish artistic acceptance. User allowance through23:11ET retained.
+
+## Adaptive surface damage ready for checkout — December 11
+
+[Adaptive evidence](runs/2026-12-11-codex-adaptive-damage-placement.md).
+Complete marks fit narrow surfaces through bounded size retries. Saved FCA
+now has paint on nacelles and pylons, zero sampled edge disagreements.
+Six model shapes passed offline, existing Shipping GPU/pieces and native tests
+passed, calibration and cohort preflights passed. Saved tuning unchanged.
+Use the same surface-rim-proof profile and appearance launcher for visual review.
+No game run, commit or push. Broader coverage/performance and visual acceptance
+remain open. One authorized Astra-medium helper completed, no active owned jobs.
+Scoped allowance through23:11Eastern recorded in shared ledger. Obsidian closed.
+
+## Surface run reviewed — narrow parts missing damage, December 11
+
+[Latest run review](runs/2026-12-11-codex-surface-damage-artwork.md#sponsor-run-review--1830-eastern-december-11).
+Sponsor saw saucer-only damage. Exact layout reproduction found all14nacelle
+and5pylon attempts folded; those parts have no stamps. One hull placement is
+present. Prepared heavy art crosses four top/rim edges consistently, but no
+gameplay image/log survived recordingOFF cleanup. Live visual acceptance stays
+open. Next investigate complete smaller scars fitting narrow surfaces without
+creating painted chart cuts. Current tuning preserved; review-only, no runtime
+edits. One authorized Astra6.3medium reviewer completed, no active owned jobs.
+
+## Original artwork Surface stamps ready for checkout — December 11
+
+[Surface damage record](runs/2026-12-11-codex-surface-damage-artwork.md).
+Select surface-rim-proof-20261211.json in the existing appearance launcher.
+Layout prepared at launch, shading live. No filler; original colour/alpha/SI/
+roughness share the surface map. Source arrays and current settings preserved.
+CPU, Shipping, saved-piece GPU and native checks passed; live visual acceptance
+and fleet costs remain open. Source geometry is in the cache identity.
+Active branch remains uncommitted. No agents or owned processes remain.
+Obsidian mirror pending while closed. Earlier Volume appearance was rejected.
+
+## Volumetric damage ready for visual checkout — December 11
+
+[Volumetric damage evidence](runs/2026-12-11-codex-volumetric-damage.md). Optional launch mode installed on the local branch.
+Select volumetric-test-20261211.json in the appearance launcher. Check continuity
+across the FCA bevel, moving highlights and repair. The default remains SFC-derived.
+Previous Triplanar rejection stands. OpenSpec 4.1 and 4.2 passed, 4.3 and
+broader 3.4/3.5 remain open. No commit. Obsidian mirror pending while closed.
+
+## Damage projection visually rejected — model-switch handoff, December 11
+
+Sponsor's Triplanar-intended checkout did not produce the desired continuous
+hull-wide damage. User also reports specularity where damage colour appears
+absent, or a transparent-looking artifact. Actual transparency and the cause
+are unproven; active mode/profile/live values still need verification.
+
+**Read [the visual-feedback/model-switch brief](runs/2026-12-11-codex-damage-projection-visual-feedback.md)
+first.** It records the exact screenshot path, feedback, source locations,
+hypotheses, fixture limits and ordered read-only investigation. Prior numerical
+passes are NOT visual acceptance. Do not adopt a default, close3.4/3.5 or merely
+increase damage strength. Preserve all current user tuning. Do not run GPU/build
+work or interrupt SFC while the sponsor may still be playing.
+
+Work remains dirty/unstaged on codex/damage-texture-followup in the primary
+C:/Project checkout; no Git actions. User offered Astra for investigation.
+Obsidian is closed; tracker/restart mirror is pending. Repository checkpoint
+controls resume; do not follow the superseded "visual checkout ready" next action
+below as if the test had not happened. Documentation-only update this turn.
+
+## Optional A/D damage projection ready for visual checkout — December 11
+
+Work is local/unstaged on codex/damage-texture-followup from master30e40c0, in
+C:/Project/SFC-Modernize Engine (not the obsolete chat worktree). Sponsor approved
+implementation. [Run record](runs/2026-12-11-codex-damage-projection-implementation.md)
+and [OpenSpec design](../openspec/changes/evaluate-damage-projection/design.md) own
+evidence/limits. Default SFC-derived mapping and calibration7e71c767 remain intact.
+Separate optional cooked hard-axis/triplanar modes, live affine/variation controls
+and qualified inherited rest mapping are installed. Source/D3D9 wire unchanged.
+
+117Python tests, real UI5091checks, UEautomation1/0, C++12,740savednormals, SM5/6cook,
+GPUcolour/SI/roughness/repair, four pieces/mode and invalid-metadata fallback pass.
+Final native4baseline60commit cases +2optional six-owner120commit cases pass with
+zero invalid/partial; optional cases no post-ready misses. No-profile and small-face
+regressions found/fixed before final qualification. Three launcher preflights pass.
+Grid/rest correspondence is aggregate-qualified, not bit-identical (rare large
+pixel outliers, occluded surfaces and live birth-pose continuity remain explicit).
+Single-FCA colour GPU medians~1.9..2.34ms are not fleet/game FPS or added-memory proof.
+
+Next: familiar start_appearance_session.cmd; select separate
+damage-projection-test-20261211.json, Save & Launch. FCA damage/repair, movement,
+camera and breakup visual acceptance; compare modes by relaunch. Current calibration
+unchanged, default not adopted, recording OFF/untimed. No game run by Codex, Git
+actions or new game copies. Rollback/source-pinned active package and current
+qualification retained. Meaningful visual outliers and matched fleet cost still
+need disposition before adoption. Shared daily34baseline/latest29/stop19, no override.
 
 ## GPU damage stages, December 16
 

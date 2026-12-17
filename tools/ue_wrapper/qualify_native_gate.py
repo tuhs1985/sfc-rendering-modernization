@@ -17,7 +17,12 @@ def qualification_files():
     files += [ROOT/path for path in (
         'src/rendering/ue/native_output_service.py','src/rendering/ue/source_service.py',
         'src/rendering/ue/background_preparation.py','src/rendering/ue/scene_definition.py','src/rendering/ue/roughness_preparation.py',
-        'src/rendering/ue/source_reader.py','src/rendering/ue/appearance_profile.py','src/transport/source_scene_view.h','src/transport/source_target_view.h',
+        'src/rendering/ue/source_reader.py','src/rendering/ue/damage_projection.py',
+        'src/rendering/ue/damage_projection_alignment.py','src/rendering/ue/damage_surface.py',
+        'src/rendering/ue/damage_footprint.py','src/rendering/ue/curved_layout.py',
+        'src/rendering/ue/deferred_library.py','src/rendering/ue/damage_library.py',
+        'src/rendering/ue/damage_lookup.py','src/assets/sfc_mod_geometry.py',
+        'src/rendering/ue/damage_surface_preparation.py','src/rendering/ue/deferred_surface.py','src/transport/multi_scene.py','src/rendering/ue/appearance_profile.py','src/transport/source_scene_view.h','src/transport/source_target_view.h',
         'src/transport/source_damage_view.h','src/transport/source_damage.py','src/assets/damage_resources.py',
         'src/transport/source_scene_channel.h','src/transport/source_effect_light_view.h','src/transport/effect_light_source.py','src/transport/light_transport.py',
         'tools/d3d9_proof/game_output_wire.h','tools/d3d9_proof/game_output_writer.h',
@@ -62,7 +67,92 @@ def require_cohort_qualification(replacement=False):
     return q
 
 
-def run(exe,scene,consumer,fixture,output,*,replacement=False,disconnect=False,lifetimes=False,cohort=False,missing_member=False,owners=2,secondary_scene=None,late_member=False,oracle=False,resize=False,cohort_lifetimes=False,trace_mode='off',passive_ms=0,pipeline_timing=False,ue_latency='default',compact_viewer=False,no_main_view=False,readiness_probe=False,main_view_baseline=False,admission_probe=False,native_admission_probe=False,viewport=False,unavailable_member=False,appearance_profile=None,appearance_live_check=False,comparison_check=False,damage_check=False,break_models=False):
+def diagnostic_receipt(exe):
+    # Both the package launcher and the direct Win64 binary are accepted.
+    binary=runtime_exe(exe)
+    windows=next((path for path in binary.parents if path.name.lower()=='windows'
+                  and path.parent.name.lower()=='package'),None)
+    receipt=windows.parent.parent/'build-receipt.json' if windows else None
+    result=dict(native_package_receipt=None,native_package_receipt_path=str(receipt) if receipt else None,
+                native_package_receipt_status='unknown-layout')
+    if receipt:
+        try:
+            result['native_package_receipt']=hashlib.sha256(receipt.read_bytes()).hexdigest()
+            result['native_package_receipt_status']='present'
+        except FileNotFoundError:
+            result['native_package_receipt_status']='missing'
+        except OSError:
+            result['native_package_receipt_status']='unreadable'
+    return result
+
+
+def fixture_damage_bounds(mesh,refs):
+    """Only transform fixture bytes. Original packets and associations stay untouched."""
+    import math
+    header=struct.unpack_from('<64I',mesh)
+    if header[29]!=1:
+        # Explicit fixture-only bounds where the archived packet predates capture.
+        data=bytearray(mesh)
+        xs=[struct.unpack_from('<f',data,256+i*12)[0] for i in range(header[16])]
+        if not xs or not all(map(math.isfinite,xs)) or max(xs)<=min(xs):
+            raise ValueError('Invalid fixture damage extent')
+        struct.pack_into('<2fI',data,27*4,max(xs),min(xs),1)
+        struct.pack_into('<I',data,12,0);check=2166136261
+        for byte in data:check=((check^byte)*16777619)&0xffffffff
+        struct.pack_into('<I',data,12,check);mesh=bytes(data)
+        references=json.loads(refs);references['packet_fnv1a']=check;refs=json.dumps(references).encode()
+    return mesh,refs
+
+
+class FixtureFeed:
+    """Withhold only new transfers. A stream owns its slot through final acknowledgement."""
+    def __init__(self,channel,pending,streaming,late_revision):
+        self.channel=channel
+        self.pending=pending
+        self.streaming=streaming
+        self.late_revision=late_revision
+        self.streams={}
+        self.release=None
+
+    def __call__(self):
+        from asset_stream import descriptor,SLOT_BYTES
+        for slot in range(4):
+            generation,ack=struct.unpack('<2I',self.channel.read(256+slot*64,8))
+            if generation!=ack:continue
+            state=self.streams.get(slot)
+            if state and state[4]==len(state[0])+len(state[1]):
+                del self.streams[slot]
+                state=None
+            release=None
+            if state is None:
+                if not self.pending:continue
+                if self.pending[0][3]==self.late_revision:
+                    import native_gate
+                    raw=self.channel.read(native_gate.OFFSET,256)
+                    if not any(raw[:4]):continue
+                    evidence=native_gate.header(raw)
+                    if evidence['commits']<20:continue
+                    release=dict(commits_before_release=evidence['commits'],frame=evidence['frame'],
+                                 owner=self.pending[0][2],revision=self.late_revision,slot=slot)
+                state=[*self.pending.pop(0),0]
+                if self.streaming:self.streams[slot]=state
+            mesh,refs,owner,revision,offset=state
+            payload=mesh+refs
+            if self.streaming:
+                payload=payload[offset:offset+SLOT_BYTES]
+                header=descriptor(generation+1,ack,len(payload),len(mesh),owner,revision,len(refs),offset)
+            else:
+                if len(payload)>SLOT_BYTES:raise ValueError('Fixture transfer exceeds existing slot')
+                header=struct.pack('<6I',generation+1,ack,len(mesh),len(refs),owner,revision)
+            self.channel.write(65536+slot*SLOT_BYTES,payload)
+            self.channel.write(256+slot*64,header)
+            state[4]+=len(payload)
+            if release:self.release=release
+
+
+def run(exe,scene,consumer,fixture,output,*,replacement=False,disconnect=False,lifetimes=False,cohort=False,missing_member=False,owners=2,secondary_scene=None,late_member=False,oracle=False,resize=False,cohort_lifetimes=False,trace_mode='off',passive_ms=0,pipeline_timing=False,ue_latency='default',compact_viewer=False,no_main_view=False,readiness_probe=False,main_view_baseline=False,admission_probe=False,native_admission_probe=False,viewport=False,unavailable_member=False,appearance_profile=None,appearance_live_check=False,comparison_check=False,damage_check=False,break_models=False,mapped_fixture=False):
+    if mapped_fixture and not (break_models and cohort and replacement and appearance_profile):
+        raise ValueError('Mapped loading fixture needs profiled streaming replacement cohort')
     if comparison_check and (not cohort or not replacement or not appearance_profile):raise ValueError("Comparison fixture requires profiled replacement cohort")
     if unavailable_member:
         if not cohort or not replacement or any((cohort_lifetimes,lifetimes,late_member,disconnect,resize,viewport)):
@@ -77,16 +167,10 @@ def run(exe,scene,consumer,fixture,output,*,replacement=False,disconnect=False,l
     definition=json.loads(scene.read_text(encoding='utf-8-sig'))
     packet=ROOT/definition['source_packet'];mesh=packet.read_bytes();refs=packet.with_suffix('.json').read_bytes();header=struct.unpack_from('<64I',mesh)
     definition['source_binding']=dict(model=header[10],source=header[12])
-    if damage_check:
-        # Explicit fixture-only bounds where the archived packet predates capture.
-        data=bytearray(mesh)
-        if header[29]!=1:
-            points=[struct.unpack_from('<3f',data,256+i*12) for i in range(header[16])]
-            struct.pack_into('<2fI',data,27*4,max(p[0] for p in points),min(p[0] for p in points),1)
-        struct.pack_into('<I',data,12,0);check=2166136261
-        for byte in data:check=((check^byte)*16777619)&0xffffffff
-        struct.pack_into('<I',data,12,check);mesh=bytes(data)
-        references=json.loads(refs);references['packet_fnv1a']=check;refs=json.dumps(references).encode()
+    if damage_check or mapped_fixture:
+        if mapped_fixture and hashlib.sha256(mesh).hexdigest()!=definition['source_packet_sha256']:
+            raise ValueError('Primary capture changed')
+        mesh,refs=fixture_damage_bounds(mesh,refs)
         header=struct.unpack_from('<64I',mesh)
     row=source_row(definition,definition['frames'][0],1,1,0)
     row_data=[row]
@@ -153,7 +237,7 @@ def run(exe,scene,consumer,fixture,output,*,replacement=False,disconnect=False,l
         from light_transport import initialize_native
         initialize_native(channel,observe_effects=True)
         channel.write(12,struct.pack('<I',1))
-        pending=[];streams={}
+        pending=[]
         if streaming:pending.append((mesh,refs,header[4],definition['asset']['revision']))
         else:
             channel.write(65536,mesh+refs)
@@ -178,39 +262,7 @@ def run(exe,scene,consumer,fixture,output,*,replacement=False,disconnect=False,l
             missing=badrefs['groups'][0]['primary']
             badrefs['resources']=[item for item in badrefs['resources'] if item['id']!=missing]
             pending.insert(0,(bad,json.dumps(badrefs).encode(),unknown[1],unknown[7]))
-        late_release=None
-        def feed():
-            nonlocal late_release
-            for slot in range(4):
-                if streaming:
-                    from asset_stream import descriptor,SLOT_BYTES
-                    generation,ack=struct.unpack('<2I',channel.read(256+slot*64,8))
-                    if generation!=ack:continue
-                    state=streams.get(slot)
-                    if state and state[4]==len(state[0])+len(state[1]):del streams[slot];state=None
-                    if state is None:
-                        if not pending:continue
-                        state=[*pending.pop(0),0];streams[slot]=state
-                    clone,references,owner,revision,offset=state
-                    combined=clone+references;chunk=combined[offset:offset+SLOT_BYTES]
-                    channel.write(65536+slot*SLOT_BYTES,chunk)
-                    channel.write(256+slot*64,descriptor(generation+1,ack,len(chunk),len(clone),owner,revision,len(references),offset))
-                    state[4]+=len(chunk);continue
-                if not pending:break
-                generation,ack=struct.unpack('<2I',channel.read(256+slot*64,8))
-                if generation!=ack:continue
-                if late_member and pending[0][3]==capture_rows[-1][7] and late_release is None:
-                    sys.path.insert(0,str(ROOT/'tools/remix_runtime'))
-                    import native_gate
-                    raw_header=channel.read(native_gate.OFFSET,256)
-                    if not struct.unpack_from('<I',raw_header)[0]:continue # Passive native startup is not ready yet.
-                    evidence=native_gate.header(raw_header)
-                    if evidence['commits']<20:continue
-                    late_release=dict(commits_before_release=evidence['commits'],frame=evidence['frame'])
-                clone,references,owner,revision=pending.pop(0)
-                if len(clone)+len(references)>2*1024*1024:raise ValueError('Fixture transfer exceeds existing slot')
-                channel.write(65536+slot*2*1024*1024,clone+references)
-                channel.write(256+slot*64,struct.pack('<6I',generation+1,ack,len(clone),len(references),owner,revision))
+        feed=FixtureFeed(channel,pending,streaming,capture_rows[-1][7] if late_member else None)
         env={k:v for k,v in os.environ.items() if not k.startswith('SFC_')};env=(replacement_environment if replacement else additive_environment)(env)
         if appearance_profile:
             from appearance_profile import load as load_appearance
@@ -300,7 +352,8 @@ def run(exe,scene,consumer,fixture,output,*,replacement=False,disconnect=False,l
             tiers={event['applied_tier'] for event in events}
             if not {-1,0,1,2}.issubset(tiers):raise ValueError('Damage source progression not applied to UE')
             report['damage_check']=dict(events=len(events),applied_tiers=sorted(tiers),telemetry_bytes=applied.stat().st_size,
-                source_scope='Existing synthetic native fixture progression and explicit bounds; original damage images')
+                source_scope='Synthetic native progression and explicit bounds. See applied layout keys for artwork.',
+                applied_layouts=sorted({e.get('surface_layout_key') for e in events if e.get('surface_bound') and e.get('surface_layout_key')}))
 
         if report.get('first_commit_frame'):
             import numpy as np
@@ -360,6 +413,7 @@ def run(exe,scene,consumer,fixture,output,*,replacement=False,disconnect=False,l
         report['first_member_omitted']=missing_member
         report['requested_owners']=owners if cohort else 1
         report['secondary_scene']=str(secondary_scene) if secondary_scene else None
+        late_release=feed.release
         report['late_member_release']=late_release
         if late_member and (late_release is None or late_release['commits_before_release']<20):raise ValueError('Existing members did not render before newcomer admission')
         if secondary_scene and len(service.reader.assets)!=2:raise ValueError('Mixed fixture did not retain two distinct assets')
@@ -373,15 +427,19 @@ def run(exe,scene,consumer,fixture,output,*,replacement=False,disconnect=False,l
         if appearance_live_check:
             if not live_updated or live_control.word(36)!=2 or live_control.word(40)!=1:raise ValueError('Native live appearance update was not applied')
             report['live_appearance']=dict(applied_revision=2,accepted=True,publication_during_admission=True)
-        if 'Shipping' in str(exe):
-            report['native_package_receipt']=hashlib.sha256((ROOT/'artifacts/ue-foundation/Shipping/build-receipt.json').read_bytes()).hexdigest()
+        windows=next((d for d in runtime_exe(exe).parents if d.name=='Windows' and d.parent.name=='package'),None)
+        standard=windows==(ROOT/'artifacts/ue-foundation/Shipping/package/Windows').resolve()
+        if appearance_profile:
+            report.update(diagnostic_receipt(exe))
+        elif windows and windows.parent.parent.name=='Shipping':
+            report['native_package_receipt']=hashlib.sha256((windows.parent.parent/'build-receipt.json').read_bytes()).hexdigest()
         report['result']='UE_REPLACEMENT_NATIVE_GATE_QUALIFIED' if replacement else 'UE_ADDITIVE_NATIVE_GATE_QUALIFIED'
         report['evidence']=str(output.relative_to(ROOT))
         (output/'qualified.json').write_text(json.dumps(report,indent=2))
-        if 'Shipping' in str(exe) and not disconnect and not lifetimes and not cohort and not resize and not appearance_profile and not damage_check and not break_models:
+        if standard and not disconnect and not lifetimes and not cohort and not resize and not appearance_profile and not damage_check and not break_models:
             target=QUALIFICATION.with_name('replacement-qualification.json') if replacement else QUALIFICATION
             target.write_text(json.dumps(report,indent=2))
-        if 'Shipping' in str(exe) and not appearance_profile and cohort and owners>=6 and not any((break_models,disconnect,lifetimes,resize,cohort_lifetimes,oracle,missing_member,late_member,readiness_probe,admission_probe,native_admission_probe,main_view_baseline,compact_viewer,pipeline_timing,passive_ms,viewport)) and trace_mode=='off' and ue_latency=='default':
+        if standard and not appearance_profile and cohort and owners>=6 and not any((break_models,disconnect,lifetimes,resize,cohort_lifetimes,oracle,missing_member,late_member,readiness_probe,admission_probe,native_admission_probe,main_view_baseline,compact_viewer,pipeline_timing,passive_ms,viewport)) and trace_mode=='off' and ue_latency=='default':
             mode='replacement' if replacement else 'additive'
             QUALIFICATION.with_name(f'cohort-{mode}-qualification.json').write_text(json.dumps(report,indent=2))
         print(json.dumps({key:value for key,value in report.items() if key not in ('timing_ms','pipeline_ms','files')},indent=2))

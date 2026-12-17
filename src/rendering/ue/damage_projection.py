@@ -19,6 +19,8 @@ class ProjectionFrames:
         self.session=None
         self.bindings={}
         self.proofs={}
+        # Single-use handoff to the surface fitter on this same worker.
+        self.pending_alignment={}
 
     def frame(self,reader,revision):
         if self.session is not None and self.session!=reader.session:
@@ -36,6 +38,7 @@ class ProjectionFrames:
         # No runtime hash randomization or pointer-derived seed. Parent and all
         # children receive the same deterministic value in this session.
         row['seed']=int.from_bytes(hashlib.sha256(f'{reader.session}:{root}'.encode()).digest()[:4],'little')
+        self.pending_alignment.clear()
         if fragment:
             # LOD changes can allocate several revisions for a single owner.
             # Count distinct proven geometries, not transport revisions.
@@ -51,7 +54,10 @@ class ProjectionFrames:
             for identity,(parent_revision,a) in parents.items():
                 key=(identity,getattr(b,'geometry_content',None) or content)
                 if key not in self.proofs:
-                    self.proofs[key]=replace(qualify_piece_alignment(mesh(a),mesh(b)),vertex_maps=())
+                    alignment=qualify_piece_alignment(mesh(a),mesh(b))
+                    if alignment.qualified:
+                        self.pending_alignment[key]=alignment
+                    self.proofs[key]=replace(alignment,vertex_maps=())
                 proof=self.proofs[key]
                 if proof.qualified:matches.append((parent_revision,proof))
                 elif len(parents)==1:row.update(reason=proof.reason)

@@ -85,12 +85,13 @@ bool SFCAcceptLiveAppearance(const FString& Text){
             if(F.Type=='b')return A.Bool(Key)==B.Bool(Key);
             return A.Choice(Key)==B.Choice(Key);
         };
-        const bool Locked=Key==TEXT("shading")||Key.StartsWith(TEXT("damage_feather_"))||Key.StartsWith(TEXT("damage_roughness_"))||Key.StartsWith(TEXT("roughness_map_"))||
+        const bool Locked=Key.StartsWith(TEXT("damage_surface_"))||(Initial.Choice(TEXT("damage_projection_mode"))==TEXT("Surface stamps")&&Key.StartsWith(TEXT("damage_projection_")))||Key==TEXT("shading")||Key==TEXT("damage_projection_mode")||Key.StartsWith(TEXT("damage_feather_"))||Key.StartsWith(TEXT("damage_roughness_"))||Key.StartsWith(TEXT("roughness_map_"))||
             (Key==TEXT("roughness")&&Initial.Bool(TEXT("roughness_map_enabled")));
         if(Locked&&!Equal(Candidate,Initial))return false;
         if(Equal(Candidate,SFCAppearance()))continue;
         if(Key.StartsWith(TEXT("light"))||Key.StartsWith(TEXT("sky_")))LastChanges|=1;
         else if(Key==TEXT("filter"))LastChanges|=8;
+        else if(Key.StartsWith(TEXT("damage_projection_")))LastChanges|=2;
         else if(Key.StartsWith(TEXT("emissive_"))||Key.StartsWith(TEXT("tint_"))||Key==TEXT("roughness")||Key==TEXT("specular")||Key==TEXT("metallic")||Key==TEXT("base_multiplier")||Key==TEXT("damage_emissive_strength"))LastChanges|=2;
         else if(Key==TEXT("damage_transition_seconds"))LastChanges|=64;
         else if(Key.StartsWith(TEXT("comparison_")))LastChanges|=16;

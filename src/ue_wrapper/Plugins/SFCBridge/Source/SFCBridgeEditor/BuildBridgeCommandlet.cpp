@@ -21,6 +21,7 @@
 #include "Materials/MaterialExpressionPower.h"
 #include "Materials/MaterialExpressionDesaturation.h"
 #include "Materials/MaterialExpressionTextureCoordinate.h"
+#include "DamageProjectionMaterial.h"
 #include "Misc/PackageName.h"
 #include "UObject/SavePackage.h"
 namespace {
@@ -59,8 +60,11 @@ int32 UBuildBridgeCommandlet::Main(const FString& Params)
         UE_LOG(LogTemp, Error, TEXT("Material save failed: %s"), *MaterialFile);
         return 1;
     }
-    UPackage* SourceLitPackage=CreatePackage(TEXT("/Game/Bridge/SourceLit"));SourceLitPackage->FullyLoad();
-    auto* SourceLit=NewObject<UMaterial>(SourceLitPackage,TEXT("SourceLit"),RF_Public|RF_Standalone);
+    for(int32 ProjectionMode=0;ProjectionMode<5;++ProjectionMode){
+    const TCHAR* SourceLitName=ProjectionMode==0?TEXT("SourceLit"):(ProjectionMode==1?TEXT("SourceLitHard"):ProjectionMode==2?TEXT("SourceLitTriplanar"):ProjectionMode==3?TEXT("SourceLitVolume"):TEXT("SourceLitSurface"));
+    const FString SourceLitPath=FString(TEXT("/Game/Bridge/"))+SourceLitName;
+    UPackage* SourceLitPackage=CreatePackage(*SourceLitPath);SourceLitPackage->FullyLoad();
+    auto* SourceLit=NewObject<UMaterial>(SourceLitPackage,SourceLitName,RF_Public|RF_Standalone);
     SourceLit->SetShadingModel(MSM_DefaultLit);SourceLit->TwoSided=true;
     auto* LitSample=NewObject<UMaterialExpressionTextureSampleParameter2D>(SourceLit);
     LitSample->ParameterName=TEXT("SourceTexture");LitSample->SamplerType=SAMPLERTYPE_Color;
@@ -70,29 +74,59 @@ int32 UBuildBridgeCommandlet::Main(const FString& Params)
     auto Scalar=[&](const TCHAR* Key,float Value){auto* P=NewObject<UMaterialExpressionScalarParameter>(SourceLit);P->ParameterName=Key;P->DefaultValue=Value;SourceLit->GetExpressionCollection().AddExpression(P);return P;};
     // Layer original damage inside the opaque hull. Alpha is a colour-layer
     // weight only; it never enters Opacity or duplicates coplanar geometry.
-    auto* DamageCoord=Expression<UMaterialExpressionTextureCoordinate>(SourceLit);DamageCoord->CoordinateIndex=1;
+    UMaterialExpressionTextureCoordinate* DamageCoord=nullptr;
+    UMaterialExpressionCustom* ProjectionCoord=nullptr;
+    if(ProjectionMode==0){DamageCoord=Expression<UMaterialExpressionTextureCoordinate>(SourceLit);DamageCoord->CoordinateIndex=1;}
+    else if(ProjectionMode==4)ProjectionCoord=sfc_damage_projection_material::SurfaceCoordinates(SourceLit,White);
+    else ProjectionCoord=sfc_damage_projection_material::Coordinates(SourceLit,ProjectionMode==2,ProjectionMode==3);
     auto DamageSample=[&](const TCHAR* Name){auto* T=Expression<UMaterialExpressionTextureSampleParameter2D>(SourceLit);
         T->ParameterName=Name;T->SamplerType=SAMPLERTYPE_Color;T->Texture=LitWhite;T->Coordinates.Connect(0,DamageCoord);return T;};
     auto* DamageWeights=Expression<UMaterialExpressionVectorParameter>(SourceLit);DamageWeights->ParameterName=TEXT("DamageWeights");DamageWeights->DefaultValue=FLinearColor::Black;
     DamageWeights->bUseCustomPrimitiveData=true;DamageWeights->PrimitiveDataIndex=sfc_ue_damage::Transition::PrimitiveDataIndex;
     auto* UseDamage=Scalar(TEXT("UseDamage"),0);
     auto* DamageStrength=Scalar(TEXT("damage_emissive_strength"),1);
-    UMaterialExpression* Masks[3];UMaterialExpression* DamageColors[3];UMaterialExpression* DamageEmissions[3];UMaterialExpression* DamageRoughness[3];
+    UMaterialExpression* Masks[3];UMaterialExpression* DamageColors[3];UMaterialExpression* DamageEmissions[3];UMaterialExpression* DamageRoughness[3];UMaterialExpression* Relief[3]={};
     for(int32 Level=0;Level<3;++Level){
-        auto* Damage=DamageSample(*FString::Printf(TEXT("DamageTexture%d"),Level));
+        UMaterialExpression* Damage=nullptr;UMaterialExpression* DamageSI=nullptr;
+        UMaterialExpression* RoughMix=nullptr;int32 DamageAlphaOutput=4,DamageSIOutput=0;
+        if(ProjectionMode==0){
+        Damage=DamageSample(*FString::Printf(TEXT("DamageTexture%d"),Level));
         auto* Rough=Expression<UMaterialExpressionTextureSampleParameter2D>(SourceLit);
         Rough->ParameterName=*FString::Printf(TEXT("DamageRoughnessTexture%d"),Level);Rough->Texture=White;Rough->SamplerType=SAMPLERTYPE_LinearColor;Rough->Coordinates.Connect(0,DamageCoord);
-        auto* RoughMix=Expression<UMaterialExpressionLinearInterpolate>(SourceLit);RoughMix->ConstA=.9f;RoughMix->B.Connect(1,Rough);RoughMix->Alpha.Connect(0,Scalar(*FString::Printf(TEXT("UseDamageRoughness%d"),Level),0));
-        auto* DamageSI=DamageSample(*FString::Printf(TEXT("DamageEmissionTexture%d"),Level));
-        auto* Weight=Expression<UMaterialExpressionMultiply>(SourceLit);Weight->A.Connect(Level+1,DamageWeights);Weight->B.Connect(0,UseDamage);
-        auto* Mask=Expression<UMaterialExpressionMultiply>(SourceLit);Mask->A.Connect(4,Damage);Mask->B.Connect(0,Weight);Masks[Level]=Mask;
+        auto* BaselineRoughMix=Expression<UMaterialExpressionLinearInterpolate>(SourceLit);BaselineRoughMix->ConstA=.9f;BaselineRoughMix->B.Connect(1,Rough);BaselineRoughMix->Alpha.Connect(0,Scalar(*FString::Printf(TEXT("UseDamageRoughness%d"),Level),0));RoughMix=BaselineRoughMix;
+        DamageSI=DamageSample(*FString::Printf(TEXT("DamageEmissionTexture%d"),Level));
+        }else{
+            auto* Tier=sfc_damage_projection_material::Tier(SourceLit,ProjectionCoord,ProjectionMode==2,ProjectionMode==3,ProjectionMode==4,Level,LitWhite,White);
+            Damage=Tier;DamageAlphaOutput=1;DamageSI=Tier;DamageSIOutput=2;
+            auto* ProjectedRoughMix=Expression<UMaterialExpressionLinearInterpolate>(SourceLit);ProjectedRoughMix->ConstA=.9f;ProjectedRoughMix->B.Connect(3,Tier);ProjectedRoughMix->Alpha.Connect(0,Scalar(*FString::Printf(TEXT("UseDamageRoughness%d"),Level),0));RoughMix=ProjectedRoughMix;
+        }
+        auto* Weight=Expression<UMaterialExpressionMultiply>(SourceLit);Weight->B.Connect(0,UseDamage);
+        if(ProjectionMode==4){
+            // Shift the existing fade weights for later hits, including during repair.
+            auto* Age=Expression<UMaterialExpressionCustom>(SourceLit);Age->OutputType=CMOT_Float1;
+            sfc_damage_projection_material::Input(Age,TEXT("Blend"),DamageWeights);
+            sfc_damage_projection_material::Input(Age,TEXT("Chart"),ProjectionCoord,3);
+            Age->Code=FString::Printf(TEXT("float k=Chart.y+%d;return k<.5?Blend.x:k<1.5?Blend.y:k<2.5?Blend.z:0;"),Level);
+            Age->RebuildOutputs();Weight->A.Connect(0,Age);
+        }else Weight->A.Connect(Level+1,DamageWeights);
+        auto* Mask=Expression<UMaterialExpressionMultiply>(SourceLit);Mask->A.Connect(DamageAlphaOutput,Damage);Mask->B.Connect(0,Weight);Masks[Level]=Mask;
+        if(ProjectionMode==4){
+            auto* Delta=Expression<UMaterialExpressionMultiply>(SourceLit);
+            Delta->A.Connect(4,Damage);Delta->B.Connect(0,Mask);Relief[Level]=Delta;
+        }
         auto* R=Expression<UMaterialExpressionMultiply>(SourceLit);R->A.Connect(0,RoughMix);R->B.Connect(0,Mask);DamageRoughness[Level]=R;
         auto* Color=Expression<UMaterialExpressionMultiply>(SourceLit);Color->A.Connect(0,Damage);Color->B.Connect(0,Mask);DamageColors[Level]=Color;
-        auto* SI=Expression<UMaterialExpressionMultiply>(SourceLit);SI->A.Connect(0,DamageSI);SI->B.Connect(0,Scalar(*FString::Printf(TEXT("UseDamageEmission%d"),Level),0));
+        auto* SI=Expression<UMaterialExpressionMultiply>(SourceLit);SI->A.Connect(DamageSIOutput,DamageSI);SI->B.Connect(0,Scalar(*FString::Printf(TEXT("UseDamageEmission%d"),Level),0));
         auto* Boosted=Expression<UMaterialExpressionMultiply>(SourceLit);Boosted->A.Connect(0,SI);Boosted->B.Connect(0,DamageStrength);
         auto* Emission=Expression<UMaterialExpressionMultiply>(SourceLit);Emission->A.Connect(0,Boosted);Emission->B.Connect(0,Mask);DamageEmissions[Level]=Emission;
     }
     auto Sum=[&](UMaterialExpression** Values){auto* A=Expression<UMaterialExpressionAdd>(SourceLit);A->A.Connect(0,Values[0]);A->B.Connect(0,Values[1]);auto* B=Expression<UMaterialExpressionAdd>(SourceLit);B->A.Connect(0,A);B->B.Connect(0,Values[2]);return B;};
+    if(ProjectionMode==4){
+        auto* N=Expression<UMaterialExpressionCustom>(SourceLit);N->OutputType=CMOT_Float3;
+        sfc_damage_projection_material::Input(N,TEXT("DeltaN"),Sum(Relief));
+        N->Code=TEXT("return normalize(float3(0,0,1)+DeltaN);");
+        N->RebuildOutputs();SourceLit->GetEditorOnlyData()->Normal.Connect(0,N);
+    }
     auto* DamageMask=Expression<UMaterialExpressionSaturate>(SourceLit);DamageMask->Input.Connect(0,Sum(Masks));
     auto* BaseWeight=Expression<UMaterialExpressionSubtract>(SourceLit);BaseWeight->ConstA=1;BaseWeight->B.Connect(0,DamageMask);
     auto* Original=Expression<UMaterialExpressionMultiply>(SourceLit);Original->A.Connect(0,LitSample);Original->B.Connect(0,BaseWeight);
@@ -116,11 +150,11 @@ int32 UBuildBridgeCommandlet::Main(const FString& Params)
     Emission->ParameterName=TEXT("EmissionTexture");Emission->SamplerType=SAMPLERTYPE_Color;Emission->Texture=LitWhite;
     auto* BaseEmission=Expression<UMaterialExpressionMultiply>(SourceLit);BaseEmission->A.Connect(0,Emission);BaseEmission->B.Connect(0,Scalar(TEXT("UseEmissionMap"),0));
     auto* OriginalEmission=Expression<UMaterialExpressionMultiply>(SourceLit);OriginalEmission->A.Connect(0,BaseEmission);OriginalEmission->B.Connect(0,BaseWeight);
-    auto* CombinedEmission=Expression<UMaterialExpressionAdd>(SourceLit);CombinedEmission->A.Connect(0,OriginalEmission);CombinedEmission->B.Connect(0,Sum(DamageEmissions));
+    // Hull levels, gamma, diffuse modulation and tint apply only to the ship illumination map.
     auto* Black=Scalar(TEXT("emissive_black"),0);
     auto* Width=Expression<UMaterialExpressionSubtract>(SourceLit);Width->A.Connect(0,Scalar(TEXT("emissive_white"),1));Width->B.Connect(0,Black);
     auto* SafeWidth=Expression<UMaterialExpressionMax>(SourceLit);SafeWidth->A.Connect(0,Width);SafeWidth->ConstB=.0001f;
-    auto* Lift=Expression<UMaterialExpressionSubtract>(SourceLit);Lift->A.Connect(0,CombinedEmission);Lift->B.Connect(0,Black);
+    auto* Lift=Expression<UMaterialExpressionSubtract>(SourceLit);Lift->A.Connect(0,OriginalEmission);Lift->B.Connect(0,Black);
     auto* Levels=Expression<UMaterialExpressionDivide>(SourceLit);Levels->A.Connect(0,Lift);Levels->B.Connect(0,SafeWidth);
     auto* Clamped=Expression<UMaterialExpressionSaturate>(SourceLit);Clamped->Input.Connect(0,Levels);
     auto* InverseGamma=Expression<UMaterialExpressionDivide>(SourceLit);InverseGamma->ConstA=1;InverseGamma->B.Connect(0,Scalar(TEXT("emissive_gamma"),1));
@@ -130,7 +164,9 @@ int32 UBuildBridgeCommandlet::Main(const FString& Params)
     auto* Modulation=Expression<UMaterialExpressionLinearInterpolate>(SourceLit);Modulation->A.Connect(0,Desaturation);Modulation->B.Connect(0,Modulated);Modulation->Alpha.Connect(0,Scalar(TEXT("emissive_diffuse_modulation"),0));
     auto* EmissiveTint=Expression<UMaterialExpressionVectorParameter>(SourceLit);EmissiveTint->ParameterName=TEXT("EmissiveTint");EmissiveTint->DefaultValue=FLinearColor::White;
     auto* Tinted=Expression<UMaterialExpressionMultiply>(SourceLit);Tinted->A.Connect(0,Modulation);Tinted->B.Connect(0,EmissiveTint);
-    UMaterialExpression* EmissiveResult=Tinted;
+    // Damage already carries its own gain and coverage. Only master emission controls are shared.
+    auto* LitArt=Expression<UMaterialExpressionAdd>(SourceLit);LitArt->A.Connect(0,Tinted);LitArt->B.Connect(0,Sum(DamageEmissions));
+    UMaterialExpression* EmissiveResult=LitArt;
     for(const auto& Entry:{TPair<const TCHAR*,float>(TEXT("emissive_strength"),1),TPair<const TCHAR*,float>(TEXT("emissive_enabled"),1)}){
         auto* Multiply=Expression<UMaterialExpressionMultiply>(SourceLit);Multiply->A.Connect(0,EmissiveResult);Multiply->B.Connect(0,Scalar(Entry.Key,Entry.Value));EmissiveResult=Multiply;
     }
@@ -144,8 +180,9 @@ int32 UBuildBridgeCommandlet::Main(const FString& Params)
     EmissionSwitch->RayTraced.Connect(0,RayEmission);
     SourceLit->GetEditorOnlyData()->EmissiveColor.Connect(0,EmissionSwitch);
     SourceLit->PostEditChange();
-    const FString SourceLitFile=FPackageName::LongPackageNameToFilename(TEXT("/Game/Bridge/SourceLit"),FPackageName::GetAssetPackageExtension());
+    const FString SourceLitFile=FPackageName::LongPackageNameToFilename(SourceLitPath,FPackageName::GetAssetPackageExtension());
     if(!UPackage::SavePackage(SourceLitPackage,SourceLit,*SourceLitFile,SaveArgs))return 5;
+    }
     UPackage* LitPackage = CreatePackage(TEXT("/Game/Bridge/FixtureLit"));
     LitPackage->FullyLoad();
     UMaterial* Lit = NewObject<UMaterial>(LitPackage, TEXT("FixtureLit"), RF_Public | RF_Standalone);

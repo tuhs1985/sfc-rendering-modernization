@@ -20,6 +20,9 @@ int wmain(int argc,wchar_t** argv){try{
     if(argc==3){
         Reader reader;need(reader.open(argv[1],session,uint32_t(std::stoul(argv[2]))),"Open read-only source");
         auto frame=std::make_unique<Frame>();need(reader.poll(*frame)==Status::Ready&&frame->sequence==41,"Cross-process native frame");
+        Asset asset{};uint32_t generation=0;
+        need(reader.catalog(0,asset,&generation)==Status::Ready&&generation==4&&asset.revision==5,
+             "Cross-process optional notification generation");
         need(reader.read_only(),"Source mapping permits writes");reader.close();reader.close();return 0;
     }
     const std::wstring name=L"Local\\SFCSourceReadTest-"+std::to_wstring(GetCurrentProcessId());
@@ -44,6 +47,14 @@ int wmain(int argc,wchar_t** argv){try{
     need(reader.poll(*frame)==Status::Ready&&frame->sequence==41,"Source frame not delivered");
     need(reader.poll(*frame)==Status::Unchanged,"Duplicate source delivered");
     need(reader.read_only(),"Reader changed access rights");
+    multi_scene::Asset asset{};asset.id=asset.path_id=1;asset.owner=3;asset.revision=5;asset.model=53;asset.source=59;
+    asset.geometry_bytes=256;asset.image_bytes=4;asset.content[0]=1;asset.replay_hash=7;asset.textures_hash=11;
+    asset.checksum=multi_scene::checksum(asset);native->assets[0].packet=asset;native->assets[0].guard=2;
+    Asset received{};uint32_t generation=0;
+    need(reader.catalog(0,received,&generation)==Status::Ready&&generation==2,"Initial read-only catalogue");
+    native->assets[0].ack=17;native->assets[0].guard=4;
+    need(reader.catalog_generation(0)==4&&reader.catalog(0,received,&generation)==Status::Ready&&generation==4&&
+         std::memcmp(&received,&asset,sizeof(asset))==0&&native->assets[0].ack==17,"Notification changed payload or acknowledgement");
     wchar_t executable[MAX_PATH]{};need(GetModuleFileNameW(nullptr,executable,MAX_PATH)>0,"Locate consumer fixture");
     std::wstring command=L"\""+std::wstring(executable)+L"\" \""+name+L"\" "+std::to_wstring(GetCurrentProcessId());
     STARTUPINFOW startup{sizeof(startup)};PROCESS_INFORMATION process{};

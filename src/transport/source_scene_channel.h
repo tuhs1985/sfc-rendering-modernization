@@ -52,7 +52,8 @@ public:
         if(WaitForSingleObject(process_,0)!=WAIT_TIMEOUT)return Status::Stopped;
         return sfc_source_view::target(base_,MappingBytes,session_,pid_,value);
     }
-    Status catalog(uint32_t index,Asset& result)const{return sfc_source_view::catalog(base_,MappingBytes,index,result);}
+    Status catalog(uint32_t index,Asset& result,uint32_t* generation=nullptr)const{return sfc_source_view::catalog(base_,MappingBytes,index,result,generation);}
+    uint32_t catalog_generation(uint32_t index)const{return sfc_source_view::catalog_generation(base_,MappingBytes,index);}
     Status owner_state(uint32_t index,Row& result)const{return sfc_source_view::owner_state(base_,MappingBytes,index,result);}
     uint32_t owner_count()const{
         if(!base_)return 0;

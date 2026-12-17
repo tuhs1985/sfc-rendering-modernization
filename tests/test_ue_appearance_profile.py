@@ -7,6 +7,20 @@ for part in ('src/rendering/ue','src/assets','src/runtime','src/transport'):
 from appearance_profile import defaults,validate,load,save_atomic,snapshot_from_environment
 
 class AppearanceTests(unittest.TestCase):
+    def test_optional_break_power_keeps_legacy_lighting(self):
+        p=defaults()
+        v=p['values']
+        for k in list(v):
+            if k.startswith('emissive_break_'):del v[k]
+        v.update(emissive_strength=3,damage_emissive_strength=5)
+        restored=validate(p)['values']
+        self.assertFalse(restored['emissive_break_enabled'])
+        self.assertEqual(restored['emissive_break_peak'],2.5)
+        self.assertEqual({k:restored[k] for k in v},v)
+        for key,bad in [('peak',3.1),('rate',-1),('duration',0)]:
+            with self.assertRaises(ValueError):
+                validate(dict(p,values=dict(v,**{'emissive_break_'+key:bad})))
+
     def test_damage_roughness_defaults_are_optional_and_independent(self):
         p=defaults();original=p['values']['roughness'];keys=['damage_roughness_'+k for k in ('dark','bright','red','green','blue')]
         self.assertEqual([p['values'][k] for k in keys],[.9,.35,.95,.85,.8])

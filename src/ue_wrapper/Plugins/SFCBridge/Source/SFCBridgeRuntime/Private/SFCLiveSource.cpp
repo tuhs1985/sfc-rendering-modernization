@@ -40,7 +40,7 @@ bool FSFCLiveSource::Poll(bool& Changed,bool& Stopped,FString& Error){
 }
 
 bool FSFCLiveSource::PollScene(bool& Changed,bool& Stopped,FString& Error){
-    Changed=Stopped=false;Catalog.Reset();Scene.Retirements.Reset();
+    Changed=Stopped=false;Catalog.Reset();SurfaceCatalog.Reset();Scene.Retirements.Reset();
     if(!Packet){Error=TEXT("Source reader not started");return false;}
     const auto Status=Reader.poll(*Packet);using S=sfc_source_view::Status;
     if(Status==S::Stopped){Stopped=true;return true;}
@@ -90,11 +90,20 @@ bool FSFCLiveSource::PollScene(bool& Changed,bool& Stopped,FString& Error){
     }
     // asset_ready is a downstream admission receipt, not a producer notice.
     // Waiting for it would bootstrap the consumer from its own acknowledgement.
-    // Scan only guards for unseen immutable slots; validate each payload once.
+    // Payload stays immutable. A new even guard may notify an optional sidecar.
+    // Poll guards only; file loading remains on preparation workers.
     for(uint32 I=0;I<sfc_source_view::Assets;++I){
-        if(SeenCatalog.Contains(I))continue;
-        sfc_source_view::Asset Asset{};const auto State=Reader.catalog(I,Asset);
-        if(State==S::Ready){Catalog.Add(Asset);SeenCatalog.Add(I);}
+        const uint32 Guard=Reader.catalog_generation(I);
+        if(!Guard||(Guard&1)||Guard==CatalogGenerations.FindRef(I))continue;
+        sfc_source_view::Asset Asset{};uint32 Generation=0;
+        if(Reader.catalog(I,Asset,&Generation)!=S::Ready)continue;
+        const auto* Previous=SeenCatalog.Find(I);
+        const uint32 PriorGeneration=CatalogGenerations.FindRef(I);
+        CatalogGenerations.Add(I,Generation);
+        if(Previous){
+            if(Generation<=PriorGeneration||FMemory::Memcmp(Previous,&Asset,sizeof(Asset)))continue;
+        }else{SeenCatalog.Add(I,Asset);Catalog.Add(Asset);}
+        if(Generation>2&&!Retired.Contains(Asset.owner))SurfaceCatalog.Add(Asset);
     }
     CatalogCounter=SeenCatalog.Num();
     return true;

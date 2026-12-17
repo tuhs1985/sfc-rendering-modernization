@@ -31,7 +31,7 @@ Open a local `.mod` file with [SFC-Model-Inspector.cmd](SFC-Model-Inspector.cmd)
 
 The optional local MCP interface lets an art tool or coding agent control a dedicated inspector window. It supports orbit, zoom, pan, stamp placement, live preview and paired captures. See the [inspector setup and controls](tools/model_inspector/README.md) and [GPU preview tests](docs/runs/2026-12-15-inspector-gpu.md).
 
-Inspector previews are separate from gameplay. The merged game build uses SFC’s damage layers. The ongoing damage layout work explores wrapping individual scars across overlapping hull surfaces independently of the original texture layout.
+The inspector can preview pristine, light, medium and heavy stages from a prepared hull atlas. See [how damage placement and repair work](docs/DAMAGE_ATLAS.md) and the [appearance controls](docs/UE_APPEARANCE.md).
 
 ## What works in game
 
@@ -40,7 +40,7 @@ Inspector previews are separate from gameplay. The merged game build uses SFC’
 - **Native scene integration:** matching colour, physical depth and owner coverage return before native shields, effects and pause text. Unready or unsupported owners retain native drawing.
 - **Appearance controls:** a Windows configure-and-launch tool with live lighting and material adjustments, calibrated ship scale, ray-traced shadows, roughness-map controls and original illumination maps. Controls identify which changes require relaunch.
 - **Game-driven weapon lights:** qualified source positions, colours and activation drive UE lights; artistic radius, intensity and attenuation controls remain separate from original source data.
-- **Damage and repair:** original damage layers follow reversible SFC state, with adjustable transparency feathering, transition duration, damage illumination and independent damage roughness.
+- **Damage and repair** follow reversible SFC state. Optional prepared layouts wrap progressive scars over supported hulls. Original artwork remains available. Qualified fragments inherit damage and can flicker their hull lights independently of breach heat.
 - **Destruction:** supported original `_brk.mod` pieces retain their own motion and retirement while sharing cached geometry. The simultaneous F-CA checkout verified two parents, eight fragments, four shared piece models and heavy damage on every piece.
 - **Normal untimed play:** the appearance launcher enables accepted damage and break pieces, keeps diagnostic recording off and preserves saved settings. Performance and capture launchers are separate opt-in tools.
 

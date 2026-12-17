@@ -20,6 +20,6 @@ try {
     $reportFile=Get-Item (Join-Path $out 'report/index.json')
     if($reportFile.LastWriteTimeUtc -lt $started){throw 'UE preparation report is stale'}
     $report=Get-Content -LiteralPath $reportFile.FullName -Raw | ConvertFrom-Json
-    if($report.succeeded -ne 3 -or $report.failed -ne 0 -or $report.notRun -ne 0){throw 'UE preparation tests did not all pass'}
-    Write-Output 'Preparation PASS: 7 Python cases and 3 actual UE task/file cases. No SFC or GPU run.'
+    if($report.succeeded -ne 7 -or $report.failed -ne 0 -or $report.notRun -ne 0){throw 'UE preparation tests did not all pass'}
+    Write-Output 'Preparation PASS: 7 Python cases and 7 actual UE task/file cases. No SFC or GPU run.'
 } finally {Pop-Location}

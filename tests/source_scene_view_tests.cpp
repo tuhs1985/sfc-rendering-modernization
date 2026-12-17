@@ -67,6 +67,14 @@ int main(int argc,char**){try{
     native->assets[0].packet=asset;native->assets[0].guard=2;
     view::Asset descriptor{};
     need(view::catalog(memory.get(),view::MappingBytes,0,descriptor)==view::Status::Ready&&std::memcmp(&descriptor,&asset,sizeof(asset))==0,"Original catalog association");
+    uint32_t generation=0;
+    need(view::catalog_generation(memory.get(),view::MappingBytes,0)==2,"Initial catalogue generation");
+    need(view::catalog(memory.get(),view::MappingBytes,0,descriptor,&generation)==view::Status::Ready&&generation==2,"Sealed catalogue generation");
+    native->assets[0].ack=17;native->assets[0].guard=4;
+    need(view::catalog(memory.get(),view::MappingBytes,0,descriptor,&generation)==view::Status::Ready&&generation==4&&
+         std::memcmp(&descriptor,&asset,sizeof(asset))==0&&native->assets[0].ack==17,"Optional refresh changed immutable payload or ack");
+    need(view::catalog_generation(nullptr,view::MappingBytes,0)==0&&
+         view::catalog_generation(memory.get(),view::MappingBytes,view::Assets)==0,"Invalid guard access");
     native->assets[0].guard=3;need(view::catalog(memory.get(),view::MappingBytes,0,descriptor)==view::Status::Retry,"Read writing asset catalog");native->assets[0].guard=4;
     native->assets[0].packet.owner++;need(view::catalog(memory.get(),view::MappingBytes,0,descriptor)==view::Status::InvalidFrame,"Read corrupt catalog");
     auto* state=memory.get()+scene_capacity::StateOffset;

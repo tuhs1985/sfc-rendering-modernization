@@ -164,8 +164,8 @@ def _qualify_alignment(intact, pieces, *, position_tolerance, normal_tolerance,
             mapped = tuple(scale*p[i]+translation[i] for i in range(3))
             key = cell(mapped)
             nearby = [(i, _length(_sub(mapped, target[i])))
-                      for offset in offsets
-                      for i in cells.get(tuple(key[j]+offset[j] for j in range(3)), ())]
+                      for x,y,z in offsets
+                      for i in cells.get((key[0]+x,key[1]+y,key[2]+z), ())]
             possible = [(i, e) for i, e in nearby if e <= position_tolerance]
             if len(possible) > 1:
                 return result('ambiguous_positions', 'distinct target positions within tolerance')

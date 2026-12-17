@@ -1,4 +1,5 @@
 #include "SFCWorldSubsystem.h"
+#include "Dom/JsonObject.h"
 #include "SFCAppearance.h"
 #include "SFCSessionSubsystem.h"
 #include "SFCLiveSource.h"
@@ -131,6 +132,9 @@ void USFCWorldSubsystem::ApplyLiveAppearance(uint32 Changes){
     if(Changes&1)SFCCreateAppearanceLights(GetWorld(),AppearanceLights);
     if(Changes&4)ApplyWeaponLights();
     if(Changes&(2|8))for(const auto& Pair:OwnerSlots){
+        // The standalone viewer can receive its first edit before the damage
+        // fixture has created instance state. Base materials are already live.
+        if(!Instances.IsValidIndex(Pair.Value)||!Owners.IsValidIndex(Pair.Value))continue;
         auto& State=Instances[Pair.Value];auto* Actor=Owners[Pair.Value].Get();
         auto* Component=Actor?Cast<UStaticMeshComponent>(Actor->GetRootComponent()):nullptr;
         const auto* Asset=Source?Source->Asset(State.Content):nullptr;
@@ -138,6 +142,10 @@ void USFCWorldSubsystem::ApplyLiveAppearance(uint32 Changes){
             const auto Damage=State.DamageSource;BindOwnerMaterials(Component,*Asset,State);
             FSFCSourceInstance Input;Input.Owner=Pair.Key.Epoch;Input.Revision=State.Applied;Input.Damage=Damage;
             ApplyOwnerDamage(Component,Input,State);
+            if(auto* Group=BreakPower.Find(State.BreakParent)){
+                Group->Gains.Reset();
+                ApplyBreakPower(Pair.Value);
+            }
         }
     }
 }
@@ -387,7 +395,7 @@ void USFCWorldSubsystem::Stop() {
     if(NumericCamera){NumericCamera->TextureTarget=nullptr;NumericCamera->ClearShowOnlyComponents();NumericCamera=nullptr;}
     if(Camera) { Camera->TextureTarget=nullptr; Camera->ClearShowOnlyComponents(); }
     for(auto Owner:Owners) if(IsValid(Owner.Get())) Owner->Destroy(); Owners.Empty();
-    OwnerSlots.Empty();Instances.Empty();FreeSlots.Empty();
+    BreakPower.Empty();OwnerSlots.Empty();Instances.Empty();FreeSlots.Empty();
     for(auto Actor:AppearanceLights) if(IsValid(Actor.Get())) Actor->Destroy(); AppearanceLights.Empty();
     for(auto Actor:FixtureActors) if(IsValid(Actor.Get())) Actor->Destroy(); FixtureActors.Empty(); FixtureLight=nullptr;
     if(IsValid(CameraOwner)) CameraOwner->Destroy(); CameraOwner=nullptr; Camera=nullptr; Output=nullptr; DiagnosticDepth=nullptr; OwnerIndices=nullptr;OwnerIndexMaterial=nullptr;Source=nullptr;
@@ -404,9 +412,15 @@ bool USFCWorldSubsystem::Synchronize(const FSFCSourceSnapshot& Snapshot,FString&
             if(IsValid(Actor)){
                 Camera->RemoveShowOnlyComponent(Cast<UPrimitiveComponent>(Actor->GetRootComponent()));Actor->Destroy();
             }
+            const uint32 Parent=Instances[Slot].BreakParent;
+            if(auto* Group=BreakPower.Find(Parent)){
+                if(++Group->Retired==Group->Expected)BreakPower.Remove(Parent);
+            }
             Owners[Slot]=nullptr;Instances[Slot]=FInstance();FreeSlots.Add(Slot);It.RemoveCurrent();++RetiredOwners;
         }
     }
+    TArray<int32,TInlineAllocator<16>> PowerSlots;
+    TSet<uint32> ActiveParents;
     if(!ApplyCamera(Snapshot.Camera)){Error=TEXT("Invalid coherent registry camera");return false;}
     for(const auto& Input:Snapshot.Instances){
         if(Source->IsRetired(Input.Owner))continue;
@@ -426,7 +440,27 @@ bool USFCWorldSubsystem::Synchronize(const FSFCSourceSnapshot& Snapshot,FString&
         if(!Asset||!Pose.ToMatrixWithScale().Equals(Model,1e-4)){
             State.Eligible=false;if(Owners[Slot])Owners[Slot]->SetActorHiddenInGame(true);continue;
         }
-        State.FixedBreakDamageFamily=Binding->FixedBreakDamageFamily;
+        if(Binding->Fragment.IsValid()&&(Input.Owner&0x80000000u)){
+            const auto& Part=Binding->Fragment;
+            uint32 Parent=0,Child=0,Index=0,Count=0;
+            FString Schema;
+            if(Part->TryGetStringField(TEXT("schema"),Schema)&&Schema==TEXT("sfc.break.piece.v1")&&
+               Part->TryGetNumberField(TEXT("owner_epoch"),Child)&&Child==Input.Owner&&
+               Part->TryGetNumberField(TEXT("parent_owner_epoch"),Parent)&&Parent&&!(Parent&0x80000000u)&&
+               Part->TryGetNumberField(TEXT("piece_count"),Count)&&
+               Part->TryGetNumberField(TEXT("index"),Index)&&Index<Count){
+                auto& Group=BreakPower.FindOrAdd(Parent);
+                if(!Group.Expected)Group.Expected=Count;
+                if(Group.Expected==Count&&(!State.BreakParent||State.BreakParent==Parent)){
+                    Group.Clock.moving|=State.HasBreakPose&&State.LastBreakPose!=Input.Pose;
+                    State.LastBreakPose=Input.Pose;State.HasBreakPose=true;State.BreakParent=Parent;
+                    PowerSlots.Add(Slot);ActiveParents.Add(Parent);
+                }
+            }
+        }
+        const bool SurfaceChanged=State.SurfaceLayoutKey!=Binding->SurfaceLayoutKey;
+        if(SurfaceChanged)State.SurfaceLayoutKey=Binding->SurfaceLayoutKey;
+        State.FixedBreakDamageFamily=Binding->FixedBreakDamageFamily;State.DamageProjection=Binding->DamageProjection;
         auto* Actor=Owners[Slot].Get();UStaticMeshComponent* Component=nullptr;
         if(!Actor){
             Actor=GetWorld()->SpawnActor<AActor>();Owners[Slot]=Actor;
@@ -437,12 +471,21 @@ bool USFCWorldSubsystem::Synchronize(const FSFCSourceSnapshot& Snapshot,FString&
         }else{
             Component=Cast<UStaticMeshComponent>(Actor->GetRootComponent());
             if(Component->GetStaticMesh()!=Asset->Mesh)Component->SetStaticMesh(Asset->Mesh);
-            if(State.Content!=Binding->Content)BindOwnerMaterials(Component,*Asset,State);
+            if(SurfaceChanged||State.Content!=Binding->Content||(SFCAppearance().Lit()&&SFCAppearance().Choice(TEXT("damage_projection_mode"))!=TEXT("SFC-derived")&&State.Applied!=Input.Revision))BindOwnerMaterials(Component,*Asset,State);
         }
         Actor->SetActorTransform(Pose,false,nullptr,ETeleportType::TeleportPhysics);Actor->SetActorHiddenInGame(false);
         State.Applied=Input.Revision;State.Content=Binding->Content;State.Eligible=true;
         ApplyOwnerDamage(Component,Input,State);
     }
+    // Advance once for the whole event, regardless of child order or count.
+    const double Now=FPlatformTime::Seconds();
+    for(uint32 Parent:ActiveParents){
+        auto& Group=BreakPower.FindChecked(Parent);
+        Group.Clock.advance(Now,Group.Clock.moving);
+        Group.Clock.moving=false;
+        Group.Gains.Reset();
+    }
+    for(int32 Slot:PowerSlots)ApplyBreakPower(Slot);
     ++TransformUpdates;return true;
 }
 int32 USFCWorldSubsystem::EligibleCount()const{int32 Count=0;for(const auto& Pair:OwnerSlots)if(Instances.IsValidIndex(Pair.Value)&&Instances[Pair.Value].Eligible)++Count;return Count;}

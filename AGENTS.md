@@ -71,6 +71,11 @@ For a small edit, update only the records affected by that edit.
 - Restore the test copy through the verified recovery workflow after interrupted runs. Confirm SFC has exited before restoring its files. Limit process cleanup to helpers owned by the run.
 - Close each SFC Inspector session you start as soon as the requested inspection or captures are complete, including on failure. Use close_inspector before disconnecting MCP and verify the viewer and its live UE helpers have exited. Leave a session open only on explicit request. Preserve unrelated sessions.
 
+## Renderer and inspector parity
+
+- When changing the gameplay renderer, update the standalone model inspector in the same change so it shows the same result for the same inputs. Reuse shared rendering code, assets and defaults wherever possible. Keep manual stamp placement available and expose new preview controls through both the UI and MCP.
+- Verify affected behavior with matching model, camera, lighting and material or damage settings. Record the comparison and any unverified differences in the handoff. If a change only applies to live gameplay, explain why it has no inspector equivalent.
+
 ## Verification and evidence
 
 - Use the Windows Python environment documented in the README. Run checks appropriate to the change. For launcher or renderer work, verify the normal entry point and the relevant qualification records. Use read-only preflight before a live run.

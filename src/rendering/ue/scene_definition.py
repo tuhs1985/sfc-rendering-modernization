@@ -9,7 +9,8 @@ from pathlib import Path
 
 
 class DefinitionPublisher:
-    def __init__(self,folder,*,appearance=None):
+    def __init__(self,folder,*,appearance=None,deferred_surface=False,packed_images=False):
+        self.packed_images=packed_images
         from roughness_preparation import RoughnessPreparation
         self.roughness=RoughnessPreparation(appearance)
         self.emission=bool(appearance and appearance['values']['shading']=='Lit')
@@ -18,11 +19,23 @@ class DefinitionPublisher:
         self.images=set()
         self.session=None
         self.asset_definitions={}
+        self.surface=None
+        if appearance and appearance['values'].get('damage_projection_mode')=='Surface stamps':
+            from damage_surface_preparation import SurfacePreparation
+            self.surface=SurfacePreparation(appearance)
+        self.deferred_surface=deferred_surface and self.surface is not None
+        if self.deferred_surface:
+            self.surface.curved_enabled=True
+        self.projection=None
+        if appearance and appearance['values'].get('damage_projection_mode','SFC-derived')!='SFC-derived':
+            from damage_projection import ProjectionFrames
+            self.projection=ProjectionFrames()
+            if self.surface:
+                self.surface.pending_alignment=self.projection.pending_alignment
 
-    def publish(self,reader,snapshot,instance):
+    @staticmethod
+    def binding(reader,snapshot,instance):
         revision=instance['revision']
-        if self.session is not None and reader.session!=self.session:
-            raise ValueError('Source publisher belongs to another session; create a fresh working directory')
         if (snapshot['session']!=reader.session or instance['session']!=reader.session
                 or snapshot['source_pid']!=reader.source_pid or instance not in snapshot['instances']
                 or revision not in reader.revisions):
@@ -32,11 +45,12 @@ class DefinitionPublisher:
             raise ValueError('Source definition owner/asset association')
         if len(content)!=64 or any(c not in '0123456789abcdef' for c in content):
             raise ValueError('Invalid source content identity')
-        key=(reader.session,owner,revision)
-        if key in self.published:
-            previous,path=self.published[key]
-            if previous!=content:raise ValueError('Source revision changed content')
-            return path
+        return content,owner,model,source
+
+    @classmethod
+    def metadata(cls,reader,snapshot,instance,binding=None):
+        revision=instance['revision']
+        content,owner,model,source=binding or cls.binding(reader,snapshot,instance)
         asset=reader.assets[content];origin=reader.origins[revision]
         if snapshot['camera'] is None:raise ValueError('Missing coherent source camera')
         view,projection,viewport=snapshot['camera']
@@ -48,6 +62,26 @@ class DefinitionPublisher:
             source_packet=f'ipc:{reader.session}/asset/{revision}',source_packet_sha256=origin['packet_sha256'],
             source_binding=dict(pid=reader.source_pid,model=model,source=source),
             source_scope='Definition assembled from supplied neutral snapshot; caller controls live/replay admission',frames=[frame])
+        return definition
+
+    def publish(self,reader,snapshot,instance):
+        revision=instance['revision']
+        if self.session is not None and reader.session!=self.session:
+            raise ValueError('Source publisher belongs to another session; create a fresh working directory')
+        binding=self.binding(reader,snapshot,instance)
+        content,owner,_,_=binding
+        key=(reader.session,owner,revision)
+        if key in self.published:
+            previous,path=self.published[key]
+            if previous!=content:raise ValueError('Source revision changed content')
+            return path
+        asset=reader.assets[content];origin=reader.origins[revision]
+        definition=self.metadata(reader,snapshot,instance,binding)
+        if self.projection and not self.deferred_surface:
+            definition['ue_damage_projection']=self.projection.frame(reader,revision)
+            if self.surface:
+                prepared=self.surface.prepare(reader,revision,definition['ue_damage_projection'])
+                if prepared:definition['ue_surface_damage']=prepared
         payloads={}
         if origin.get('secondary_evidence'):
             definition['secondary_evidence']=list(origin['secondary_evidence'])
@@ -88,13 +122,26 @@ class DefinitionPublisher:
             if roughness:definition['ue_roughness']=roughness
             if emission:definition.update(ue_emission=emission,ue_emission_policy='active-secondary-original.v1')
         self.folder.mkdir(parents=True,exist_ok=True)
-        for filename,pixels in payloads.items():
-            if filename in self.images:continue
-            path=self.folder/filename
-            # The session parent owns this fresh working directory. Publish the
-            # definition only after every required base image is completely written.
-            with path.open('xb') as stream:stream.write(pixels)
-            self.images.add(filename)
+        if self.packed_images and payloads:
+            # Session-local file. Publish the index only after the stream closes.
+            pack=self.folder/(content+'.sfcimg')
+            pending=pack.with_suffix('.sfcimg.pending')
+            offsets={}
+            with pending.open('xb') as stream:
+                for filename,pixels in payloads.items():
+                    offsets[filename]=stream.tell()
+                    stream.write(pixels)
+                size=stream.tell()
+            os.replace(pending,pack)
+            definition['ue_image_pack']=dict(version=1,bytes=size,offsets=offsets)
+        else:
+            for filename,pixels in payloads.items():
+                if filename in self.images:continue
+                path=self.folder/filename
+                # The session parent owns this fresh working directory. Publish the
+                # definition only after every required base image is completely written.
+                with path.open('xb') as stream:stream.write(pixels)
+                self.images.add(filename)
         path=self.folder/f'{content}-{owner}-{revision}.json'
         pending=path.with_suffix('.pending');pending.write_text(json.dumps(definition,separators=(',',':')),encoding='utf-8')
         os.replace(pending,path)

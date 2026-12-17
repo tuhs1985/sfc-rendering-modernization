@@ -13,6 +13,16 @@ from PIL import Image
 
 
 class TestPreview(unittest.TestCase):
+    def test_stage_inspector_against_current_engine(self):
+        import build_preview
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as tmp, patch.object(build_preview,'STAGE',Path(tmp)):
+            build_preview.stage()
+            graph=next(Path(tmp).rglob('BuildBridgeCommandlet.cpp')).read_text()
+            self.assertIn('Gate(Damage)',graph)
+            self.assertIn('Recess(Damage,InspectorRough,DamageSI)',graph)
+            self.assertEqual(graph.count('LitArt->B.Connect(0,Sum(DamageEmissions))'),1)
+
     def test_unrestricted_orbit(self):
         last=None
         for angle in np.linspace(-2*np.pi,2*np.pi,721):
@@ -100,7 +110,10 @@ class TestPreview(unittest.TestCase):
             p.write_text(json.dumps(data))
             before=p.read_bytes()
             profile=ue.profile(p)
-            self.assertNotIn('damage_surface_density',profile['values'])
+            # The shared validator now fills optional gameplay fields with defaults.
+            self.assertEqual(profile['values']['damage_surface_density'],
+                             ue.appearance.defaults()['values']['damage_surface_density'])
+            self.assertEqual(profile['values']['damage_projection_mode'],'SFC-derived')
             self.assertEqual(before,p.read_bytes())
             data['values']['unexpected']=True
             p.write_text(json.dumps(data))

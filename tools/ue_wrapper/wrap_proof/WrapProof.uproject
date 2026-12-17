@@ -1,0 +1,5 @@
+{
+    "FileVersion": 3,
+    "DisableEnginePluginsByDefault": true,
+    "Modules": [{"Name": "WrapProof", "Type": "Editor", "LoadingPhase": "Default"}]
+}

@@ -6,6 +6,7 @@
 #include "source_effect_light_view.h"
 #include "source_damage_view.h"
 #include "damage_transition.h"
+#include "break_illumination.h"
 #include "SFCWorldSubsystem.generated.h"
 UCLASS()
 class SFCBRIDGERUNTIME_API USFCWorldSubsystem : public UWorldSubsystem {
@@ -53,8 +54,12 @@ private:
     bool InitializeCapture(class USFCSessionSubsystem* Session,const FSFCFrame& Camera,FString& Error);
     bool ApplyCamera(const FSFCFrame& Frame);
     class USceneCaptureComponent2D* NumericCapture(class UTextureRenderTarget2D* Target,bool Ownership);
-    struct FInstance {uint32 Requested=0,Applied=0;FString Content;bool Eligible=false,OwnMaterials=false;
+    struct FInstance {uint32 Requested=0,Applied=0;FString Content,SurfaceLayoutKey;bool Eligible=false,OwnMaterials=false,SurfaceBound=false;
         int32 DamageTier=INT32_MIN,DamageFamily=INDEX_NONE,FixedBreakDamageFamily=INDEX_NONE;uint32 DamageGeneration=0;
+        uint32 BreakParent=0;
+        SFCSource::Matrix LastBreakPose{};
+        bool HasBreakPose=false,PowerApplied=false;
+        FSFCDamageProjection DamageProjection;
         sfc_source_damage::State DamageSource{};
         sfc_ue_damage::Transition DamageBlend;int32 DamageBlendFamily=INDEX_NONE;};
     void BindOwnerMaterials(class UStaticMeshComponent* Component,const struct FSFCRetainedAsset& Asset,FInstance& State);
@@ -65,6 +70,13 @@ private:
     void FinishDamageTelemetry();
     uint32 DamageSourceFrame=0;
     uint64 DamageSourceSequence=0,DamageTelemetryBytes=0,DamageTelemetryEvents=0,DamageTelemetryDropped=0;
+    struct FPowerGroup {
+        sfc_break_light::Clock Clock;
+        uint32 Expected=0,Retired=0;
+        TMap<uint32,float> Gains;
+    };
+    TMap<uint32,FPowerGroup> BreakPower;
+    void ApplyBreakPower(int32 Slot);
     TArray<FInstance> Instances;
     TArray<int32> FreeSlots;
     TMap<FSFCOwnerKey,int32> OwnerSlots;
