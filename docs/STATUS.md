@@ -1,7 +1,7 @@
 ---
 title: SFC Modernization — Status Tracker
 updated: 2026-12-16
-checkpoint: UE breakup illumination staged. Pending live pause and lighting review.
+checkpoint: FCA damage and breakup accepted. Four inspector stages available. Broader qualification remains open.
 tags:
   - sfc-modernization
   - project-status
@@ -9,13 +9,53 @@ tags:
 
 # SFC Modernization — Status Tracker
 
+## Engine integration, December 16
+
+The [combined engine and inspector check](runs/2026-12-16-engine-integration.md)
+passed for the FCA. Broader damage library qualification and portable packaging
+remain open. No UE release package is implied.
+
+## GPU damage stages, December 16
+
+The standalone inspector now has four stage buttons. [FCA checks](runs/2026-12-16-inspector-gpu-stages.md) measured 93-95 ms per live switch. Manual artwork remains available.
+
+## Inspector filtering and profiles, December 16
+
+The standalone viewer accepts both Progressive-01 profiles and filters colour and heat in linear light. [FCA stills and limits](runs/2026-12-16-inspector-filtering.md) cover both profiles and manual restoration. Damaged gameplay frame comparison remains open.
+
+## Prepared atlas inspection, December 16
+
+Open Damage → Load atlas + live UE on the copied FCA. [Three matched UE captures and verification](HANDOFF.md#standalone-atlas-playback-december-16) are ready for visual review. The stage buttons supersede playback. [MCP commands](../tools/model_inspector/README.md#matched-mcp-screenshots) include explicit PNG saves. Source changes remain local.
+
+## Static inspector widths, December 16
+
+The standalone inspector reads per-cell `width_m` from Scuffs indexes and keeps the 10 m preview for older cells. All 16 Scuffs-A-02 widths matched through the art MCP. [Offline and desktop checks](HANDOFF.md#static-inspector-widths-december-16) passed with saved profiles unchanged.
+
+## Art inspector MCP, December 15
+
+The Damage Stamp Art checkout locally enables sfc-inspector over stdio. [Setup and tools](../tools/model_inspector/README.md#local-mcp-for-the-art-project). The desktop protocol check exercised FCA and Pilot-02, placement and missed picks, orbit, fast capture, two distinct 1430×1080 UE stills at 0° and 90°, exact A/B retrieval, live start/stop, failed slot replacement, explicit close and disconnect after reopen. Codex CLI sees the server in the art project. An actual artist chat review remains open. Use the independent viewer build under art-agent. Keep local configuration, models, settings and art outside Git.
+
+## Tus Staryards GPU preview, December 15
+
+Start Live UE now shares the offscreen colour texture and sends the latest camera pose through shared memory. Check the status line for GPU sharing or CPU fallback. [Performance and qualification](runs/2026-12-15-inspector-gpu.md) · [Run the comparison](../tools/model_inspector/README.md#measure-orbit-performance). Artist responsiveness review remains open. Rebuild both development components together. Gameplay and saved settings are unchanged.
+
+## Tus Staryards live UE, December 14
+
+Use Start Live UE for the [embedded inspector](../tools/model_inspector/README.md). Orbit freely over both poles. [Phase 5 checks](runs/2026-12-14-model-inspector.md#phase-5-embedded-ue-preview) passed with FCA and Pilot-01. Artist feedback is pending. Keep the inspector isolated from gameplay.
+
+## Tus Staryards UE snapshot review, December 14
+
+[Inspector guide and launch command](../tools/model_inspector/README.md) · [Build and GPU evidence](runs/2026-12-14-model-inspector.md)
+
+The artist approved the fast viewer. Phase 4 on codex/model-inspector now provides independent UE 5.8 stills with profiles, normal and roughness maps and shared-edge wrapping. FCA and HCA checks passed. Await visual review of colour, placement and rotated relief. Intersecting shells remain separate. The preview separates damage emission from hull tint. No changes to game integration or active settings.
+
 ## Inspector validation, December 16
 
-[FCA placement and progression match](runs/2026-12-16-inspector-parity.md) in the tested view. Damage emission is lower in the inspector material comparison. Its profile reader rejects the new breakup controls.
+[FCA placement and progression match](runs/2026-12-16-inspector-parity.md) in the tested view. The [subsequent inspector update](runs/2026-12-16-inspector-filtering.md) corrected the emission bias and accepted the breakup profile.
 
 ## Breakup illumination, December 16
 
-[Offline and packaged checks](runs/2026-12-16-codex-break-illumination.md) passed. Use progressive-01-break-flicker-20261216.json for live review of the surge, independent map failure, pause and persistent breach heat. Existing profiles default off. No change to the accepted regional layout.
+[Offline and packaged checks](runs/2026-12-16-codex-break-illumination.md) passed. The sponsor saw the flicker in game and accepted the last tests. A longer visible interval is a tuning option. Multi-parent pause and restart remain unqualified. Existing profiles default off. No change to the accepted regional layout.
 
 ## Damage library, December 16
 

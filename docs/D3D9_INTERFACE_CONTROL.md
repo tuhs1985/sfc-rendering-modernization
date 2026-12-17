@@ -2,6 +2,10 @@
 
 **Baseline:** merged alpha `e450c30`, reviewed November 14, 2026. This document is the entry point for renderer integration. The linked code defines the exact layouts and accepted behavior of the pinned build. The current interfaces are experimental and versioned in the repository. A third-party renderer currently needs a source-level adapter.
 
+## Standalone inspector only
+
+The staged inspector uses a private 140-byte little-endian file request containing sequence and generation (two uint32 values), view (16 doubles) and damage stage (uint32, 0–3). Only camera changes may use the existing 136-byte shared pose path. The inspector applies the stage before capture and reports the matching sequence. Reload the scene for changed assets. Deploy the Python worker and staged UE runtime together. This diagnostic path does not change the game bridge or D3D9 payload.
+
 ## Connection points
 
 December7 branch extension: source mapping additionally negotiates AST1 budgeted
@@ -796,6 +800,21 @@ and drains owned workers before their resources disappear. No callback file I/O
 or wait; diagnostic readbacks and timestamps remain development-only.
 
 [Current evidence](runs/2026-12-11-codex-deferred-damage-startup.md).
+
+### Prepared damage and breakup lighting in UE
+
+The optional [v2 damage library](DAMAGE_ATLAS.md) operates after base publication.
+The UE adapter verifies the model, geometry level, family and layout inputs.
+It stages immutable corner coordinates, a lookup and optional artwork planes.
+Owner, revision and source identity still govern delivery. Qualified fragments
+can use a prepared parent mapping. Missing or ambiguous matches retain ordinary
+drawing and do not authorize suppression. The current consumer selects variant zero.
+
+Optional breakup lighting starts on the first renderable linked fragment.
+A parent-scoped clock advances with sibling motion. Stationary debris can
+therefore hold a phase. Only hull emission changes, independently of damage
+heat. Neither feature adds a native packet field or changes GPU return timing.
+See [breakup evidence and limits](runs/2026-12-16-codex-break-illumination.md).
 
 The normal UE adapter now reuses the existing verified native FNV checksum
 functions and retains an anchor-prioritized definition queue across unchanged

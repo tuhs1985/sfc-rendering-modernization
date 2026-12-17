@@ -1,58 +1,46 @@
 # SFC Rendering Modernization
 
-An independent rendering-modernization project for **Starfleet Command: Orion Pirates**, developed against the Community Edition **2.5.6.4** executable.
+**Starfleet Command: Orion Pirates runs the game. Unreal Engine 5.8.4 renders the ships.**
 
-SFC still runs the simulation, missions, campaigns, controls and original tactical UI. Our integration recovers scene data, renders supported ships in a separate renderer, and returns matching colour and depth to the game before its later shields, effects and text are drawn.
+SFC still handles combat, movement, campaigns, controls and the tactical interface. A custom bridge lets Unreal draw supported ships inside the original game. Shields can pass in front of the hull, and the original pause text stays visible over it.
 
-**Updated December 11, 2026.** The supported UE ship integration is now merged into `master`. **Active RTX Remix development has been retired; ongoing renderer development is focused on the UE wrapper.** The existing Remix alpha remains available as a historical experimental release and does not include the UE wrapper.
+The project targets the **Community Edition 2.5.6.4** executable on Windows. The UE wrapper is a development build. There is no downloadable UE game package yet.
 
-## Start here
+## UE5 demonstrations
 
-| What you want | Where to go |
-| --- | --- |
-| Try the released Remix alpha | [Download v0.1.0-alpha.1](https://github.com/tuhs1985/sfc-rendering-modernization/releases/tag/v0.1.0-alpha.1) and read the [requirements and instructions](docs/releases/v0.1.0-alpha.1.md) |
-| Understand the current UE development build | [UE appearance and launch tool](docs/UE_APPEARANCE.md), [integration record](docs/runs/2026-12-11-codex-integration-merge.md) and [current handoff](docs/HANDOFF.md) |
-| Build another renderer consumer | [Interface control document](docs/D3D9_INTERFACE_CONTROL.md) and [neutral source contract](docs/contracts/UE_SOURCE.md) |
-| Contribute or resume development | [Contributing](CONTRIBUTING.md), [repository map](docs/REPOSITORY_MAP.md), [status](docs/STATUS.md) and [requirements](docs/requirements/README.md) |
+| [Hull Damage Projection V1](https://youtu.be/QwPGPaOsknE) | [Live Ship Replacement & Ray-Traced Shadows](https://youtu.be/gKbfzEtwNSs) |
+| :---: | :---: |
+| [![UE5 Hull Damage Projection V1](https://img.youtube.com/vi/QwPGPaOsknE/hqdefault.jpg)](https://youtu.be/QwPGPaOsknE) | [![Live UE5 Ship Replacement & Ray-Traced Shadows](https://img.youtube.com/vi/gKbfzEtwNSs/hqdefault.jpg)](https://youtu.be/gKbfzEtwNSs) |
 
-## Retired Remix development and existing alpha
+## Two project goals
 
-Remix integration work established much of the capture and native-return foundation reused by UE. **Further Remix development is retired.** Its source, documentation, demonstrations and existing release are retained for reference.
+1. **A reusable rendering interface.** An in-process DLL and supporting components recover the scene before it becomes renderer-specific drawing commands. Developers can inspect the [interface control document](docs/D3D9_INTERFACE_CONTROL.md) and [source data contract](docs/contracts/UE_SOURCE.md). The interface is still evolving.
+2. **An Unreal Engine wrapper.** A separate UE process consumes that scene and returns rendered ships to SFC. Start with the [appearance and launch guide](docs/UE_APPEARANCE.md) or the [UE development tools](tools/ue_wrapper/README.md).
 
-**v0.1.0-alpha.1 remains available as a GitHub prerelease ZIP.** It includes supported ship replacement, weapon lights, reversible damage textures and supported break models. ExtraFrame synchronization is standard and normal play is untimed.
+## How a ship gets back into SFC
 
-1. Make a separate copy of your supported SFC installation. The game is not included.
-2. Download `SFCRemix-v0.1.0-alpha.1.zip` from the [release assets](https://github.com/tuhs1985/sfc-rendering-modernization/releases/tag/v0.1.0-alpha.1). GitHub's automatic source archives are not the playable package.
-3. Extract beside `StarFleetOP.exe`, then double-click **SFCRemix-Launch.cmd**.
-4. Approve elevation when requested and review any proposed reversible graphics-file setup in that copy. Exit SFC normally and let cleanup finish.
+1. The bridge captures geometry, texture associations, camera projection, ship identity, movement and available lighting and damage data. Multiple ships can share one model while keeping their own positions and damage states.
+2. The UE adapter converts coordinates and materials, then renders the ships. The GPU shares the image, depth and the identity of the ship covering each pixel.
+3. A ReShade add-on checks that the output matches the current scene and is ready to use. It inserts accepted ships before SFC draws later effects and text. If an individual replacement is unavailable, SFC draws its original model.
 
-The package bundles its application runtimes. Testers do not need to install Python, Toolkit, Unreal Engine or build tools. It adds a launcher and `SFCRemix/` directory; no driver installation or system-wide graphics-setting changes are performed.
+SFC continues to draw the background, shields, weapon visuals and tactical UI. Another engine could consume the same scene data, but would need its own renderer adapter and a compatible way to return the result.
 
-| Requirement | Released alpha baseline |
-| --- | --- |
-| Game | Supported Community Edition 2.5.6.4 executable; other revisions are unsupported |
-| OS | 64-bit Windows; Windows 11 is the successfully tested OS |
-| GPU / driver | Compatible NVIDIA RTX hardware and **driver 616.92 or newer**, required by the pinned Remix 1.6.1 runtime |
-| Graphics path | Qualified hardware D3D11 / 8x multisampling profile, with SFC and Remix on the same GPU; setup checks the game copy |
-| Tested machine | RTX 4070 Ti 12 GB, i7-13700KF, 32 GB RAM, driver 621.01 |
+## Tus Staryards model inspector
 
-**Successful gameplay testing is limited to the author's machine.** The listed machine is the tested configuration, not a requirement for that exact CPU or GPU. Other-PC compatibility and universal model coverage are not established.
+Open a local `.mod` file with [SFC-Model-Inspector.cmd](SFC-Model-Inspector.cmd) to inspect geometry, materials and textures without starting a battle. The fast viewer works without Unreal. With the UE preview built, artists can place a damage stamp, rotate the lights and compare renders of the same spot on the hull.
 
-Normal alpha play defaults to diagnostic recording off. Optional troubleshooting, settings, working-cache storage, restoration and known limitations are explained in the [release notes](docs/releases/v0.1.0-alpha.1.md). Allow working/cache space in addition to the roughly 1 GB extracted package. Native sizes up to 1920x1080 have qualified coverage; native 1440p/4K and supersampling are not qualified by this release.
+The optional local MCP interface lets an art tool or coding agent control a dedicated inspector window. It supports orbit, zoom, pan, stamp placement, live preview and paired captures. See the [inspector setup and controls](tools/model_inspector/README.md) and [GPU preview tests](docs/runs/2026-12-15-inspector-gpu.md).
 
-## Current development: UE ship integration
+The inspector can preview pristine, light, medium and heavy stages from a prepared hull atlas. See [how damage placement and repair work](docs/DAMAGE_ATLAS.md) and the [appearance controls](docs/UE_APPEARANCE.md).
 
-The UE wrapper is a working development path using **UE 5.8.4**, not a downloadable UE mod package. It uses the same recovered source data and native insertion foundation, with a separate UE renderer adapter. It does not submit UE geometry through Remix's D3D9 adapter.
-
-Current verified capabilities include:
+## What works in game
 
 - **Multi-ship replacement:** fresh supported geometry and original textures, independent owner instances, shared assets, late arrivals and carrier/fighter scenes.
 - **Persistent tracking:** simulation-derived transforms continue independently of camera visibility. Camera transitions do not require reconstructing a living ship's geometry.
 - **Native scene integration:** matching colour, physical depth and owner coverage return before native shields, effects and pause text. Unready or unsupported owners retain native drawing.
 - **Appearance controls:** a Windows configure-and-launch tool with live lighting and material adjustments, calibrated ship scale, ray-traced shadows, roughness-map controls and original illumination maps. Controls identify which changes require relaunch.
 - **Game-driven weapon lights:** qualified source positions, colours and activation drive UE lights; artistic radius, intensity and attenuation controls remain separate from original source data.
-- **Damage and repair:** original damage layers follow reversible SFC state, with adjustable transparency feathering, transition duration, damage illumination and independent damage roughness.
-- [How damage stamps, hull atlases and progression work](docs/DAMAGE_ATLAS.md) covers the UE custom artwork path, stock fallback and future editing workflow.
+- **Damage and repair** follow reversible SFC state. Optional prepared layouts wrap progressive scars over supported hulls. Original artwork remains available. Qualified fragments inherit damage and can flicker their hull lights independently of breach heat.
 - **Destruction:** supported original `_brk.mod` pieces retain their own motion and retirement while sharing cached geometry. The simultaneous F-CA checkout verified two parents, eight fragments, four shared piece models and heavy damage on every piece.
 - **Normal untimed play:** the appearance launcher enables accepted damage and break pieces, keeps diagnostic recording off and preserves saved settings. Performance and capture launchers are separate opt-in tools.
 
@@ -60,41 +48,9 @@ Cloak has a sponsor functional compatibility pass. That observation does not est
 
 See the [closeout evidence matrix](docs/runs/2026-12-11-codex-ship-closeout.md), [normal-launch verification](docs/runs/2026-12-11-codex-normal-break-activation.md) and [appearance reference](docs/UE_APPEARANCE.md) for scope and qualification details.
 
-## How it fits together
+## Fleet test on the development PC
 
-```text
-Original SFC simulation and rendering data
-                 |
-     x86 in-process capture hooks
-                 |
-  Renderer-neutral retained scene + shared-memory transport
-                 |
-         +-------+-------+
-         |               |
-   D3D9 adapter      UE renderer adapter
-         |               |
-     RTX Remix       Unreal Engine
-         |               |
-         +-------+-------+
-                 |
-  Matching GPU colour / depth / owner-coverage output
-                 |
-  Game-side receiver and native insertion adapter
-                 |
-  SFC continues drawing shields, effects and tactical UI
-```
-
-The source layer preserves meaningful geometry, original image associations, camera/projection, owner identity, transforms and qualified light/damage/fragment state. It does not depend on exporting ships to OBJ. Renderer-specific coordinate corrections, materials and unit conversions belong in the adapters.
-
-The existing return adapter is a project ReShade add-on working with the wrapped native graphics targets. ReShade is an integration dependency; it is not recreating the simulation or generating the replacement models. Completed-output identity, GPU completion and resource lifetime govern insertion and original-mesh suppression.
-
-**The two intended deliverables** are a reusable DLL interface with its necessary supporting parts for other developers, and the UE wrapper consuming it. The [published source contracts](docs/D3D9_INTERFACE_CONTROL.md) document current attachment points; they are not yet a stable public SDK.
-
-The original game background, weapon visuals, shields and tactical UI still use their native paths. This is supported ship replacement, not full-scene replacement or a recreated SFC engine.
-
-## Latest validation checkpoint
-
-The December 11 integration merge passed **110 focused UE/alpha tests**, actual native-worker qualification and all three UE launcher preflights. Saved settings were preserved. Offline fixtures, GPU checks and sponsor gameplay observations are recorded separately.
+The [December 11 integration merge](docs/runs/2026-12-11-codex-integration-merge.md) passed **110 focused UE/alpha tests**, actual native-worker qualification and all three UE launcher preflights. Saved settings were preserved. Offline fixtures, GPU checks and sponsor gameplay observations are recorded separately.
 
 One larger fleet run processed **34 owner bindings and 16 shared assets**. Across its approximately 98-second active section:
 
@@ -122,8 +78,6 @@ cmd.exe /d /c call "tools\ue_wrapper\start_appearance_session.cmd"
 
 Choose the saved profile and use **Save & Launch**. Normal play is untimed with diagnostic recording off. Close SFC normally for owned-process cleanup and copied-file restoration. Do not bypass failed setup checks or copy experimental DLLs into the original installation.
 
-For historical Remix development reference, see the [native insertion launcher](tools/native_insertion/start_native_multiship_session.ps1) and [Remix configuration reference](tools/remix_runtime/config/README.md). Historical additive/offset and late-composition launchers remain diagnostic comparisons, not the current replacement baseline.
-
 ## Important limitations
 
 - Testing does not establish every model, mission, weapon class or hardware configuration. Unsupported or unready owners use the established native fallback; occasional admission gaps and timing misses remain recorded.
@@ -133,25 +87,9 @@ For historical Remix development reference, see the [native insertion launcher](
 - GPU sharing and native presentation still depend on the qualified wrapper/device path. Renderer-neutral input does not make every return adapter interchangeable automatically.
 - No UE alpha ZIP, full-scene replacement, stable public SDK or formal completion of all capability milestones is claimed by the ship-integration merge.
 
-## Videos — earlier RTX Remix tests
-
-[![SFC Rendering Modernization — Live RTX Remix Rendering Test](https://img.youtube.com/vi/NCYvT6ypXLY/hqdefault.jpg)](https://youtu.be/NCYvT6ypXLY)
-
-Click the preview to watch on YouTube. The test shows the original FCA alongside its live Remix-rendered copy, with a 360-degree camera pan to demonstrate the lighting response. This is the additive integration proof, not original-ship replacement.
-
-[![SFC Rendering Modernization — Video 2](https://img.youtube.com/vi/O-hdw14ai0E/hqdefault.jpg)](https://youtu.be/O-hdw14ai0E)
-
-**Video 2:** the next SFC rendering modernization demonstration.
-
-[![SFC Rendering Modernization — RTX Remix Weapon Light Test](https://img.youtube.com/vi/0iGcIH7QHTo/hqdefault.jpg)](https://www.youtube.com/watch?v=0iGcIH7QHTo)
-
-**Weapon light test:** SFC's live weapon-light state drives lights in RTX Remix,
-illuminating the replacement ships inside the game. This demonstrates functional
-weapon lighting; brightness and source size remain adjustable for further tuning.
-
-These videos document the Remix path and its development history; they are not demonstrations of the current UE build.
-
 ## Repository map
+
+See the [repository guide](docs/REPOSITORY_MAP.md), [project status](docs/STATUS.md) and [requirements](docs/requirements/README.md) for ownership and current scope.
 
 | Area | Purpose |
 | --- | --- |
@@ -164,3 +102,7 @@ These videos document the Remix path and its development history; they are not d
 Game assets, vendor runtimes, compiled binaries, private settings and bulk captures are excluded from Git. OpenSpec owns scoped planning; the [contributor workflow](docs/OPENSPEC.md) describes implementation and verification practices. New work uses scoped `codex/` branches from GitHub `master`.
 
 This is an unofficial, independent project. Project-authored code is [MIT licensed](LICENSE). Game assets, vendor components and contributed research retain their respective owners' terms; MIT does not relicense those materials.
+
+## Earlier RTX Remix release
+
+Active Remix development has ended. The [Remix archive](docs/REMIX.md) contains the **v0.1.0-alpha.1** download, hardware and driver requirements, installation instructions and demonstration videos. That release uses the earlier Remix renderer and does not include the UE wrapper or model inspector.
