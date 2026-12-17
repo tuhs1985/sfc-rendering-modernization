@@ -84,6 +84,7 @@ public partial class Inspector
             var selected=Stamps.SelectedItem as string;
             var channel=ArtMode.SelectedItem;
             bool fresh=packPath!=path || cards.Length==0 || cards[0].levels.Length!=next[0].levels.Length;
+            if(atlas!=null)ManualMode();
             liveRevision++;
             cards=next;
             packPath=path;turns=rotation;mirror=reflected;

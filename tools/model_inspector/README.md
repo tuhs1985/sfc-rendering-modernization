@@ -26,7 +26,9 @@ The adapter reads the art project's pack.json v1 directly. Use UTF-8 JSON with v
 
 Optional sibling relief.json declares normal "DirectX tangent space", height "linear 16-bit, 32768 neutral", roughness "linear" and an ordered levels array with tier, height and normal filenames. Referenced files are required. Omitted maps are labeled unavailable. The reader can check dimensions, rectangles and tier registration. It cannot detect an artist moving a feature within a correctly sized image.
 
-The separate Scuffs index.json layout uses progressive false, explicit alpha, DirectX normals, a linear list containing roughness, height and normal-dx, and cells with id and rect. Sibling PNG stems are color, emissive, roughness, normal-dx and height. This static sheet offers Clean and Applied only. Its 10 m preview width is an inspector choice because the index supplies no measurements.
+The separate Scuffs index.json layout uses progressive false, explicit alpha, DirectX normals, a linear list containing roughness, height and normal-dx, and cells with id and rect. Sibling PNG stems are color, emissive, roughness, normal-dx and height. This static sheet offers Clean and Applied only.
+
+Each static cell can specify `width_m` as a positive, finite number in metres. For example, `{"id":"scrape","width_m":40.0,"rect":[0,256,256,256]}` previews at 40 m at 1× and 20 m at 0.5× in both fast and UE views. Older static cells that omit the field use a 10 m preview width. An explicit invalid value, including null, fails validation. Progressive stamps still require `width_m`.
 
 The size slider multiplies the original cell width. The 1× button restores it. The conversion follows src/rendering/ue/ue_scene_units.h, 305 metres per 15.897722721099854 source units. Image resolution changes detail only. This is a local planar patch clipped against nearby facing triangles. It can distort, cross nearby surfaces or end at steep edges. It does not simulate curved packing or the game's layout.
 
@@ -76,6 +78,43 @@ Use the repository Python with Pillow and NumPy. Run tools/model_inspector/build
 
 Run SFC-Model-Inspector.cmd --check-ue MODEL PACK to exercise the result window, invalid-profile handling and cleanup. Run tools/model_inspector/check_ue_preview.py with FCA.MOD, Pilot-01/pack.json and calibration.json to compare lighting, stage changes and companion maps. The probe assumes the reviewed FCA pose and Pilot filenames. Output stays under ignored artifacts/inspector/checks. Do not supply private art or generated UE files to Git.
 
+### Intact preview with breakup profiles
+
+Profiles with optional `emissive_break_enabled` (boolean), `emissive_break_peak` (1–3), `emissive_break_rate` (1–12) and `emissive_break_duration` (0.5–10 s) can be selected normally. These controls affect powered lights on detached pieces only. The intact inspector validates them and omits them in memory for stills and live UE. It preserves the original JSON and rejects unsupported controls.
+
+## Prepared gameplay atlas
+
+Open a copied MOD such as `C:/Project/SFC-Remix-Return-Test/Assets/Models/fca/FCA.MOD`. Choose **Damage → Load atlas + live UE**. Choose **Pristine**, **Light**, **Medium** or **Heavy** directly. The highlighted button shows the requested stage. Return to manual artwork restores the manual controls and placement. F5 rechecks the current selection and starts at pristine. When live UE is off the fast viewport still shows manual artwork. Use Render in UE for an atlas still.
+
+The workstation adapter reads the trusted development checkout at `C:/Project/SFC-Modernize Engine`, including its selection reader, selected profile and v2-library under artifacts/ue-foundation/data/curved-layouts. It requires the matching copied model, LOD 0, family 0, variant 0 and a custom progressive binding with relief, first-hit schedule and packed sheets. Recheck the gameplay selection and prepare missing data separately if loading fails. No original-art substitution. Reload after changing the selection.
+
+Live UE uploads the prepared lookup and three artwork tiers when the scene loads. A stage change updates a material parameter and reuses the same mesh and GPU textures. A scar that first appears at Medium uses its light artwork there. The shader samples within the current chart and rotates the relief normal using the packed orientation. Height darkens recessed diffuse detail. Colour and independent emission use sRGB sampling. Alpha, relief and roughness stay linear. Camera and lighting remain independent. Startup, reloading a selection and full-resolution UE stills still require separate preparation. The [earlier filtering comparison](../../docs/runs/2026-12-16-inspector-filtering.md) covers the CPU reference, not the new GPU sampler.
+
+### Matched MCP screenshots
+
+Reconnect existing clients for the two new tools. Send these tool arguments in order. Keep the window size and camera fixed during the three renders.
+
+```text
+load_model {"path":"fca/FCA.MOD"}
+orbit_camera {"reset":true,"yaw":15,"pitch":35,"zoom":1}
+set_lighting {"degrees":0}
+load_atlas {}
+get_state {}
+atlas_control {"action":"seek","stage":1}
+capture_render {"backend":"ue","save":true}
+atlas_control {"action":"seek","stage":2}
+capture_render {"backend":"ue","save":true}
+atlas_control {"action":"seek","stage":3}
+capture_render {"backend":"ue","save":true}
+atlas_control {"action":"manual"}
+```
+
+Each capture waits for a fresh UE still with matching session, source hash and resolution. The response includes the PNG, state and generated path under `artifacts/inspector/captures`. No caller-supplied output path. State includes selection identity, scar IDs, zero-based first-hit tiers and stage.
+
+For fast switching, call `set_live {"enabled":true}` after `load_atlas`, then `atlas_control {"action":"seek","stage":2}` and `atlas_control {"action":"wait"}`. Stage is an integer from 0 (Pristine) to 3 (Heavy). The wait checks the displayed generation and request sequence. Actions `previous` and `next` step by one. Playback and time-based seeks have been removed. Reconnect MCP clients to refresh the schema. Stop live UE before a fast manual capture.
+
+Run `python -B tools/model_inspector/check_mcp.py --atlas` from the prepared installation with FCA, Pilot-02 and Progressive-01 selected. This exercises manual placement, the three UE stills, all four live stages in one generation and manual restoration.
+
 ## Local MCP for the art project
 
 The Damage Stamp Art worktree has a local .codex/config.toml entry for sfc-inspector. Reopen the trusted project if the tools are missing. Check with `codex mcp get sfc-inspector` there. Keep machine paths local. To reproduce, set [mcp_servers.sfc-inspector] with command pointing to the Python executable above, args containing -B and the absolute path of inspector_mcp.py, and tool_timeout_sec = 180.
@@ -89,4 +128,4 @@ python -B tools/model_inspector/check_mcp.py
 
 Discovery and get_state are idle. load_model opens a dedicated visible window per connection. Use fca/FCA.MOD relative to the copied Models directory. load_material_pack accepts Pilot-02/pack.json relative to SFC-Damage-Art-Review or a pack.json or index.json in the art checkout by absolute path. Reload after artwork edits. Only damage artwork is supported here. Use returned stamp IDs with place_damage. Coordinates run from zero to one from the top left of the viewport. Tier zero repairs. pan_camera takes relative dx and dy fractions of the viewport at the focus plane. Positive values drag the hull right and down. For example, dx=-0.1 and dy=0 move it left by about 10% of the view width. orbit_camera(reset=true) recentres the view. orbit_camera takes absolute angles, set_lighting rotates the UE rig, and set_live enables the embedded preview.
 
-capture_render returns PNG image content and settings. Use backend ue for a fresh still or fast with live preview off. Capture slots A and B stay in memory for compare_variants. Send close_inspector to release the viewer and both slots. Disconnecting also ends the viewer. The ordinary viewer and saved gameplay profiles are independent. No network listener, arbitrary commands or image file writes are exposed.
+capture_render returns PNG image content and settings. Use backend ue for a fresh still or fast with live preview off. Capture slots A and B stay in memory for compare_variants. Send close_inspector to release the viewer and both slots. Disconnecting also ends the viewer. The ordinary viewer and saved gameplay profiles are independent. Only explicit save requests write PNGs to the inspector capture folder.

@@ -85,6 +85,9 @@ public partial class Inspector
             liveUpdates=0;
             sentSeq=0;
             shownGeneration=0;
+            shownSequence=0;
+            failedRequest=null;
+            acceptedRequest=null;
             var channel=Guid.NewGuid().ToString("B").ToUpperInvariant();
             var mode=Environment.GetEnvironmentVariable("SFC_INSPECT_TRANSPORT");
             useGpu=false;
@@ -146,9 +149,17 @@ public partial class Inspector
                     NoteSend(++sentSeq);
                     var result=await Send(worker,next);
                     last=next;
-                    if(result.error!=null)Status.Text="Previous UE view retained. "+result.error;
+                    if(result.error!=null){
+                        failedRequest=next;
+                        acceptedRequest=null;
+                        Status.Text="Previous UE view retained. "+result.error;
+                        if(atlas!=null)AtlasLabel.Text=Status.Text;
+                    }
                     else
                     {
+                        acceptedRequest=next;
+                        failedRequest=null;
+                        acceptedGeneration=result.generation;
                         owner=result.pid;
                         liveUpdates++;
                         Status.Text=useGpu?"Live UE   /   GPU sharing":"Live UE   /   CPU   /   "+gpuReason;
@@ -171,7 +182,9 @@ public partial class Inspector
         finally
         {
             live?.Dispose();
+            acceptedRequest=null;
             live=null;
+            if(atlas!=null)AtlasNotice.Visibility=Visibility.Visible;
             LiveButton.Content="START LIVE UE";
             LiveButton.IsEnabled=true;
             Status.Text=message;

@@ -31,6 +31,11 @@ LAYOUT={'damage_projection_'+s for s in ('mode','tile','variation','sharpness','
 LAYOUT.update(('damage_surface_density','damage_surface_scar_scale'))
 
 
+# Optional gameplay controls for powered lights on detached pieces only.
+BREAKUP_RANGES = {'emissive_break_peak':(1,3), 'emissive_break_rate':(1,12),
+                  'emissive_break_duration':(.5,10)}
+
+
 def profile(path):
     if not path:
         result=appearance.defaults()
@@ -39,8 +44,18 @@ def profile(path):
     if Path(path).stat().st_size>appearance.LIMIT:
         raise ValueError('Oversized appearance profile')
     data=json.loads(Path(path).read_text(encoding='utf-8-sig'),object_pairs_hook=appearance._unique)
+    if not isinstance(data,dict) or not isinstance(data.get('values'),dict):
+        raise ValueError('Expected an appearance profile with values')
+    values=data['values']
+    if type(values.pop('emissive_break_enabled',False)) is not bool:
+        raise ValueError('Invalid appearance value: emissive_break_enabled')
+    for key,(low,high) in BREAKUP_RANGES.items():
+        if key in values:
+            value=values.pop(key)
+            if type(value) not in (int,float) or not low<=value<=high:
+                raise ValueError('Invalid appearance value: '+key)
     for name in LAYOUT:
-        data['values'].pop(name,None)
+        values.pop(name,None)
     return appearance.validate(data)
 
 
@@ -156,7 +171,11 @@ def definition(folder,request,settings):
                source_packet_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
                frames=[frame],positions=data['points'],corners=data['corners'],groups=groups,indices=indices,
                images=images,ue_roughness=maps,ue_emission=emission,ue_emission_policy='active-secondary-original.v1')
-    if request.get('art'):
+    if request.get('atlas'):
+        from prepared_atlas import add_atlas
+        if settings['values']['shading']!='Lit':raise ValueError('Atlas requires a Lit profile.')
+        add_atlas(scene,folder,request,save_image)
+    elif request.get('art'):
         if settings['values']['shading']!='Lit':raise ValueError('Damage requires a Lit profile.')
         add_stamp(scene,folder,request['art'])
     digest=hashlib.sha256(json.dumps([scene.get('inspector'),scene.get('damage_uv'),images,emission,maps,scene['source_packet_sha256'],indices]).encode()).hexdigest()
@@ -166,7 +185,7 @@ def definition(folder,request,settings):
 
 def render(request,settings,folder):
     art=request.get('art')
-    if art or not EXE.is_file():
+    if art or request.get('atlas') or not EXE.is_file():
         if not (PROJECT.parent/'Content/Bridge/SourceLit.uasset').is_file():
             raise ValueError('Build the development preview with build_preview.py first.')
         engine=[ENGINE/'Binaries/Win64/UnrealEditor.exe',PROJECT,'-game','-nop4','-nosplash','-d3d12','-NoAssetRegistryCache']

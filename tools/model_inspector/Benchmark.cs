@@ -30,6 +30,9 @@ public partial class Inspector
 
     void NoteFrame(int sequence)
     {
+        shownSequence=sequence;
+        if(atlas!=null && shownGeneration==acceptedGeneration && sequence==sentSeq)
+            AtlasNotice.Visibility=System.Windows.Visibility.Collapsed;
         if(sample is not {} s)return;
         double now=s.Clock.Elapsed.TotalMilliseconds;
         if(now<1500 || now>=9500)return;

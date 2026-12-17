@@ -5,6 +5,40 @@ Diagnostic tools, triggers, limits and known pitfalls: [diagnostic reference](DI
 The tracker is a sponsor-facing summary; the newest authoritative checkpoint below controls technical work.
 
 
+## GPU damage stages, December 16
+
+[Standalone deployment, timings and verification](runs/2026-12-16-inspector-gpu-stages.md) supersede the playback workflow below. Four buttons select resident UE stages. FCA took 93-95 ms across twelve final MCP switches. Manual MCP and all 54 protected hashes passed. Inspector source at `79ed8ca` includes static width support. The artwork release below is preserved. Reconnect clients for the revised schema. Matched gameplay comparison remains open.
+
+## Inspector filtering and breakup profiles, December 16
+
+Deployed the two Python fixes from local codex/tools-maintenance over the atlas installation. [Comparison and evidence](runs/2026-12-16-inspector-filtering.md). 29 tests, strict validation, FCA UE and MCP captures through heavy with both profiles and manual restoration passed. Saved inputs and baseline preserved. Total emission now within 0.6% of the calculated reference. Local resampling differences remain, including slightly higher light-stage error. Next obtain matched damaged gameplay GPU frames before claiming parity. No live game launch or Git publication.
+
+## Standalone atlas playback, December 16
+
+Local uncommitted work on codex/tools-maintenance at 52ab378 includes the earlier width update. Deployed the desktop and art-agent-v2 viewers plus Python adapters to C:/Project/SFC-Model-Inspector. The revision file still describes the original 3f67b6d base. Both viewer DLLs match F1B5B1485860. The complete pre-atlas installation is backed up under C:/Project/SFC-Inspector-Rollbacks/20261216-before-atlas. No gameplay, bridge or art edits. Reconnect existing MCP clients for the 13-tool list.
+
+[Commands and limits](../tools/model_inspector/README.md#prepared-gameplay-atlas) · [OpenSpec tasks](../openspec/changes/preview-prepared-atlas/tasks.md)
+
+27 inspector tests passed. Release build clean. HCA rejected for missing matching binding. Desktop MCP verified FCA Progressive-01, 32 scar ages, selected profile transition 0.15 s, seek by time, previous/next, live generation and camera sequence after pan, play, pause, final heavy frame and manual restore with identical fast PNG. Pilot-02 manual run separately passed UE captures, A/B, live, reopen and disconnect. No viewer or UE processes left. Eleven protected hashes unchanged across profiles, art config, selected.json and FCA.MOD.
+
+Standalone MCP captures in C:/Project/SFC-Model-Inspector/artifacts/inspector/captures at 1430 × 1080, yaw 15°, pitch 35°, zoom 1, rig 0°. Identical pose, viewport and profile checked on all three. Selection key 87c7237b9b61a75115cbe2b1ffe730d004f1be69ecbfcfb48e3935e8573b7c87.
+
+- Light `cda577d397f447f096750cf9c09c8b02.png`
+- Medium `872a193b67b04987a0588e3e8cde8949.png`
+- Heavy `f24198c5e6b940288a7967e94c7c1c65.png`
+
+Next review these stills for relief and placement. UE renders the inspector material with CPU-resolved lookup texels. Playback waits for each refresh and runs slower than gameplay. No game launch, pixel parity claim or change to inspector artist review task 4.6. The adapter currently depends on the trusted primary development checkout and its prepared library.
+
+## Static inspector widths, December 16
+
+Local on codex/tools-maintenance at base 52ab378. The [artwork reader](../tools/model_inspector/artwork.py) now passes each static cell's positive finite width_m to both previews. Omission preserves the existing 10 m preview and label. See the [artwork contract](../tools/model_inspector/README.md#artwork-input-contract).
+
+Before the fix the 40 m fixture projected at 10 m. All 24 inspector tests now pass, including mixed widths, invalid input and offline UE projection at 1× and 0.5×. Strict inspect-sfc-models validation passed.
+
+Deployed only tools/model_inspector/artwork.py (SHA-256 84dd681823ceead69c48e20de02cb8191d9ee68da872f3d34ea5230212d65911) over standalone base 3f67b6d. The revision file identifies the base. Original reader and adapted desktop check are in C:/Project/SFC-Inspector-Rollbacks/20261216-width-84dd6818. Preserve the patch on refresh until included in a release.
+
+The configured art stdio server exposed 11 tools and loaded FCA, Pilot-02 and Scuffs-A-02. All 16 static widths matched the manifest. The 40 m scrape gave different fast captures at 1× and 0.5×. Pan, orbit, two distinct 1430×1080 UE stills at 0° and 90°, exact A/B retrieval, live start/stop, close, reopen and disconnect passed. No viewer or UE process remained. All six profile files, appearance controls, MCP configuration and six Scuffs files matched their previous hashes. Reopen the pack in existing sessions. Artist review in task 4.6 remains open.
+
 ## Progressive 01 reflection and Rupture A update — December 16
 
 [Progressive 01](../art/damage/README.md) now uses Light 06B, Medium 06B and Heavy 06C.1 for Rupture A. Four other cells received roughness adjustments only. The manifests, 36.32 m Rupture A frame and Scuffs A 02 are unchanged.

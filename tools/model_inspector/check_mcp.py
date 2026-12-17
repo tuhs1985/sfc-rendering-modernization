@@ -38,7 +38,7 @@ def main():
     try:
         assert rpc("initialize", protocolVersion="2025-06-18")["protocolVersion"]=="2025-06-18"
         rpc("notifications/initialized")
-        assert len(rpc("tools/list")["tools"]) == 11
+        assert len(rpc("tools/list")["tools"]) == 13
         assert not tool("get_state")["open"]
         tool("load_model", fail=True, path="../outside.mod")
         tool("load_model", path="fca/FCA.MOD")
@@ -58,6 +58,44 @@ def main():
         restored = tool("pan_camera", dx=-.12, dy=.08)
         assert max(abs(a-b) for a,b in zip(restored["focus"], state["focus"])) < 1e-7
         tool("compare_variants", fail=True)
+        if "--atlas" in sys.argv:
+            manual=tool("get_state")
+            bound=tool("load_atlas")["atlas"]["selection"]
+            assert bound["name"]=="Progressive-01" and len(bound["ids"])==len(bound["first"])
+            print("selection",bound["key"],len(bound["ids"]),flush=True)
+            tool("atlas_control",fail=True,action="seek",stage=.5)
+            tool("atlas_control",fail=True,action="play")
+            shots=[]
+            for stage in (1,2,3):
+                tool("atlas_control",action="next")
+                result=tool("capture_render",backend="ue",save=True)
+                meta=json.loads(result[0]["text"])
+                state=meta["state"]
+                assert state["atlas"]["stage"]==stage
+                assert all(state[k]==manual[k] for k in ("focus","yaw","pitch","distance","lights","profile","viewport"))
+                path=Path(meta["path"])
+                assert path.read_bytes()==base64.b64decode(result[1]["data"])
+                shots.append(Image.open(path).convert("RGB"))
+                print(stage,path,shots[-1].size,flush=True)
+            assert all(ImageChops.difference(a,b).getbbox() for a,b in zip(shots,shots[1:]))
+            tool("atlas_control",action="seek",stage=0)
+            tool("set_live",enabled=True)
+            assert tool("atlas_control",action="wait")["atlas"]["ready"]
+            tool("pan_camera",dx=.05,dy=0)
+            assert tool("atlas_control",action="wait")["atlas"]["ready"]
+            tool("pan_camera",dx=-.05,dy=0)
+            assert tool("atlas_control",action="wait")["atlas"]["ready"]
+            generation=tool("get_state")["shownGeneration"]
+            for stage in (1,2,3,0):
+                tool("atlas_control",action="seek",stage=stage)
+                frame=tool("atlas_control",action="wait")
+                assert frame["shownGeneration"]==generation and frame["atlas"]["stage"]==stage
+            tool("set_live",enabled=False)
+            restored=tool("atlas_control",action="manual")
+            assert all(restored[k]==manual[k] for k in ("anchor","selected","tier","scale","turns","mirror","focus","lights"))
+            assert tool("capture_render",backend="fast")[1]["data"]==before[1]["data"]
+            tool("close_inspector")
+            return
         if "--fast" not in sys.argv:
             shots = []
             for slot, angle in [("A",0),("B",90)]:

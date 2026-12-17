@@ -119,7 +119,7 @@ public partial class Inspector
         var factor=Math.Min(2,Math.Min(1920/CanvasArea.ActualWidth,1080/CanvasArea.ActualHeight));
         bool original=Original.IsChecked==true;
         object? art=null;
-        if(!original && cards.Length!=0 && Tier.Value>0)
+        if(atlas==null && !original && cards.Length!=0 && Tier.Value>0)
         {
             var a=anchor??throw new InvalidOperationException("Shift-click the hull to place the artwork.");
             var tri=hull.Data.polygons.Where(p=>p[0]==a.slot).ElementAt(a.triangle);
@@ -133,6 +133,7 @@ public partial class Inspector
         }
         var request=new{
             rig_degrees=snapshotRequest?Rig.Value:0,
+            atlas=atlas==null?null:new {atlas.key,stage=damageStage},
             hull.Data.model,art,profile=profilePath,revision=liveRevision,
             position=new[]{position.X,position.Y,position.Z},
             up=new[]{camera.UpDirection.X,camera.UpDirection.Y,camera.UpDirection.Z},
@@ -157,7 +158,7 @@ public partial class Inspector
     {
         if(busy || rendering || hull==null)return;
         string model=hull.Data.model;
-        string detail=Original.IsChecked==true?"Original":cards.Length==0 || Tier.Value==0?"Clean":
+        string detail=atlas!=null?AtlasLabel.Text:Original.IsChecked==true?"Original":cards.Length==0 || Tier.Value==0?"Clean":
             $"{Stamps.SelectedItem}   /   stage {(int)Tier.Value}   /   {Scale.Value:0.##}×";
         string title=$"Tus Staryards   /   UE 5.8   /   {NameLabel.Text}   /   {ProfileLabel.Text}   /   lights {Rig.Value:0}°   /   {detail}";
         rendering=true;

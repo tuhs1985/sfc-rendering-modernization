@@ -72,15 +72,18 @@ def load(path):
     boxes, cards = [], []
     for s in stamps:
         x,y,w,h = s['rect']
+        width = s.get('width_m')
+        if not static or 'width_m' in s:
+            if type(width) not in (int, float) or not 0 < width < math.inf:
+                raise ValueError('Expected a positive finite width_m')
         if (not isinstance(s['id'],str) or not s['id'].strip() or
             any(c['id']==s['id'] for c in cards) or
-            not all(type(n) is int for n in (x,y,w,h)) or min(x,y)<0 or min(w,h)<1 or
-            (not static and (not math.isfinite(s['width_m']) or s['width_m']<=0))):
-            raise ValueError('Invalid stamp ID, width or rectangle')
+            not all(type(n) is int for n in (x,y,w,h)) or min(x,y)<0 or min(w,h)<1):
+            raise ValueError('Invalid stamp ID or rectangle')
         if any(x<r and y<b and x+w>l and y+h>t for l,t,r,b in boxes):
             raise ValueError('Overlapping stamps')
         boxes.append((x,y,x+w,y+h))
-        cards.append(dict(id=s['id'],width=None if static else s['width_m'],levels=[]))
+        cards.append(dict(id=s['id'],width=width,levels=[]))
     if sum((r-l)*(b-t) for l,t,r,b in boxes)>4194304:
         raise ValueError('Inspection pack exceeds 4M cropped pixels per tier')
     dims = None

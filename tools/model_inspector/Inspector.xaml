@@ -85,6 +85,18 @@
     <Grid>
     <ScrollViewer x:Name="ArtPanel" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
      <StackPanel Margin="0,0,6,0">
+      <TextBlock Style="{StaticResource Label}" Text="PREPARED GAMEPLAY DAMAGE"/>
+      <Button x:Name="AtlasButton" Click="ToggleAtlas" Content="Load atlas + live UE"/>
+      <StackPanel x:Name="Timeline" Visibility="Collapsed">
+       <TextBlock x:Name="AtlasLabel" TextWrapping="Wrap" Margin="0,6"/>
+       <UniformGrid x:Name="StageButtons" Columns="2">
+        <Button Click="SelectStage" Tag="0" Content="Pristine" Margin="2"/>
+        <Button Click="SelectStage" Tag="1" Content="Light" Margin="2"/>
+        <Button Click="SelectStage" Tag="2" Content="Medium" Margin="2"/>
+        <Button Click="SelectStage" Tag="3" Content="Heavy" Margin="2"/>
+       </UniformGrid>
+      </StackPanel>
+      <StackPanel x:Name="ManualPanel">
       <TextBlock Style="{StaticResource Label}" Text="01   /   ARTWORK"/>
       <Button Content="Open artwork…" Background="#EDA05E" Click="OpenArt"/>
       <TextBlock x:Name="PackLabel" Text="Drop pack.json or a static index.json here." TextWrapping="Wrap" Margin="0,6"/>
@@ -109,6 +121,7 @@
         <Button Content="Clear pack" Margin="4,0,0,0" Click="ClearArt"/>
        </UniformGrid>
        <TextBlock Margin="0,8" Foreground="#EDA05E" TextWrapping="Wrap" Text="Fast view shows channels. UE uses the full stamp and profile. Height is a reference only."/>
+      </StackPanel>
       </StackPanel>
      </StackPanel>
     </ScrollViewer>
@@ -170,6 +183,7 @@
     <TextBlock x:Name="NameLabel" Foreground="#D0EAEC" FontSize="22" FontWeight="SemiBold"/>
     <TextBlock x:Name="Counts" Foreground="#ADBECE" Margin="0,4"/>
    </StackPanel>
+   <TextBlock x:Name="AtlasNotice" Text="Atlas pending · use live UE or render a still" Visibility="Collapsed" Background="#07171F" Foreground="#EDA05E" Padding="12,6" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,54" IsHitTestVisible="False"/>
    <Button x:Name="ResetButton" Content="Frame model  (F)" Click="Frame" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="20" Visibility="Collapsed"/>
    <TextBlock x:Name="Hint" Text="Drop a .mod file here" FontSize="22" Foreground="#B3C6D9" VerticalAlignment="Center" HorizontalAlignment="Center" IsHitTestVisible="False"/>
    <TextBlock Margin="22" Text="Left drag  Orbit      Right drag  Pan      Wheel  Zoom" VerticalAlignment="Bottom" Foreground="#A9BACC" IsHitTestVisible="False"/>

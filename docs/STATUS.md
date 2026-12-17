@@ -1,13 +1,29 @@
 ---
 title: SFC Modernization — Status Tracker
-updated: 2026-12-15
-checkpoint: Inspector function test accepted. Reconnect for MCP panning.
+updated: 2026-12-16
+checkpoint: Four GPU damage stages deployed and verified offline.
 tags:
   - sfc-modernization
   - project-status
 ---
 
 # SFC Modernization — Status Tracker
+
+## GPU damage stages, December 16
+
+The standalone inspector now has four stage buttons. [FCA checks](runs/2026-12-16-inspector-gpu-stages.md) measured 93-95 ms per live switch. Manual artwork remains available.
+
+## Inspector filtering and profiles, December 16
+
+The standalone viewer accepts both Progressive-01 profiles and filters colour and heat in linear light. [FCA stills and limits](runs/2026-12-16-inspector-filtering.md) cover both profiles and manual restoration. Damaged gameplay frame comparison remains open.
+
+## Prepared atlas inspection, December 16
+
+Open Damage → Load atlas + live UE on the copied FCA. [Three matched UE captures and verification](HANDOFF.md#standalone-atlas-playback-december-16) are ready for visual review. The stage buttons supersede playback. [MCP commands](../tools/model_inspector/README.md#matched-mcp-screenshots) include explicit PNG saves. Source changes remain local.
+
+## Static inspector widths, December 16
+
+The standalone inspector reads per-cell `width_m` from Scuffs indexes and keeps the 10 m preview for older cells. All 16 Scuffs-A-02 widths matched through the art MCP. [Offline and desktop checks](HANDOFF.md#static-inspector-widths-december-16) passed with saved profiles unchanged.
 
 ## Art inspector MCP, December 15
 
