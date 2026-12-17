@@ -7,7 +7,7 @@ The tracker is a sponsor-facing summary; the newest authoritative checkpoint bel
 
 ## GPU damage stages, December 16
 
-[Standalone deployment, timings and verification](runs/2026-12-16-inspector-gpu-stages.md) supersede the playback workflow below. Four buttons select resident UE stages. FCA took 93-95 ms across twelve final MCP switches. Manual MCP and all 54 protected hashes passed. Tools branch `codex/tools-maintenance` only. Reconnect clients for the revised schema. Matched gameplay comparison remains open.
+[Standalone deployment, timings and verification](runs/2026-12-16-inspector-gpu-stages.md) supersede the playback workflow below. Four buttons select resident UE stages. FCA took 93-95 ms across twelve final MCP switches. Manual MCP and all 54 protected hashes passed. Inspector source at `79ed8ca` includes static width support. The artwork release below is preserved. Reconnect clients for the revised schema. Matched gameplay comparison remains open.
 
 ## Inspector filtering and breakup profiles, December 16
 
@@ -38,6 +38,212 @@ Before the fix the 40 m fixture projected at 10 m. All 24 inspector tests now pa
 Deployed only tools/model_inspector/artwork.py (SHA-256 84dd681823ceead69c48e20de02cb8191d9ee68da872f3d34ea5230212d65911) over standalone base 3f67b6d. The revision file identifies the base. Original reader and adapted desktop check are in C:/Project/SFC-Inspector-Rollbacks/20261216-width-84dd6818. Preserve the patch on refresh until included in a release.
 
 The configured art stdio server exposed 11 tools and loaded FCA, Pilot-02 and Scuffs-A-02. All 16 static widths matched the manifest. The 40 m scrape gave different fast captures at 1× and 0.5×. Pan, orbit, two distinct 1430×1080 UE stills at 0° and 90°, exact A/B retrieval, live start/stop, close, reopen and disconnect passed. No viewer or UE process remained. All six profile files, appearance controls, MCP configuration and six Scuffs files matched their previous hashes. Reopen the pack in existing sessions. Artist review in task 4.6 remains open.
+
+## Progressive 01 reflection and Rupture A update — December 16
+
+[Progressive 01](../art/damage/README.md) now uses Light 06B, Medium 06B and Heavy 06C.1 for Rupture A. Four other cells received roughness adjustments only. The manifests, 36.32 m Rupture A frame and Scuffs A 02 are unchanged.
+
+The standalone UE FCA sweep covered seven light angles at 1×. At −180° with heat off, the fraction of sampled interior pixels at or above 190 luma fell from 39.5% to 4.5% for Light, 39.3% to 3.4% for Medium and 34.7% to 3.6% for Heavy. Each version used its own interior mask derived from a matte control. Offline checks covered DirectX normal and height projection, orientation, mipmaps and isolation of the revised cells. Live gameplay was outside this artwork review.
+
+## Damage art v1.0 — December 16
+
+[Progressive 01 and Scuffs A 02](../art/damage/README.md) contain the Review-04 progressive maps and the width-bearing scuff pack. Only the offline usage label was removed from the scuff manifest. Verified 36 progressive cells and 16 static marks against the source packs and checked all orientations. [The standing spec](../openspec/specs/progressive-damage-art/spec.md) includes all ten requirements. [Archived tasks](../openspec/changes/archive/2026-12-16-author-progressive-damage-stamps/tasks.md) are complete. Earlier private review notes describe the pre-release state. B–D frame tuning, static width support in the inspector and runtime layer integration remain separate.
+
+## Static scuff material review — December 16
+
+[Scuffs A 02 evidence](runs/2026-12-16-scuff-material-review.md) covers 16 independent static marks and 57 KCA preview frames. The [approved placement scales](../openspec/changes/archive/2026-12-16-author-progressive-damage-stamps/design.md#approved-scuffs-a-02-placement-scales) cover all 16 IDs. Carbon and blast-fan share 3×. The pack stays private. Main Codex owns layer persistence and occlusion through damage and repair. Review-04 remains the progressive reference with the revised Rupture B and Phaser C approved.
+
+## Progressive damage review — December 15
+
+[Set 01 review results](runs/2026-12-15-progressive-stamp-review.md) cover all 36 cells and 216 selected standalone FCA views. Review the nine B–D candidates and trial widths locally before promotion. A remains locked and row four empty. Static scuff persistence remains separate.
+
+## Rebuilt pilot qualification — December 15
+
+[Q01 results and local evidence](runs/2026-12-15-rebuilt-pilot-qualification.md). Nine direct projections and 80 offscreen UE frames checked. Neutralized 13 transparent Light Photon normals in a separate local pack. Keep FCA 152 on hold for chart repeat. Review Medium Photon progression and Light readability before expanding. No production or gameplay changes.
+
+## Phaser A Light 01 — December 15
+
+Local Phaser-Light-01/Clay.png, Phaser-A-Light-01.blend and FCA.png. Shallow continuous groove, no exposed internals or reversed bake samples. Reworked soot after first UE pass to break up the dark line. Final alpha coverage 650 versus 634 in the control. All three emission regions increase across tiers. Pilot-Phaser-L01.zip verified, only Light phaser-a changed. Standalone Inspector UE 5.8.4 captures under 10 and 190 degree offsets and wide views. Board reuses matched Medium 01 and Heavy 02. Fine relief fades in wide shots. Pending review, no gameplay run or production changes. Sessions closed.
+
+## Phaser A Medium 01 — December 15
+
+Local Phaser-Medium-01/Clay.png, Phaser-A-Medium-01.blend and FCA.png. Matched Heavy 02 placement. Clay showed a round pinhole and repeating cracks, revised before bake. All 7366 projected opening samples fit Heavy. Reprojected 99 normals including 81 backfaces. Pilot-Phaser-M01.zip passed validation. Matched standalone Inspector UE 5.8.4 views at 10 and 190 degrees. Revised first heat spot and rerendered. Board reuses Heavy 02 and retains existing Light. No gameplay or production changes. Sessions closed, awaiting visual review.
+
+## Phaser A Heavy Finish 02 — December 15
+
+Local Phaser-Bake-01/FCA-Tone02.png compares Pilot-Phaser-B02.zip with Bake 01. Reduced selected exposed metal RGB by up to 10.5%. Alpha and all other maps unchanged. Pack and ZIP checks passed. Four matched standalone Inspector UE 5.8.4 views on FCA, cooled 10 and 190 degrees, heated and wide. Preview closed. Pending review, production unchanged.
+
+## Phaser A Heavy Bake 01 — December 15
+
+Local Phaser-Bake-01/FCA.png compares Pilot-Phaser-B01.zip with Pilot-Rupture-L01. Study 03 baked at 1024 into the 43.64 m frame, 233 reversed samples reprojected including 186 backfaces. Reduced to 256. Only the heavy phaser-a cell changed. Heat revised to mask hardware, initial comparison retained as First-FCA.png. Pack and ZIP checks passed. Standalone Inspector UE 5.8.4 matched FCA snapshots, opposing light 10 and 190 degrees, heated and cooled close and wide views. Fin banks and cables survive close, small fittings merge at distance. Height reference only. No gameplay or production changes. Blender and UE closed. Pending art decision.
+
+## Phaser A Heavy clay study 03 — December 15
+
+Local Phaser-3D-03/Phaser-A-Heavy-03.blend and Review.png compare recessed fittings with Study 02. Retained the same rim and depth. Reloaded scene has one clay material and 417 connected interior objects by mesh contact, no detected plate intersections with hardware. Small fasteners merge at 256 px. Check fin brightness and room for heat during bake. Pending art review, no UE or production change. Blender closed.
+
+## Phaser A Heavy clay study 02 — December 15
+
+Local Phaser-3D-02/Phaser-A-Heavy-02.blend and Review.png compare Study 01 and 02 under matched lights. Peak +1.315 to +0.668 m. Lowest plate edge unchanged at -2.290 m. For plate faces with centres above 0.03 m, 95th percentile tilt fell from 66 to 53 degrees. No detected shell contact with internal objects on reload. Clay review added to AUTHORING.md and the OpenSpec delta for structural geometry. Pending visual decision and bake, no UE or production changes. Blender closed.
+
+## Phaser A Heavy clay study 01 — December 15
+
+Local SFC-Damage-Art-Review/Phaser-3D-01/Phaser-A-Heavy-01.blend and Review.png compare the Pilot-Rupture-L01 Phaser A Heavy control at 43.64 m with the new geometry. One uniform clay material, overhead opposing lights and low and detail views. No detected intersections between plate and internal objects on reload. Review the rolled lip and spray at 256 px. Pending visual decision, no bake or UE change. Blender closed.
+
+## Rupture A Light 01 — December 15
+
+Medium 01 accepted. Local Rupture-Light-01/Rupture-A-Light-01.blend and FCA.png compare Light 01 with Revision 06. Pilot-Rupture-L01.zip changes only Light rupture-a. Lower deck intact. Corrected 49 reversed normals including two backfaces. All 19,525 Light opening samples fit Medium and all 64,386 Medium opening samples fit Heavy. Pack checks and ZIP passed. Inspector UE 5.8.4 snapshots at 10 and 190 degrees cooled. Retested heated after narrowing the glow at 10 degrees. Matched Medium and Heavy captures reused. No gameplay run. Sessions closed. Pending Light review, production unchanged. Use finish.py directly for final heat, build.py recreates the initial study.
+
+## Rupture A Medium 01 — December 15
+
+Local Rupture-Medium-01/Rupture-A-Medium-01.blend and FCA.png. Pilot-Rupture-M01.zip changes only the Medium rupture-a cell in Pilot-Rupture-B02. One small secondary opening, bent unbroken beam, restrained char. Remapped 172 reversed normals including 27 geometric backfaces. Pack and ZIP verified. Six standalone Inspector UE 5.8.4 captures, 10 and 190 degree rig, plus matching Heavy 02 capture. Review right-hand heat between supports. Light remains the existing control. No gameplay run or production changes. Sessions closed.
+
+## Rupture A Heavy finish 02 — December 15
+
+Local Pilot-Rupture-B02.zip adds restrained patchy char to Heavy rim colour and roughness only. Alpha unchanged. Rupture-Bake-01/FCA-Char02.png compares B01 with B02 at 10 and 190 degrees cooled and 10 heated in standalone Inspector UE 5.8.4. Pack and ZIP verified, sessions closed. Pending art review. Production unchanged.
+
+## Rupture A Heavy Bake 01 — December 15
+
+Local SFC-Damage-Art-Review/Rupture-Bake-01/FCA.png compares Pilot-Rupture-B01.zip with Pilot-Photon-L01 Revision 06. Reprojected 413 negative-Z samples from geometric normals (91 backfaces oriented toward receiver) in corrected.f32. Preserved raw floats. finish.py stores weathering, cracks and heat layers. DirectX, 16-bit height at 4500 units/m, alpha, mip, cell isolation, progression and ZIP checks passed. Only the five heavy rupture-a maps changed within their cell. Five matched standalone Inspector UE 5.8.4 snapshots, 10 and 190 degree lighting, heat 0 and 5. No gameplay run. Sessions closed. Pending visual review, check heat uniformity. Production unchanged.
+
+## Rupture A Heavy raw bake 01 — December 15
+
+Study 05 preferred. Local SFC-Damage-Art-Review/Rupture-Bake-01 contains the bake copy, bake.py, raw 1024 float passes and probe.py with Projection.png. Receiver 36.32 m, cage 3.2 m, reach 11 m. Surface RGB stores height (-8 to +8 m), roughness and material group. Corrected flat hull smoothing in bake copy. Outer 16 pixels flat within 0.000036, zero height. Investigate 413 negative-Z samples before reduction (preview clamps only). Pending finish, alpha, heat and UE comparison. No pack changes.
+
+## Rupture A Heavy study 05 — December 15
+
+Local SFC-Damage-Art-Review/Rupture-3D-05/Rupture-A-Heavy-05.blend and Review.png replace radial strips with triangulated local folds. Matched 256 px and oblique renders show shorter highlights, some rounded folds. Shell spans -1.15 to +2.63 m, zero nonmanifold edges and no detected contacts with internals. Both lower openings pass 70/70 probes. Set future cage above 2.63 m and reach below -6.94 m. Pending geometry review. No bake or pack changes.
+
+## Rupture A Heavy study 04 — December 15
+
+Local SFC-Damage-Art-Review/Rupture-3D-04/Rupture-A-Heavy-04.blend and Review.png compare torn and folded plating with Study 03. Shell spans -1.20 to +2.375 m, zero nonmanifold edges and no detected contacts with internals. Both deck openings pass 70/70 probes to the lower bay. Pending review. Increase bake cage above 2.375 m and reach below -6.94 m. No UE run or pack changes.
+
+## Rupture A Heavy study 03 — December 15
+
+Local SFC-Damage-Art-Review/Rupture-3D-03/Rupture-A-Heavy-03.blend and Review.png show a buckled diagonal, torn crossmember and displaced conduits. Both secondary openings still pass 70/70 depth probes. Matched 256 px and opposite Blender views, pending art review. No bake, UE run or pack changes.
+
+## Rupture A Heavy study 02 — December 15
+
+Local SFC-Damage-Art-Review/Rupture-3D-02/Rupture-A-Heavy-02.blend and Review.png add two secondary deck breaches. Both 70-point ray grids reached the lower bay, down to -6.94 m. Reviewed overhead, 256 px and opposite angles. Pending art decision. Before baking exclude hidden Boolean cutters, extend the depth encoding and ray reach for the deeper deck. No pack changes or UE run.
+
+## Rupture A Heavy study 01 — December 15
+
+Ruptures next by user direction. Local SFC-Damage-Art-Review/Rupture-3D-01 contains Rupture-A-Heavy-01.blend, study.py and Review.png. Compared the lit 36.32 m model overhead and at opposite obliques with the Pilot-Photon-L01 rupture-a Revision 06 control at 256 px. Pending geometry review. Check straight supports and rim before baking. No UE test or pack changes.
+
+## Photon A Light 01 — December 15
+
+Medium Finish 05 approved. Local candidate C:/Project/SFC-Damage-Art-Review/Pilot-Photon-L01.zip. Photon-Light-01 contains Photon-A-Light-01.blend, Light-01-Bake.blend, scripts, validation.txt, Maps.png and FCA.png. Closed dent with four smaller pits. Light alpha matches the original pockmark exactly, emission unchanged. All 3,512 covered pixels matched the raw normal and height projection. Reader, ZIP, transformed slopes and unchanged cell checks passed. Medium and Heavy retained.
+
+UE 5.8.4 FCA comparison at 10 and 190 degree rig offsets shows subtle edge definition up close. Little difference at gameplay distance. Board reuses matched Medium 05 and Heavy 02 captures. Test sessions closed. No live runs. Light 01 approved after comparison, completing visual review of Photon A with Medium Finish 05 and Heavy Bake 02. Retain the original Light control. No production replacement.
+
+## Photon A Medium finish 05 — December 15
+
+Pilot-Photon-M05.zip changes only the strip of plate between the two Medium openings. Reduced colour, alpha, normal and roughness variation. Height and emission are byte-identical to M04. Offline projection, locality, reader and ZIP checks passed. See Photon-Medium-01/Finish05.png in C:/Project/SFC-Damage-Art-Review for matched FCA cooled 10 and 190 degree lighting and heated 10 degree views. Offscreen UE exited. Await visual review.
+
+## Photon A Medium finish 04 — December 15
+
+The user liked the geometry but found M03 resembled water damage. Preserve the 3D study and raw bakes. Pilot-Photon-M04.zip drops the previous outline and oval soot mask, uses baked folds for exposed edges and adds narrow 2D splits. Alpha-weighted area fell from 5,373 to 3,208 cell pixels. Offline checks passed. See Photon-Medium-01/Finish04.png and Maps04.png under C:/Project/SFC-Damage-Art-Review. Compared cooled light offsets 10 and 190 degrees and heated 10 degrees in standalone FCA UE. The cooled 190-degree control uses M02, which has the same cold maps as M03. Preview sessions exited. Review the revised finish before adoption.
+
+## Photon A Medium, Study 01 and Bake 03 — December 15
+
+Private candidate C:/Project/SFC-Damage-Art-Review/Pilot-Photon-M03.zip. Photon-Medium-01 contains Photon-A-Medium-01.blend, Medium-01-Bake.blend, the raw passes, scripts, validation.txt, Maps.png and FCA.png. The smaller diagonal dent exposes the same rack through a puncture and a secondary split. Reopened the source and checked 417 unchanged objects against Heavy Study 05. All 8,854 Medium opening samples fall within Heavy. Reader, ZIP, raw projection and transformed slope checks passed. Light, Heavy, unrelated stamps and scuffs unchanged.
+
+Standalone UE 5.8.4 on the FCA showed excess width in the old Medium and first finish. M02 narrowed the soot. M03 changed only the Medium emissive map for better occlusion behind wiring. M02 and M03 cooled images at 0 degrees matched exactly. Used M02 for the other three orbit views and opposite lighting, and prior matched controls for Light and Heavy. Alpha-weighted area in cell pixels progresses from 1,061 through 5,373 to 14,838. Static preview only. No live or production changes. Review the candidate before adoption. The Light study and repository validator remain open.
+
+## Progressive artwork scope — December 15
+
+Apply the [authoring workflow](../art/damage/AUTHORING.md) to all progressive tiers, including existing favourites. Keep scuffs as independent 2D surface artwork. Retain the original Photon A Light pockmark as the visual control. Start the next art pass with Medium against Light and Bake 02 Heavy. The fourth row remains undecided. No artwork was replaced in this planning update.
+
+## Structural damage workflow adopted — December 15
+
+Use the [authoring workflow](../art/damage/AUTHORING.md) for new structural damage. Preserve numbered 3D masters, bake registered passes, finish in 2D and review the exported pack on the FCA. Study 05 and Bake 02 are the process reference. R8.1 remains the control. Review Medium width and extend the pilot validator for direct normals before promotion. No pack or runtime changes in this documentation update.
+
+## Photon A Heavy bake 02 — December 15
+
+Private candidate C:/Project/SFC-Damage-Art-Review/Pilot-Photon-B02.zip. Keep R8.1 as control. Study 05 source hash unchanged. Photon-Bake-01 contains Heavy-05-Bake.blend, raw 1024 passes, scripts and both proof sets. Bake 01 had an opaque soot patch. Bake 02 uses variation from the R8.1 exterior, reduces soot opacity, lifts cold interiors and keeps independent heat behind the hardware. Optional fracture overlay omitted.
+
+Offline verification in validation.txt and Maps.png. Corrected source winding in the working copy and reoriented 68 remaining reverse samples before averaging. For this cell verify.py compares the direct Cycles normals to the projected surface instead of requiring exact finite differences from quantized height. Verified 4,679 interior pixels against raw projection and over 98% directional agreement on selected slopes including rotations and mirrors. Reader, registration, neutral gutters, mips and ZIP passed. Only the Heavy photon cell changes across five maps. Small hardware merges at 32 pixels.
+
+Standalone UE 5.8.4 FCA results in FCA-Post.png and Orbit.png. Four matched 35-degree elevations around the stamp, fixed camera with 10 and 190 degree light rig offsets, heated Heavy to Medium to Light snapshots at the same anchor. Medium reads broader than the new Heavy in some views. Static tier comparisons only. No live repair or gameplay qualification. Helpers exited. Review B02 with the user before adoption or expanding to Medium.
+
+## Photon A Heavy 3D study 05 — December 15
+
+Local Photon-3D-05/Photon-A-Heavy-05.blend under C:/Project/SFC-Damage-Art-Review. Cooled procedural wear across nine materials. Reopened offline and verified local transforms, mesh vertex and curve control positions against Study 04. Detail.png, A.png, B.png and Scale256.png use the study lighting. Some small fittings merge at stamp scale. Review the cooled look before the separate map bake. No heat, pack edits or UE run. Blender exited.
+
+## Photon A Heavy 3D study 04 — December 15
+
+Local Photon-3D-04/Photon-A-Heavy-04.blend under C:/Project/SFC-Damage-Art-Review. Additional recessed equipment, cable runs, relays and a segmented service flange. Reviewed Detail.png, A.png, B.png and Section.png. Reopened with 418 objects in 14 collections. All 378,722 hull vertex positions match Study 03 exactly. No shell contacts detected. Preserve the numbered sources and separate fracture overlay. Check detail at stamp resolution in 5.3. Temporary materials, no pack or UE changes. Blender exited.
+
+## Photon A Heavy 3D study 03 — December 15
+
+Local Photon-3D-03/Photon-A-Heavy-03.blend under C:/Project/SFC-Damage-Art-Review. Most of the rim folds inward with a few raised sectors. Radial fractures remain a separate optional overlay. Checked opposing views, Low.png and Section.png. Lowered a hidden frame mount. No shell intersections with interiors and no non-manifold skin edges detected. Reopened offline with 146 objects and nine collections. No crossings detected between nonadjacent triangles in the central 20 m square. Review this silhouette before 5.3. No pack edits or UE run. Blender closed.
+
+## Photon A Heavy 3D study 02 — December 15
+
+Preserve each editable Blender revision. Use C:/Project/SFC-Damage-Art-Review/Photon-3D-02/Photon-A-Heavy-02.blend for the next review. Reopened offline with 146 objects in nine collections. Study 01 hash unchanged. The bowed truss, service rack and manifold stay recessed. Checked A, B, Detail, Section and Plan. Keep radial cracks separate from the mesh. Review.html toggles a provisional cell-aligned Fractures.svg over Plan.png, off by default. Verified the toggle and closed both helpers. No stamp exports or UE runs. Confirm the look before 5.3.
+
+## Photon A Heavy 3D study 01 — December 15
+
+OpenSpec 5.2. Local C:/Project/SFC-Damage-Art-Review/Photon-3D-01 contains Photon-A-Heavy.blend, study.py, render.log, A.png, B.png, Plan.png and Section.png. Offline Blender 5.3.1 Cycles only. Inspected the opposing obliques, overhead and cutaway. The connected skin has 383,304 faces and zero non-manifold edges. The bent frame tops out 1.20 m below the original hull plane at the 29.6 m trial width. The rear transverse member still reads straight in the reverse view. Review the shape before the private bake in 5.3. Temporary neutral material only. R8.1 remains the control. No pack edits or UE or live verification. Blender exited.
+
+## Photon A Heavy Revision 8.1 — December 15
+
+QA03/Photon-R8.1.png and Pilot-Photon-R8.1.zip in C:/Project/SFC-Damage-Art-Review. Heavy only. A bent rib and conduits sit along the inner left wall of the largest void with local heat occlusion. Light and Medium match R8 byte for byte, alpha unchanged. Pilot, locality, below-neutral height and ZIP checks passed. Five matched UE previews, closed. Subtle at distance. No production changes.
+
+## Photon A Revision 8 — December 15
+
+Local visual review at C:/Project/SFC-Damage-Art-Review/QA03/Source-R8.png, Photon-R8.png and Compare-R8.png. Pilot-Photon-R8.zip uses the saved studies directly. Heavy matches resized B in RGBA, with C influencing relief. Medium matches resized C outside a localized puncture from B. Light unchanged from 03B. Twelve UE snapshots with fixed rig and moderate lift. Heavy openings still dark when cooled. Pilot and ZIP checks passed. All previews closed. No production edits.
+
+## Photon A Revision 7 — December 15
+
+Local visual review at C:/Project/SFC-Damage-Art-Review/QA03/Photon-R7.png and Compare-R7.png. Pilot-Photon-R7.zip combines the three concept studies. Medium shows a dent, split and small perforation. Heavy opens three dark voids with a short exposed support. Light matches Pilot 03B byte-for-byte. Other families unchanged. Twelve offscreen UE 5.8.4 captures with moderate lift and fixed rig, four opposing views of Medium and Heavy. Check cooled darkness and the jump in heated area before adoption. Pilot and ZIP checks passed. Inspector closed, no production changes.
+
+## Photon A Revision 6 — December 15
+
+Armor study for visual review only. C:/Project/SFC-Damage-Art-Review/QA03/Photon-R6.png shows the FCA orbit and heated progression. Compare-R6.png matches R5.1 framing. Pilot-Photon-R6.zip contains 17 verified pack files. Original Pilot 03B Light byte-identical, unrelated stamps unchanged. Medium and Heavy revised with separate heat patterns and fractured shoulders. Heavy heat has a bright central patch. Twelve offscreen UE 5.8.4 renders, fixed rig, moderate lift. Pilot checks passed, helpers closed. No production edits.
+
+## Photon A Revision 5.1 — December 15
+
+QA03/Photon-R5.1.png compares the marked Heavy edge with R5 at 270 degrees cooled and 0 degrees heated, plus three opposing cooled views. Local C:/Project/SFC-Damage-Art-Review/Pilot-Photon-R5.1.zip passed pilot and archive checks. verify51.py confirmed changes limited to Heavy Photon upper-right texture region, with unchanged emission including source coverage at emissive pixels. Light and Medium byte-identical. Use R51f renders for review. More hull shows through the edited corner. Inspector closed, no production changes.
+
+## Photon A Revision 5 — December 15
+
+Local review at C:/Project/SFC-Damage-Art-Review/QA03/Photon-R5.png and Pilot-Photon-R5.zip. Medium and Heavy have new overhead structure and independently placed heat. Light matches 03B byte for byte. UE 5.8.4 FCA placement moved clear of the bridge. Fixed rig, camera orbits at 35 degrees above the local tangent with opposing azimuths. Heavy was rerendered after correcting the atlas padding order. All 12 final shots verified, pilot checks and ZIP comparison passed. The crossmember is prominent at 270 degrees. No real parallax. Inspector closed. No production changes.
+
+## Photon A Revision 4.1 — December 15
+
+Local edge review at C:/Project/SFC-Damage-Art-Review/QA03/Photon-R4.1.png and Pilot-Photon-R4.1.zip. Only the lower-right region of the Medium and Heavy Photon cells changed. verify41.py checked original Light bytes and unchanged emissive pixels including alpha-weighted emission. Pack validation passed and ZIP contents verified. QA03/edge41.py produced the final six UE captures after two trial sets. Medium has a softer soot tail for review. All previews closed. No production changes.
+
+## Photon A Revision 4 — December 15
+
+Review QA03/Photon-R4.png and Pilot-Photon-R4.zip under C:/Project/SFC-Damage-Art-Review. Medium and Heavy return to distinct original silhouettes with recessed supports, feathered contact and softer relief. Original Light sheets match byte for byte. All emissive pixels and other families match 03B. Pack checks passed. Six new offscreen FCA renders in UE 5.8.4 with moderate lift. Light reuses the matching R3 controls. Bridge partly obscures Heavy at this placement. Inspector closed. Local candidate pending review.
+
+## Photon A Revision 3 — December 15
+
+User prefers the original Pilot 03B Light pockmark. Restored all five Light sheets byte-for-byte. Medium and Heavy use a shared recessed opening with broad attached plating, softer soot contact and different heat patterns. Compare QA03/Photon-R3.png in C:/Project/SFC-Damage-Art-Review with Pilot-Photon-R3.zip. Check the visual jump to Medium. Seven UE offscreen previews completed with moderate lift, inspector closed. Pack checks passed and pixels outside Photon preserved. Local review only.
+
+## Photon A Revision 2 — December 15
+
+Local visual candidate in C:/Project/SFC-Damage-Art-Review/Pilot-Photon-R2.zip and QA03/Photon-R2.png. New transparent breach with stepped decks and dark center, separate heat pockets and derived relief. Three tiers use one resized breach with changing heat and relief for review. Pilot checks passed, all pixels outside photon cells unchanged from 03B. Nine offscreen UE captures including three heated retakes to remove periodic stripes. Moderate probe only. Heavy overlaps the bridge edge. Await review before adoption. All helpers closed.
+
+## Pilot 03B family review — December 15
+
+Visual review only. Rupture A progression accepted. QA03/Progression.png and Families.png under C:/Project/SFC-Damage-Art-Review compare the three families at k = 0.25 using identical FCA placement and authored widths. 17 new UE 5.8.4 offscreen captures plus previous Rupture A controls. Heat 5 shows distinct growth at all tiers. Heat-off heavy median green at medium distance changed from 4 to 17 for rupture, 1 to 3 for phaser and 1 to 2 for photon. No changed pixels outside the projected marks. The diagonal lighting break disappeared with key shadows disabled. Photon heavy overlaps the raised hull edge in this placement. Recommend selective interior highlights for cooled Phaser A and Photon A pending review. No pack or production changes. Inspector closed.
+
+## Rupture A midtone trial — December 15
+
+See C:/Project/SFC-Damage-Art-Review/QA03/Lift.png, liftstats.txt and lift.py. Local UE 5.8.4 probe only. Before compositing damage diffuse, lerp linear RGB c toward c/(k+(1-k)*c) using saturate(4*Mask-3). Single active tier at weight 1. Neutral k=1 matched the original. Moderate .25 and strong .125 brought medium opaque median green from 4 to 17 and 30. Across heavy FCA close, medium, framed, grazing and hot shots neither changed any pixel outside the stamp or below sampled alpha 190/255. Emission-only images were byte identical. Grazing light has an existing sharp diagonal break. User approved the moderate lift (k = 0.25) for Pilot 03B Rupture A. Keep the authored maps unchanged. Check tier blending with coverage independent of transition weight before production use. No game, installed inspector or pack changes.
+
+## Rupture A render diagnosis — December 15
+
+Pilot 03B remains frozen locally. QA03/Stages.png and stats.txt in C:/Project/SFC-Damage-Art-Review compare the same FCA heavy placement with heat, GI and reflections off. An isolated 3f67b6d6 inspector build toggled capture lighting and tone mapping directly. Its default output matched the installed UE 5.8.4 snapshot byte for byte. Ignore trace-middle-unlit and trace-middle-lit, since console flags had no effect. Use probe-middle-* from capture.py. The color tile matched the prepared upload bytes after reversing padding and orientation. Across 6,820 projected pixels with alpha at least 250, median green values on a 0–255 scale were 42 estimated source, 48 unlit without tone mapping, 28 lit without tone mapping, 4 final. The unlit view includes material response. Global metallic zero yielded 8 final and changed the hull. Test damage-only midtone control next, preserving the soot edge, heat and clean hull. No gameplay verification or production edits.
+
+## Rupture A visibility candidates — December 15
+
+Local only, awaiting visual review. See C:/Project/SFC-Damage-Art-Review/QA03/Review.html and Pilot-03B.zip. Pilot 02 stays approved. The first pass remained dark. Prefer 03B for review. It lifts interior ribs and broken highlights and reduces faint soot opacity. All three rupture tiers passed offline pack checks. Heat, height and normal files match Pilot 02 byte for byte. Other stamp families are unchanged. 22 offscreen UE 5.8.4 renders covered heavy FCA and KCA close, medium and framed with emission off plus matched FCA heat and grazing controls. The distant FCA scar still reads mostly as a silhouette. Closed render processes. No gameplay or candidate seam retest. Decide whether to adopt the brighter treatment before propagating it.
+
+## Damage art Pilot 02 — December 15
+
+[Technical review](runs/2026-12-15-pilot-02-qualification.md) completed on the artwork branch. Local gallery at C:/Project/SFC-Damage-Art-Review/QA02/Review.html. Approved pack preserved. All nine progressive marks rendered in the standalone inspector. Refit the light rupture at 152 for review only. The original and new marks need independent placement. Confirm production sizing and the fourth row before expanding. A single-stamp inspector cannot demonstrate independent scuff persistence. No live run. Viewer closed.
 
 ## Art inspector MCP, December 15
 
