@@ -6,7 +6,7 @@
   "Description": "Development-only inspection of existing SFC rendering paths through Epic toolsets.",
   "EditorOnly": true,
   "EnabledByDefault": false,
-  "CanContainContent": false,
+  "CanContainContent": true,
   "Modules": [{"Name":"SFCEditorTools","Type":"Editor","LoadingPhase":"PostEngineInit","TargetAllowList":["Editor"]}],
   "Plugins": [{"Name":"SFCBridge","Enabled":true},{"Name":"ToolsetRegistry","Enabled":true}]
 }

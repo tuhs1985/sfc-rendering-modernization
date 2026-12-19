@@ -3,14 +3,14 @@
 #include "ToolsetRegistry/ToolsetDefinition.h"
 #include "SFCDamagePreviewToolset.generated.h"
 
-/** Inspect the production damage material on one captured ship in disposable PIE. */
+/** Inspect the prepared ship layout or original SFC fallback in disposable PIE. */
 UCLASS(BlueprintType, Hidden)
 class USFCDamagePreviewToolset : public UToolsetDefinition {
     GENERATED_BODY()
 public:
-    /** Apply original damage through the existing adapter. No assets or settings are saved.
+    /** Apply or repair damage using the layout staged at editor startup. Read damage_source after each call.
      * @param Tier Use -1 for undamaged, 0 light, 1 medium, 2 heavy. Lower values also demonstrate repair.
-     * @param Manifest Absolute existing sfc.damage-originals.v1 manifest for original game maps.
+     * @param Manifest Use auto for the staged originals fallback, or an absolute sfc.damage-originals.v1 manifest.
      * @return JSON with success/error and applied damage state. Requires one captured ship in PIE.
      */
     UFUNCTION(meta=(AICallable), Category="SFC Development")

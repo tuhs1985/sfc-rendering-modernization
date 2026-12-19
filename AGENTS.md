@@ -65,6 +65,9 @@ For a small edit, update only the records affected by that edit.
 
 ## Game installations and runtime
 
+- For Unreal Editor work, follow the [development connection check](docs/UE_MCP.md#start-and-connect) before native calls and after reconnecting. Use only `sfc-unreal-dev` for SFC. Stop on a target mismatch. Keep editor automation out of normal play.
+- For ship rendering work in the editor, [retrieve the SFC guide](docs/UE_MCP.md#discover-sfc-guidance) from the verified registry. Ask before taking control of the desktop.
+
 - Treat the accepted SFC installation and original game assets as read-only. Use the verified test copy and the repository launchers for live integration work. Consult the [README](README.md) for setup and launch commands.
 - Preserve client, proxy, dependency, and graphics configuration checks. Investigate failed preflights through the documented preparation or recovery path. Keep game-saved player names in the test copy. Compare other protected settings against the independently verified baseline.
 - Preserve user appearance settings and saved preferences. Normal play uses the untimed launcher with bounded recording. Use timed tests or additional capture flags for a specific diagnostic question.
