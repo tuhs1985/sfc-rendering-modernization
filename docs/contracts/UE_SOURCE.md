@@ -178,13 +178,15 @@ GPU return to the native game pool remains a later boundary.
 
 ## Explicit read-only live parent
 
-The separate inspection window displays the tactical target as opaque RGB using
-public Slate `IgnoreTextureAlpha`, centered with uniform aspect-fit scaling.
-Its black panel masks the unrelated default UE viewport. This is presentation
-only: capture inverse-opacity alpha, source viewport offsets, camera and native
-GPU output semantics remain unchanged. `SFCInspectionCheck` is an explicit
-diagnostic actual-widget pixel test; it adds no readback to normal inspection.
-See the [inspection record](../runs/2026-11-23-codex-ue-inspection-display.md).
+The editor and standalone inspection views center the tactical target with
+uniform aspect-fit scaling. Both the lit LDR target and the reference path
+already contain display RGB. Only the ship brush uses Slate `NoGamma` and
+`IgnoreTextureAlpha` to preserve those values and display the ship as opaque.
+The black backing, Exit control, captured inverse-opacity alpha, camera,
+viewport offsets and native GPU export keep their existing behaviour.
+`SFCInspectionCheck` reads the widget and target only during diagnostics.
+See the [inspection record](../runs/2026-11-23-codex-ue-inspection-display.md)
+and the [colour comparison](../runs/2026-12-19-preview-brightness.md).
 
 `source_service.py` is selected only by the development UE observation launcher.
 It reuses the ordinary session's startup, verified copied-game process, native

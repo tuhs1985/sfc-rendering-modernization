@@ -2,6 +2,26 @@
 
 **Baseline:** merged alpha `e450c30`, reviewed November 14, 2026. This document is the entry point for renderer integration. The linked code defines the exact layouts and accepted behavior of the pinned build. The current interfaces are experimental and versioned in the repository. A third-party renderer currently needs a source-level adapter.
 
+## Optional UE damage selection
+
+The v2 selection may specify 1–4 ship variants, default 1. The adapter reserves a layout by session, normalized model path and owner epoch. The existing surface key includes the lookup payload. Preserve distinct keys even when geometry is shared. Retiring an owner releases its reservation while qualified fragments use the exact parent revision. [Procedure and limits](runs/2026-12-16-layout-variants.md).
+
+## UE editor damage preview (development only)
+
+The [editor launcher](UE_MCP.md#damage-inspection-and-orbit) reuses the
+inspector selection reader and the production surface definition. A single
+captured intact MOD can bind a prepared layout at startup. The launch record
+identifies the selection, model hash, sheet and lookup hashes, one-based
+layout and surface key. Each `SetDamageLevel` reply identifies the applied
+source and severity. The existing tier range −1 to 2 maps to stage 0 to 3.
+An unbound surface uses the original damage maps. A mismatched bound key or
+partial sheet set fails the check. Restart the editor for new layout inputs.
+This adds no game packet fields, dependencies or changes to owner assignment.
+
+The editor and standalone preview share a [display-only brush](runs/2026-12-19-preview-brightness.md).
+It displays the target's existing RGB encoding once and ignores inverse
+opacity. Native colour, depth, ownership and alpha retain their wire semantics.
+
 ## Standalone inspector only
 
 The staged inspector uses a private 140-byte little-endian file request containing sequence and generation (two uint32 values), view (16 doubles) and damage stage (uint32, 0–3). Only camera changes may use the existing 136-byte shared pose path. The inspector applies the stage before capture and reports the matching sequence. Reload the scene for changed assets. Deploy the Python worker and staged UE runtime together. This diagnostic path does not change the game bridge or D3D9 payload.
@@ -807,8 +827,16 @@ The optional [v2 damage library](DAMAGE_ATLAS.md) operates after base publicatio
 The UE adapter verifies the model, geometry level, family and layout inputs.
 It stages immutable corner coordinates, a lookup and optional artwork planes.
 Owner, revision and source identity still govern delivery. Qualified fragments
-can use a prepared parent mapping. Missing or ambiguous matches retain ordinary
-drawing and do not authorize suppression. The current consumer selects variant zero.
+can carry the staged parent layout in their initial definition. The poller selects
+candidates by parent epoch. The worker requires a unique piece range and ordered
+geometry match. Missing or ambiguous matches retain deferred checks and ordinary
+fallback. Each binding keeps its owner’s selected variant across geometry reuse.
+
+The optional UE parent surface field `ue_break_preload` lists content digests.
+Each session-local .warm file describes geometry and materials. Its image pack
+may name the retained parent content. No entry creates a source owner or draw.
+A live piece must still pass normal source admission. Its exact content determines
+reuse and its owner determines damage. No change to the game DLL or wire layout.
 
 Optional breakup lighting starts on the first renderable linked fragment.
 A parent-scoped clock advances with sibling motion. Stationary debris can

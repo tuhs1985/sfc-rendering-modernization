@@ -4,6 +4,150 @@ Sponsor-facing current work and parked items: [status tracker](STATUS.md).
 Diagnostic tools, triggers, limits and known pitfalls: [diagnostic reference](DIAGNOSTICS.md).
 The tracker is a sponsor-facing summary; the newest authoritative checkpoint below controls technical work.
 
+## December 19 — Preview brightness corrected
+
+[Comparison and checks](runs/2026-12-19-preview-brightness.md) · [Procedure](UE_MCP.md#compare-a-captured-ship-with-the-inspector).
+The `codex/damage-layout-variants` branch starts at `b14cc35`. Keep it
+separate from master until sponsor approval. The shared inspection brush
+skips a second display conversion.
+Both prepared FCA layouts and the original maps passed. Compare actual
+captures in `artifacts/ue-foundation/mcp-development/brightness/compare.html`.
+The standalone inspector already returned the correct raw RGB.
+
+Editor and Shipping rebuilt. All four native qualifications, GPU exchange
+and both untimed preflights passed. The editor and listener are closed.
+Settings matched the original hashes. No live SFC run. Ask before desktop
+control. Next on approval is [5.3c](../openspec/changes/automate-library-damage-layouts/tasks.md).
+Start with the [shared asset selection rules](../openspec/changes/automate-library-damage-layouts/design.md#53--enhancement-preparation-and-launcher).
+Check the same inputs in the inspector and gameplay resolver. Change one
+texture, remove a fragment and interrupt an update. Verify that unaffected
+assets stay usable and the previous selection can be restored.
+
+## December 19 — Prepared editor damage verified locally
+
+[Editor atlas evidence](runs/2026-12-19-editor-atlas.md) · [Procedure](UE_MCP.md#damage-inspection-and-orbit).
+Primary checkout `codex/damage-layout-variants` at `b14cc35` with
+uncommitted changes. The normal development launcher uses the cached FCA
+and prepared layout 1 here. Both Progressive-01 layouts and automatic
+original fallback passed damage and repair. Check the actual source
+and key on each reply. Use originals for fallback checks only. The
+separate preview brightness limitation remains open.
+
+All 46 protected files matched. The test editors and listener are closed.
+No gameplay or inspector binaries changed. Ask before taking desktop
+control. Next on approval, check `git status --short` and resume
+[5.3c](../openspec/changes/automate-library-damage-layouts/tasks.md) on
+the add-on manifest, dependency and mod order, runtime identity and rollback.
+
+## December 19 — Unreal tooling phase 5 complete locally
+
+[FCA qualification](runs/2026-12-19-unreal-closeout.md) · [Editor workflow](UE_MCP.md).
+The primary checkout is on `codex/damage-layout-variants` at `b14cc35`
+with uncommitted work. Fresh editor guide discovery, original damage
+progression and repair, standalone GPU exchange, packaged startup and
+both normal preflights passed. The test editor and listener are closed.
+All 46 protected files matched. No new sponsor gameplay run.
+
+Use raw frames to judge colour. Intact FCA outputs agreed within one
+RGB level. The brighter preview widget needs a separate presentation
+check. Avoid compensating with saved lighting or gameplay output.
+
+Next on approval, check `git status --short` and resume
+[5.3c](../openspec/changes/automate-library-damage-layouts/tasks.md).
+Define the add-on manifest, dependencies, mod ordering and runtime identity.
+Test invalidation, missing inputs and rollback with both consumers.
+Ask before taking desktop control. UE 5.9 remains parked.
+
+## December 19 — Unreal tooling phase 4 complete locally
+
+[Fresh discovery evidence](runs/2026-12-19-unreal-guidance.md). The primary
+checkout at `b14cc35` on `codex/damage-layout-variants` has uncommitted work.
+The editor plugin adds a ship rendering guide. Fresh commandlets resolved
+the exact text through the engine registry. The 11 existing skills and all
+46 protected files matched. Leave the older editor alone. Ask before taking
+control of the desktop or opening a floating preview.
+
+Next on approval is [5.1](../openspec/changes/consolidate-unreal-development-tooling/tasks.md).
+Check Git status and verify offline FCA input identities, profile hashes and
+player package independence. Use the recovered scene and originals manifest
+from [Phase 2](runs/2026-12-19-unreal-capabilities.md). At the next fresh
+development editor startup, [verify the session](UE_MCP.md#start-and-connect)
+and [retrieve the guide](UE_MCP.md#discover-sfc-guidance) before preview work.
+Enhancement library work remains at 5.3c.
+
+## December 19 — Unreal tooling phase 3 complete locally
+
+[Comparison and reproduction](runs/2026-12-19-unreal-responsibilities.md).
+Primary checkout `codex/damage-layout-variants` at `b14cc35` with local edits.
+All 55 matched checks and the repeat preview passed. The editor rejects
+prepared atlases even after warming the original library. The inspector
+owns atlas playback. Its installed adapter currently exposes only layout 1.
+All 46 protected files matched, including eight profiles.
+
+PIE stopped. The development editor was left open to avoid taking focus.
+Ask before controlling the desktop. Check Git status and [verify the current
+session](UE_MCP.md#start-and-connect) before calls. Next on approval is
+[4.1](../openspec/changes/consolidate-unreal-development-tooling/tasks.md).
+Start with `AgentSkillToolset.ListSkills` and inspect existing guidance.
+Resume 5.3c after tooling.
+
+## December 19 — Unreal tooling phase 2 complete locally
+
+[Capability evidence](runs/2026-12-19-unreal-capabilities.md). Primary checkout
+`codex/damage-layout-variants` at `b14cc35` with local changes. Preserve those
+changes and the eight saved profiles. The editor and port 18058 are closed.
+Native SFC calls passed and eight automation results matched unattended.
+Check reports even on exit 0. The level-name query and play-mode LOD query
+remain unreliable. The Live Coding toolset is optional.
+
+Next on approval is [3.1](../openspec/changes/consolidate-unreal-development-tooling/tasks.md).
+Follow the [connection check](UE_MCP.md#start-and-connect) with
+`--scene` pointing at the absolute path of
+`artifacts/ue-foundation/mcp-development/phase2-dec19/preview/scene.json`.
+Use the original manifest named in the evidence record. Compare native and
+guarded calls on matching inputs. The old December 10 scene lacks companion
+files. No operation has been retired. Resume 5.3c after tooling.
+
+## December 19 — Unreal tooling phase 1 complete locally
+
+[Connection record](runs/2026-12-19-unreal-connection.md). Stay in the primary
+checkout on `codex/damage-layout-variants`. Preserve its uncommitted work.
+The SFC editor and port 18058 are closed. Use the [verified startup](UE_MCP.md#start-and-connect)
+before new editor calls. Native discovery passed in fresh isolated clients on
+both launches. This chat's native tools did not hot-refresh.
+
+Next on approval is [phase 2.1](../openspec/changes/consolidate-unreal-development-tooling/tasks.md)
+to compare registered toolsets with the December 10 inventory and check
+SFC-specific calls. Resume 5.3c after the separate tooling change.
+
+## December 17 — Compiled development launcher and enhancement audit
+
+[5.3a–b evidence and desktop review](runs/2026-12-17-enhancement-readiness.md). Use the publish script after UI changes. Both normal entry points now launch the installed binary without rebuilding. Eight profile hashes unchanged. The current builder is damage-only. Next implement 5.3c shared add-on identity and mod resolution before moving reusable gameplay preparation offline. Portable packaging and full UI verification remain open.
+
+## December 17 — 5.2 accepted
+
+The sponsor accepted the residual swap. [5.3](../openspec/changes/automate-library-damage-layouts/tasks.md) is next. Reuse qualifying GPU evidence where applicable and verify a clean package without developer paths or captures, wrapper-local writes, rollback and game/profile hashes. The development launcher checks alone do not establish portability.
+
+## December 17 background BRK preload
+
+[Standalone results and live check](runs/2026-12-17-layout-arrivals.md#background-brk-preload). Active FCA and LPFT prepared, UE 5.8.4 Shipping rebuilt, both preflights passed. [Two live missions](runs/2026-12-17-layout-arrivals.md#live-preload-check) confirmed 12/12 hits and correct first bindings. Player reported a nearly imperceptible swap. FCA suppression recovered in 190 ms. See the first LPFT visibility caveat before drawing timing conclusions. No commit requested.
+
+## December 17 prepared breakup
+
+[Offline mappings and first UE admission](runs/2026-12-17-layout-arrivals.md#prepared-breakup). Both layout variants tested against saved FCA and LPFT fragments. Standalone FCA first UE binding passed with staged parent fixture. Active two-model selection unchanged, two prepared caches added. Both launcher preflights passed. [Live checkout](runs/2026-12-17-layout-arrivals.md#live-fragment-startup) confirmed correct first UE bindings but a visible native interval. Next investigate preloading fragment geometry and materials with the parent. After damage, discuss offline UE model and texture preparation.
+
+## December 17 delayed arrival
+
+[Instrumented replay and checkout](runs/2026-12-17-layout-arrivals.md) passed standalone and launcher preflight. Local changes only. Review the next two-mission run for owner retirement and layout reuse. First gameplay confirmed late LPFT assignment and release. [LPFT breakup fell back on all 16 fragments](runs/2026-12-17-layout-arrivals.md#first-live-checkout-one-mission). [Two-mission reset passed](runs/2026-12-17-layout-arrivals.md#two-missions-in-one-process). Next investigate the FCA fragment fallback interval before custom binding.
+
+## December 17 launcher recovery
+
+[Standard GPU and lighting checks refreshed](runs/2026-12-16-layout-variants.md#december-17-calibration-preflight). Profiled untimed preflight passed. Two layouts per FCA and LPFT now active. [Active selection proof](runs/2026-12-16-layout-variants.md#december-17-active-selection) passed. Sponsor confirmed distinct patterns at breakup in game. All eight saved pieces passed replay again. Recording off, no per-owner live trace. Mission restart remains open.
+
+## Multiple damage layouts, December 16
+
+Local uncommitted work on codex/damage-layout-variants from b14cc35. [Offline and standalone checks](runs/2026-12-16-layout-variants.md) passed for two different FCA layouts, repair and offline fragment inheritance. At the original checkpoint the selection still had one layout. Next verify interactive inspector switching and play two FCAs through destruction and mission restart. Keep 5.2 open.
+
 ## Engine and inspector integration, December 16
 
 Combined engine checkpoint d094ad3 with artwork and inspector through eaec94c.

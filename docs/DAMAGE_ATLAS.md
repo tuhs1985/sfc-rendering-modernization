@@ -4,6 +4,16 @@ The **sheet** holds artwork. A **stamp** is one named injury with light, medium 
 
 This describes the UE Progressive-01 path. The original SFC artwork remains available separately.
 
+## Preview with the captured camera
+
+The [UE editor preview](UE_MCP.md#damage-inspection-and-orbit) reads the
+inspector's active pack and the selected intact ship layout. It sends the
+lookup and nine material planes through the existing UE surface loader.
+Select a layout at editor launch and vary severity during play in editor.
+Use the inspector for manual stamps. Check the returned source before
+judging colour or placement. The original SFC fallback has different art,
+including grayscale illumination on the FCA.
+
 ## From artwork to hull
 
 1. **Read the pack.** The manifest pairs a stable stamp ID and physical width in metres with a crop shared by all three levels or one crop per level. Keep the art registered and the aspect ratios consistent. Colour and explicit alpha define appearance and coverage. Emission supplies heat separately from the ship's lights. Roughness controls highlights. Optional relief data supplies normals and height for shading without cutting holes in the mesh.
@@ -42,3 +52,15 @@ First proof on the FCA: add one stamp in a working copy, pin a site and its firs
 - [Pack reader](../tools/ue_wrapper/damage_cards.py) and [material identity and GPU sheets](../tools/ue_wrapper/library_cards.py)
 - [Surface placement](../tools/ue_wrapper/card_placement.py) and [triangle lookup](../tools/ue_wrapper/library_atlas.py)
 - [Binding, selection and fallback](../tools/ue_wrapper/damage_selection.py) and [offline progression viewer](../tools/ue_wrapper/view_progressive_damage.py)
+
+## Prepared breakup
+
+Prepare reads sibling *_brk.mod files once per intact model and LOD, independent of layout variant. The optional .break file under the add-on library is keyed by intact and breakup file hashes, level and format version. It records the oriented parent corner indices and a fingerprint of each piece's positions and ordered corners. A uniform scale and translation are fitted from shared normal/UV anchors. Only uniquely matched 3D triangles transfer. Unmatched triangles use the atlas no-paint address. A piece needs at least half its faces verified.
+
+The background library worker resolves the indices against the chosen parent's atlas. The initial fragment definition can include that layout immediately. Geometry references remain neutral across owners. Missing or changed inputs retain the existing deferred path. No preparation runs at game launch. The inspector uses the same intact atlas. A future debris preview should consume these same piece mappings.
+
+## Optional fragment preload
+
+Offline preparation stores the compiled ordered geometry, projected damage coordinates and BRK material names in a digest-checked .brkmesh alongside the .break mapping. During parent surface preparation the worker resolves names against actual parent images and creates session-local neutral .warm definitions. Reordered BRK slots are expected. Missing or ambiguous associations skip speculative loading. A changed image or mesh changes the content identity.
+
+After accepting a parent layout, UE dispatches one speculative load at a time when regular requests and jobs are empty. File parsing is asynchronous. UE creates mesh and material resources on its game thread and reuses verified textures. A cache hit is never a source binding. Only a real fragment packet supplies a drawable owner, pose and damage assignment. The inspector shares the resulting material and atlas semantics. Queue scheduling is specific to the live registry.

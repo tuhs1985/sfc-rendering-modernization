@@ -24,7 +24,10 @@ public:
         if(Source.X<=0||Source.Y<=0||Available.X<=0||Available.Y<=0)return Layer;
         const float Scale=FMath::Min(Available.X/Source.X,Available.Y/Source.Y);
         const FVector2f Size=Source*Scale,Offset=(Available-Size)*.5f;
-        FSlateDrawElement::MakeBox(Elements,Layer+1,Geometry.ToPaintGeometry(Size,FSlateLayoutTransform(Offset)),Image,ESlateDrawEffect::IgnoreTextureAlpha);
+        // Both FinalColorLDR and the reference path already store display RGB
+        // in the UNORM target. Only the ship brush must skip Slate's encoding.
+        constexpr auto Effects=ESlateDrawEffect::IgnoreTextureAlpha | ESlateDrawEffect::NoGamma;
+        FSlateDrawElement::MakeBox(Elements,Layer+1,Geometry.ToPaintGeometry(Size,FSlateLayoutTransform(Offset)),Image,Effects);
         return Layer+1;
     }
 private:

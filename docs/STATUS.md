@@ -1,13 +1,76 @@
 ---
 title: SFC Modernization — Status Tracker
-updated: 2026-12-16
-checkpoint: FCA damage and breakup accepted. Four inspector stages available. Broader qualification remains open.
+updated: 2026-12-19
+checkpoint: UE preview brightness fixed and verified against raw FCA renders. Settings unchanged. Next is 5.3c.
 tags:
   - sfc-modernization
   - project-status
 ---
 
 # SFC Modernization — Status Tracker
+
+## Preview brightness, December 19
+
+The [corrected preview](runs/2026-12-19-preview-brightness.md) matches the
+raw ship render within one RGB level on average across all 21 editor views.
+Both prepared layouts, the original maps, GPU handoff and launcher checks
+passed. Settings are intact. Next on approval is [5.3c](../openspec/changes/automate-library-damage-layouts/tasks.md).
+
+## Prepared damage preview, December 19
+
+The [UE editor preview](runs/2026-12-19-editor-atlas.md) uses the new
+damage sheets. Both FCA layouts progressed and repaired correctly.
+A missing layout loaded the original artwork. Saved settings are intact.
+The brightness follow-up is recorded above.
+
+## Unreal tooling qualification, December 19
+
+The [FCA check](runs/2026-12-19-unreal-closeout.md) verified damage and
+repair in the editor. With the editor closed, the packaged player, GPU
+exchange and both preflights passed. Saved settings were unchanged.
+This run identified the preview brightness issue. No fresh gameplay run.
+
+## Unreal project guidance, December 19
+
+[Phase 4 passed](runs/2026-12-19-unreal-guidance.md). Fresh Unreal sessions
+found and returned the SFC ship rendering guide alongside 11 existing skills.
+All profiles are unchanged. The already-running editor kept its old registry.
+Next are offline checks of the FCA inputs and the player package.
+
+## Unreal editor and inspector roles, December 19
+
+[Phase 3 passed](runs/2026-12-19-unreal-responsibilities.md).
+The clients agreed on 55 checks. The editor now rejects atlas requests
+instead of silently applying original artwork. Use the Model Inspector
+for prepared layouts. The installed copy exposes the first layout.
+All saved profiles are unchanged. A matched render comparison remains
+part of Phase 5.
+
+## Unreal editor capabilities, December 19
+
+[Phase 2 passed](runs/2026-12-19-unreal-capabilities.md). The editor exposed
+26 toolsets, including the SFC extension. All eight SFC tests matched the
+unattended run. The recovered FCA preview worked and the launcher now catches
+missing image files before startup. Live Coding remains optional. All eight
+profiles are unchanged.
+
+## Unreal development connection, December 19
+
+[Phase 1 passed](runs/2026-12-19-unreal-connection.md) on two editor launches.
+Fresh Codex clients rediscovered the SFC endpoint. Incorrect and stale targets
+were rejected. The editor is closed and all eight appearance profiles are unchanged.
+
+## Breakup preload, December 17
+
+[Standalone results](runs/2026-12-17-layout-arrivals.md#background-brk-preload). The FCA median fell from 119 to 42 ms per piece with similar initial ship timing. [Two live missions](runs/2026-12-17-layout-arrivals.md#live-preload-check) confirmed all 12 pieces used prepared resources.
+
+## Delayed admission, December 17
+
+[Standalone UE confirmed the late FCA received the unused layout](runs/2026-12-17-layout-arrivals.md). The first ship retained its layout. Two-mission reset passed. [Prepared breakup](runs/2026-12-17-layout-arrivals.md#prepared-breakup) passed first UE binding. [FCA startup gap](runs/2026-12-17-layout-arrivals.md#live-fragment-startup) remains open.
+
+## Multiple damage layouts, December 16
+
+[Two layouts per model](runs/2026-12-16-layout-variants.md) passed offline on FCA and LPFT. Two FCAs used distinct layouts in standalone UE. Local branch only. The gameplay and art selections remain unchanged.
 
 ## Engine integration, December 16
 
