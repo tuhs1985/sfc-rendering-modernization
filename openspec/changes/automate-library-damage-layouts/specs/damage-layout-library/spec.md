@@ -164,3 +164,33 @@ The generator SHALL support distinct stamp dimensions and aligned artwork across
 - **WHEN** an artwork pack is missing, invalid or incomplete
 - **THEN** the launcher SHALL explain the failure, preserve the previous selection and allow original SFC damage
 - **AND** disabling the optional library SHALL leave the game, saved profiles and previous supported workflow usable
+
+### Requirement: Prepared UE enhancements and selectable overrides
+
+The wrapper SHALL offer an explicit incremental build for installed assets, use verified prepared resources during play, and restrict conversion to assets with no usable prepared equivalent. The wrapper SHALL preserve original game files, profile settings and previously working prepared data across a failed build.
+
+#### Scenario: Prepared ship enters play
+
+- **WHEN** matching prepared geometry, textures, materials, damage and breakup resources exist
+- **THEN** gameplay loads them without repeating offline generation and verifies live ownership before replacing any drawing
+
+#### Scenario: A mod changes one asset
+
+- **WHEN** the player changes an override or replaces an installed model
+- **THEN** the resolver prioritizes valid selected overrides and reuses unaffected generated resources
+- **AND** unavailable or incompatible data uses a bounded fallback for that asset with native drawing retained when necessary
+
+#### Scenario: Preparation is interrupted
+
+- **WHEN** a build is cancelled or cannot finish
+- **THEN** the previous selection remains usable and the launcher reports completed, reused and remaining work
+
+### Requirement: Compiled player launcher
+
+The distributed launcher SHALL run without a compiler, development checkout or Codex runtime. It SHALL distinguish normal play, preparation, mod selection and advanced tuning, and preserve saved profiles unless the user explicitly saves.
+
+#### Scenario: First use and repeat use
+
+- **WHEN** a player opens the extracted launcher
+- **THEN** the launcher shows readiness, the active selection and available build or play actions without compiling or silently rebuilding assets
+- **AND** the player can inspect progress, cancel a build and recover from missing data without manually editing configuration files

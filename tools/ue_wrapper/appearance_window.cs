@@ -222,7 +222,7 @@ internal sealed partial class AppearanceForm : Form
     readonly TabControl tabs=new TabControl { Dock=DockStyle.Fill };
     FeatherRangeBar featherRange;
     readonly Dictionary<string,TabPage> sectionPages=new Dictionary<string,TabPage>();
-    readonly TextBox status=new TextBox { Dock=DockStyle.Bottom, Height=65, Multiline=true, ReadOnly=true, ScrollBars=ScrollBars.Vertical };
+    readonly TextBox status=new TextBox { Dock=DockStyle.Bottom, Height=50, Multiline=true, ReadOnly=true, ScrollBars=ScrollBars.Vertical };
     readonly Button launch=new Button { Text="Save && Launch", AutoSize=true };
     string current;
     bool updating, dirty;
@@ -277,7 +277,7 @@ internal sealed partial class AppearanceForm : Form
         prepareCurved.Enabled=idle && packingValues!=null;
         disableCurved.Enabled=idle && curvedSelected;
         if(curvedBusy)return;
-        curvedState.Text="Curved damage   "+(curvedSelected?"On":"Off");
+        curvedState.Text="Legacy curved damage   "+(curvedSelected?"On":"Off");
         curvedState.ForeColor=curvedSelected?Color.DarkGreen:SystemColors.ControlText;
         string hint="FCA and FBCH only. Uses saved "+PackingProfile+" settings. ";
         if(packingValues==null)hint="Missing or invalid "+PackingProfile+". Preparation unavailable.";
@@ -372,7 +372,9 @@ internal sealed partial class AppearanceForm : Form
             check(disableCurved.Enabled==(action=="prepare"),"selection state "+action);
             check(File.ReadAllText(profile)==original && !dirty,"preserve profile "+action);
         }
+        SelectSection("Profile");Application.DoEvents();
         VerifyLibrary(check,profile);
+        SelectSection("Damage projection");
         check(File.ReadAllText(profile)==original && !dirty,"library preserved profile");
         ((NumericUpDown)inputs["damage_projection_tile"]).Value+=1;
         check(curvedHint.Text.Contains("differ"),"layout mismatch warning");
@@ -382,7 +384,7 @@ internal sealed partial class AppearanceForm : Form
     internal AppearanceForm(string repoRoot, ProfileModel metadata)
     {
         root=repoRoot; model=metadata; profileDir=Path.Combine(root,"artifacts","ue-foundation","appearance","profiles");
-        Text=model.Title+" — Configure and tune"; Font=new Font("Segoe UI",9.5f);
+        Text=model.Title+" — Ship appearance"; Font=new Font("Segoe UI",9.5f);
         Rectangle working=Screen.FromPoint(Cursor.Position).WorkingArea;
         MinimumSize=new Size(Math.Min(850,working.Width),Math.Min(560,working.Height));
         StartPosition=FormStartPosition.Manual; Bounds=InitialBounds(working);
@@ -390,11 +392,18 @@ internal sealed partial class AppearanceForm : Form
         header.Controls.Add(new Label { Text="Profile", AutoSize=true, Margin=new Padding(0,5,10,0) }); header.Controls.Add(profiles);
         AddButton(header,"Save",delegate { Guard(delegate { Save(false); }); });
         AddButton(header,"Save As…",delegate { Guard(delegate { Save(true); }); });
-        var footer=new FlowLayoutPanel { Dock=DockStyle.Bottom, Height=45, Padding=new Padding(8), WrapContents=false };
-        AddButton(footer,"Reset this sub-tab",delegate { Reset(SelectedSection()); });
-        AddButton(footer,"Restore all defaults",delegate { Reset(null); });
+        var footer=new Panel { Dock=DockStyle.Bottom, Height=52, Padding=new Padding(10,8,10,8) };
+        var resets=new FlowLayoutPanel { Dock=DockStyle.Fill, WrapContents=false };
+        AddButton(resets,"Reset section",delegate { Reset(SelectedSection()); });
+        AddButton(resets,"Restore all defaults…",delegate {
+            if(MessageBox.Show(this,"Reset all editable appearance settings? Save to keep the changes.",
+                "Restore defaults",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)==DialogResult.Yes) Reset(null);
+        });
+        launch.Dock=DockStyle.Right; launch.Width=165; launch.AutoSize=false;
+        launch.BackColor=Color.FromArgb(14,73,104); launch.ForeColor=Color.White; launch.FlatStyle=FlatStyle.Flat;
+        footer.Controls.Add(resets);
         launch.Click+=delegate { Guard(Launch); }; footer.Controls.Add(launch);
-        var note=new Label { Dock=DockStyle.Bottom, Height=78, Padding=new Padding(10,5,10,5), Text=model.Notes, ForeColor=Color.FromArgb(70,70,70) };
+
         foreach (string category in model.PageOrder.Concat(model.Fields.Select(f=>f.page)).Distinct())
         {
             var page=new TabPage(category);tabs.TabPages.Add(page);
@@ -403,7 +412,7 @@ internal sealed partial class AppearanceForm : Form
             if(sections.Length>1){children=new TabControl { Dock=DockStyle.Fill };page.Controls.Add(children);}
             foreach(string section in sections)
             {
-                var content=children==null?page:new TabPage(section=="Materials"?"Surface":section);
+                var content=children==null?page:new TabPage(section=="Materials"?"Surface":section=="Profile"?"Start":section);
                 if(children!=null)children.TabPages.Add(content);
                 content.Tag=section;sectionPages.Add(section,content);
                 var scroll=new Panel { Dock=DockStyle.Fill, AutoScroll=true, Padding=new Padding(12) };
@@ -412,16 +421,22 @@ internal sealed partial class AppearanceForm : Form
                 foreach (var f in model.Fields.Where(f=>f.section==section && f.key!="damage_feather_start_percent"))
                 {
                     stack.Controls.Add(CreateRow(f));
-                    if(f.key=="damage_projection_mode") {stack.Controls.Add(CurvedControls());stack.Controls.Add(LibraryControls());}
+                    if(f.key=="damage_projection_mode") stack.Controls.Add(CurvedControls());
+                    if(f.key=="shading") {
+                        stack.Controls.Add(LibraryControls());
+                        var mapping=new Button {Text="Damage mapping settings…",AutoSize=true};
+                        mapping.Click+=delegate { SelectSection("Damage projection"); };
+                        stack.Controls.Add(mapping);
+                    }
                 }
                 if(section=="Damage roughness")stack.Controls.Add(CreateRoughnessPreview());
                 scroll.Controls.Add(stack); content.Controls.Add(scroll);
             }
         }
-        Controls.Add(tabs); Controls.Add(note); Controls.Add(status); Controls.Add(footer); Controls.Add(header);
+        Controls.Add(tabs); Controls.Add(status); Controls.Add(footer); Controls.Add(header);
         profiles.SelectedIndexChanged+=delegate { if (!updating) SelectProfile(); };
         SetValues(model.Defaults()); RefreshProfiles(null); dirty=false;
-        status.Text="Choose settings, save a profile, then launch untimed calibration (recording off). Lighting/material/image controls apply live while running; map generation stays launch-time.";
+        status.Text="Untimed play with recording off. You can adjust lighting and materials while playing. Save to keep your changes.";
         // Only select an existing local profile, once, before the user starts editing.
         if(!String.IsNullOrEmpty(preparedProfile)) {
             int match=profiles.FindStringExact(preparedProfile);
@@ -512,6 +527,8 @@ internal sealed partial class AppearanceForm : Form
         var row=new Panel { Dock=DockStyle.Top, Height=f.type=="number"?83:70, Margin=new Padding(0,0,0,4) };
         row.Controls.Add(new Label { Text=f.key=="damage_feather_percent"?"Damage Feather (%)":f.label, Location=new Point(0,0), AutoSize=true });
         string help=f.help;
+        if(f.key=="shading")help="Choose Lit for lighting and material effects, or Reference for the unlit model. Changes apply next launch.";
+        if(f.key=="damage_projection_mode")help="Choose Surface stamps to use prepared damage. Build the library on Setup. Changing this mode requires a new launch.";
         if (String.IsNullOrWhiteSpace(help)) help=f.type=="number" ? "Range "+f.min.ToString(CultureInfo.InvariantCulture)+" to "+f.max.ToString(CultureInfo.InvariantCulture)+"; default "+Convert.ToString(f.initial,CultureInfo.InvariantCulture) : "Default: "+Convert.ToString(f.initial,CultureInfo.InvariantCulture);
         var hint=new Label { Text=help, Location=new Point(0,f.type=="bool"?52:60), AutoSize=false, UseMnemonic=false, ForeColor=Color.DimGray };
         row.Controls.Add(hint);
@@ -723,7 +740,13 @@ internal sealed partial class AppearanceForm : Form
     }
     void Launch()
     {
-        if (child!=null || curvedBusy || !Save(false)) return;
+        if (child!=null || curvedBusy) return;
+        ReadLibrary();
+        if (LayoutsPending && MessageBox.Show(this,
+            "The requested layout count has not been prepared. Launch with the current library ("+activeLayouts+
+            " per model)? Choose No to update the damage library on Setup.",
+            "Layout change pending",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes) return;
+        if (!Save(false)) return;
         // Freeze before any process creation or UAC delay. Save/Save As continue to
         // target only the user's selected profile, never this unique working copy.
         var snapshot=new LaunchSnapshot(model,current,Path.Combine(root,"artifacts","ue-foundation","appearance","launch-snapshots"));
@@ -1024,8 +1047,8 @@ internal static class Program
         try
         {
             string root=null,screenshot=null;
-            for (int i=0;i<args.Length;i++) { if (args[i]=="--root" && i+1<args.Length) root=Path.GetFullPath(args[++i]); else if (args[i]=="--screenshot" && i+1<args.Length) screenshot=Path.GetFullPath(args[++i]); else if (args[i]!="--self-test") throw new ArgumentException("Usage: --root <repository> [--self-test] [--screenshot <png>]"); }
-            if (root==null) throw new ArgumentException("--root is required.");
+            for (int i=0;i<args.Length;i++) { if (args[i]=="--root" && i+1<args.Length) root=Path.GetFullPath(args[++i]); else if (args[i]=="--screenshot" && i+1<args.Length) screenshot=Path.GetFullPath(args[++i]); else if (args[i]!="--self-test") throw new ArgumentException("Usage: [--root <repository>] [--self-test] [--screenshot <png>]"); }
+            if (root==null) root=Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"..","..",".."));
             var model=new ProfileModel(Path.Combine(root,"src","rendering","ue","appearance-controls.json"));
             if (self) { SelfTest(model,root); return 0; }
             Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);

@@ -70,13 +70,15 @@ A Git clone contains source and documentation, not a prepared game or complete r
 
 Start with [CONTRIBUTING.md](CONTRIBUTING.md), the [UE tools and qualification guide](tools/ue_wrapper/README.md) and [diagnostic procedures](docs/DIAGNOSTICS.md). The [handoff](docs/HANDOFF.md) is the authoritative current checkpoint; dated experiments below it may describe superseded behavior.
 
+After changing launcher code or its control schema, run `./tools/ue_wrapper/publish_appearance_window.ps1` from PowerShell at the repository root. This tests and installs the compiled development launcher. [Build and rollback details](docs/runs/2026-12-17-enhancement-readiness.md#developer-build-and-evidence).
+
 In an **already prepared and qualified development workspace**, open the current UE appearance/launch window from the repository root:
 
 ```cmd
 cmd.exe /d /c call "tools\ue_wrapper\start_appearance_session.cmd"
 ```
 
-Choose the saved profile and use **Save & Launch**. Normal play is untimed with diagnostic recording off. Close SFC normally for owned-process cleanup and copied-file restoration. Do not bypass failed setup checks or copy experimental DLLs into the original installation.
+You can also open `artifacts/ue-foundation/appearance-window/SFCUE-Configure.exe` directly. Neither entry point recompiles it. Choose the saved profile and use **Save & Launch**. Normal play is untimed with diagnostic recording off. Close SFC normally for owned-process cleanup and copied-file restoration. Do not bypass failed setup checks or copy experimental DLLs into the original installation.
 
 ## Important limitations
 

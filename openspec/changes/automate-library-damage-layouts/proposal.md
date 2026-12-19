@@ -15,6 +15,10 @@ The appearance launcher can prepare two retained examples. Its inputs still incl
 - Extend the existing Prepare & enable action with progress, cancellation, resumable incremental work and a readable result summary.
 - Keep prepared data inside the wrapper. Preserve existing settings, initial model publication, ordinary stamps and per-model fallback.
 
+## Phase 5.3 — player preparation and distribution
+
+Extend the approved preparation step to reusable UE ship assets. Provide one player action for automatic enhancements, optional mod overrides and a compatible fallback for missing assets. Build and verify the launcher before distribution. Review the whole workflow with a desktop UI specialist perspective, including first use, everyday play and advanced calibration. Keep the current game and inspector compatible.
+
 ## Capabilities
 
 ### New Capabilities

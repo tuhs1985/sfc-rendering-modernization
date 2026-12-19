@@ -12,8 +12,9 @@ internal sealed partial class AppearanceForm
 {
     readonly ComboBox artworkChoice=new ComboBox {DropDownStyle=ComboBoxStyle.DropDownList,Width=200};
     readonly ComboBox libraryScope=new ComboBox {DropDownStyle=ComboBoxStyle.DropDownList,Width=185};
+    readonly NumericUpDown layoutsPerShip=new NumericUpDown {Minimum=1,Maximum=4,Value=1,Width=52};
     readonly Button choosePack=new Button {Text="Browse pack…",AutoSize=true};
-    readonly Button prepareLibrary=new Button {Text="Prepare && enable library",AutoSize=true};
+    readonly Button prepareLibrary=new Button {Text="Build && enable damage",AutoSize=true};
     readonly Button disableLibrary=new Button {Text="Disable library",AutoSize=true};
     readonly Button cancelLibrary=new Button {Text="Cancel",AutoSize=true,Enabled=false};
     readonly Label libraryState=new Label {AutoSize=true,MaximumSize=new Size(620,0)};
@@ -25,7 +26,7 @@ internal sealed partial class AppearanceForm
     Control LibraryControls()
     {
         var panel=new TableLayoutPanel {Dock=DockStyle.Top,AutoSize=true,ColumnCount=1,Padding=new Padding(0,4,0,10)};
-        panel.Controls.Add(new Label {Text="Prepared damage   •   Use Surface stamps. Prepare with the saved profile before launch.",
+        panel.Controls.Add(new Label {Text="Damage library   •   Optional. Choose artwork and ships, then build using your saved profile.",
             AutoSize=true,MaximumSize=new Size(600,0),ForeColor=Color.DimGray});
         artworkChoice.Items.Add("Original SFC");
         if(File.Exists(ReleasePack))releaseIndex=artworkChoice.Items.Add("Progressive 01 (12 stamps)");
@@ -33,10 +34,17 @@ internal sealed partial class AppearanceForm
         libraryScope.Items.AddRange(new object[]{"FCA + Lyran PF","Entire roster (slow)"});
         libraryScope.SelectedIndex=0;
         var choices=new FlowLayoutPanel {AutoSize=true,Dock=DockStyle.Top};
-        choices.Controls.AddRange(new Control[]{artworkChoice,choosePack,libraryScope});
+        choices.Controls.AddRange(new Control[]{new Label {Text="Artwork",AutoSize=true,Margin=new Padding(3,6,4,0)},artworkChoice,choosePack,
+            new Label {Text="Ships",AutoSize=true,Margin=new Padding(12,6,4,0)},libraryScope});
+        artworkChoice.AccessibleName="Damage artwork"; libraryScope.AccessibleName="Ships to prepare";
+        layoutsPerShip.AccessibleName="Layouts per ship model";
         var actions=new FlowLayoutPanel {AutoSize=true,Dock=DockStyle.Top};
         actions.Controls.AddRange(new Control[]{prepareLibrary,disableLibrary,cancelLibrary});
         panel.Controls.Add(choices);
+        var variants=new FlowLayoutPanel {AutoSize=true,Dock=DockStyle.Top};
+        variants.Controls.AddRange(new Control[]{new Label {Text="Requested layouts per ship model",AutoSize=true,Margin=new Padding(3,5,4,0)},layoutsPerShip,
+            new Label {Text="More layouts take longer to prepare and use more disk space.",AutoSize=true,Margin=new Padding(6,5,0,0)}});
+        panel.Controls.Add(variants);
         panel.Controls.Add(actions);
         panel.Controls.Add(libraryState);
         choosePack.Click+=delegate {
@@ -57,32 +65,43 @@ internal sealed partial class AppearanceForm
             status.Text="Cancelling after the current step…";
         });};
         ReadLibrary(true);
+        layoutsPerShip.ValueChanged+=delegate {ReadLibrary();};
         return panel;
     }
+
+    int activeLayouts;
+    bool LayoutsPending {get{return activeLayouts>0 && layoutsPerShip.Value!=activeLayouts;}}
 
     void ReadLibrary(bool startup=false)
     {
         string path=Path.Combine(LibraryFolder,"selected.json");
-        libraryState.Text="Library off";
+        activeLayouts=0;
+        libraryState.Text="No library active. Choose Surface stamps under Damage mapping to use prepared layouts.";
         if(!File.Exists(path))return;
         try {
             if(new FileInfo(path).Length>65536)throw new InvalidDataException();
             var doc=model.Json.Deserialize<Dictionary<string,object>>(File.ReadAllText(path));
             if((string)doc["schema"]!="sfc.ue.damage-selection.v2")throw new InvalidDataException();
             var index=(Dictionary<string,object>)doc["index"];
+            int count=doc.ContainsKey("variants")?(int)doc["variants"]:1;
+            if(count<1 || count>4)throw new InvalidDataException();
             if(startup) {
                 if(releaseIndex>=0 && (string)doc["name"]=="Progressive-01")artworkChoice.SelectedIndex=releaseIndex;
                 if(doc.ContainsKey("scope") && (string)doc["scope"]=="roster")libraryScope.SelectedIndex=1;
+                layoutsPerShip.Value=count;
                 preparedProfile=(string)doc["profile"];
             }
-            libraryState.Text=String.Format("Selected: {0}   •   {1} layouts, {2} custom, {3} unsupported   •   {4}",
-                doc["name"],index["count"],doc["custom"],doc["unsupported"],doc["profile"]);
+            activeLayouts=count;
+            libraryState.UseMnemonic=false;
+            libraryState.Text=String.Format("Active: {0} · {1} layout{2} per ship model · {3} total entries · {4} custom · {5} unsupported",
+                doc["name"],count,count==1?"":"s",index["count"],doc["custom"],doc["unsupported"]);
+            if(LayoutsPending)libraryState.Text+="\r\nPending: "+layoutsPerShip.Value+" per model. Rebuild the damage library to apply.";
         } catch(Exception) {libraryState.Text="Unreadable selection. Disable it or prepare again.";}
     }
 
     void LibraryAvailability(bool idle)
     {
-        artworkChoice.Enabled=choosePack.Enabled=libraryScope.Enabled=prepareLibrary.Enabled=idle;
+        artworkChoice.Enabled=choosePack.Enabled=libraryScope.Enabled=layoutsPerShip.Enabled=prepareLibrary.Enabled=idle;
         disableLibrary.Enabled=idle && File.Exists(Path.Combine(LibraryFolder,"selected.json"));
     }
 
@@ -96,6 +115,7 @@ internal sealed partial class AppearanceForm
         if(prepare) {
             if(current==null)throw new InvalidOperationException("Select a saved profile before preparing the library.");
             args+=" --profile \""+current+"\" --scope "+(libraryScope.SelectedIndex==1?"roster":"pair");
+            args+=" --variants "+(int)layoutsPerShip.Value;
             if(artworkChoice.SelectedIndex>0)args+=" --pack \""+(artworkChoice.SelectedIndex==releaseIndex?ReleasePack:packFile)+"\"";
         }
         var info=new ProcessStartInfo(python,args) {WorkingDirectory=root,UseShellExecute=false,CreateNoWindow=true,
@@ -116,6 +136,7 @@ internal sealed partial class AppearanceForm
         packFile=Path.Combine(root,"pack with spaces","pack.json");
         customIndex=artworkChoice.Items.Add("Test pack");
         artworkChoice.SelectedIndex=customIndex;
+        layoutsPerShip.Value=2;
         string stub=@"import json,sys,time
 from pathlib import Path
 folder=Path(__file__).resolve().parents[2]/'artifacts/ue-foundation/data/curved-layouts/v2-library'
@@ -124,6 +145,7 @@ if sys.argv[1]=='disable':
     marker.unlink()
     print(json.dumps(dict(state='disabled')))
     sys.exit()
+assert sys.argv[sys.argv.index('--variants')+1]=='2'
 assert Path(sys.argv[sys.argv.index('--profile')+1]).is_file()
 assert Path(sys.argv[sys.argv.index('--pack')+1]).parent.name=='pack with spaces'
 stop=folder/('cancel-'+'a'*32)
@@ -137,7 +159,7 @@ if 'roster' in sys.argv:
             sys.exit(2)
         time.sleep(.05)
     sys.exit(1)
-doc=dict(state='selected',schema='sfc.ue.damage-selection.v2',name='Proof',profile='proof.json',index=dict(count=2),custom=2,unsupported=0,stamps=3)
+doc=dict(state='selected',schema='sfc.ue.damage-selection.v2',name='Proof',variants=2,profile='proof.json',index=dict(count=2),custom=2,unsupported=0,stamps=3)
 marker.write_text(json.dumps(doc))
 print(json.dumps(doc))
 ";
@@ -155,7 +177,13 @@ print(json.dumps(doc))
             check(!curvedBusy && launch.Enabled && prepareLibrary.Enabled,"library unlocked "+step);
             check(disableLibrary.Enabled==(step!="disable"),"library active "+step+" "+status.Text);
             if(step=="cancel")check(status.Text.Contains("Cancelled"),"library cancel");
-            if(step=="prepare")check(libraryState.Text.Contains("Proof") && status.Text.Contains("3 custom"),"library display");
+            if(step=="prepare") {
+                check(libraryState.Text.Contains("2 layouts per ship model") && !LayoutsPending && status.Text.Contains("3 custom"),"library display");
+                layoutsPerShip.Value=3;
+                check(LayoutsPending && libraryState.Text.Contains("Pending: 3"),"pending count");
+                layoutsPerShip.Value=2;
+                check(!LayoutsPending,"restored count");
+            }
         }
         current=null;
     }
