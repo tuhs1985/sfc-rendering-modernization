@@ -4,6 +4,10 @@ Sponsor-facing current work and parked items: [status tracker](STATUS.md).
 Diagnostic tools, triggers, limits and known pitfalls: [diagnostic reference](DIAGNOSTICS.md).
 The tracker is a sponsor-facing summary; the newest authoritative checkpoint below controls technical work.
 
+## Native inspector polygons, December 19
+
+[Stock planet verification](runs/2026-12-19-inspector-native-polygons.md) passed at three fast poses and one UE pose. The standalone reader now expands mixed polygons. Branch `codex/inspector-native-polygons` includes both reader fixes. Keep exact correspondence checks. The [packed FCA follow-up](runs/2026-12-19-inspector-packed-corners.md) verified four assembled pieces, fast and UE MCP renders and the standalone deployment. All 409 copied models decoded.
+
 ## Engine and inspector integration, December 16
 
 Combined engine checkpoint d094ad3 with artwork and inspector through eaec94c.

@@ -53,3 +53,13 @@ Before archive, reconcile the [mainline reintegration checklist](design.md#mainl
 - [x] 8.2 Check camera, placement, light rotation, fresh UE captures, A/B return, errors and cleanup through stdio.
 - [x] 8.3 Document art-project connection and limitations.
 - [x] 8.4 Expose viewport-relative panning and verify framing and scar anchoring through the desktop client.
+
+## 9. Native MOD polygons
+- [x] 9.1 Reproduce the stock rejection and cover mixed fans, repeated indices, attributes and malformed records with synthetic tests.
+- [x] 9.2 Decode once for both views and check material, identity and placement consumers.
+- [x] 9.3 Compare stock and independent planet fixtures at three MCP poses, check UE and document outcomes.
+
+## 10. Packed corner references
+- [x] 10.1 Reproduce the FCA failure and verify the field layout and fragment counts.
+- [x] 10.2 Split the fields and test bounds, fan propagation, identity and zero-piece compatibility.
+- [x] 10.3 Compare FCA MCP fast and UE captures with an independently unpacked fixture and recheck native polygons.
