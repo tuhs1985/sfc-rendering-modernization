@@ -50,6 +50,8 @@ class DeferredSurface:
         self.failures={}
         self.unqualified={}
         self.notified=0
+        self.warm={}
+        self.preload_errors={}
 
     def enqueue(self,reader,snapshot,instance):
         if self.jobs.closed or reader.session!=self.session:return
@@ -72,6 +74,7 @@ class DeferredSurface:
             meta,atlas=(self.queue.popleft(),None) if self.queue else self.upgrades.popleft()
             if not self._current(reader,meta):continue
             revision=meta['asset']['revision']
+            if revision in getattr(self.publisher,"initial_surfaces",()):continue
             inputs=capture(reader,revision)
             if meta['fragment'] and len(inputs.revisions)==1:
                 self.waiting[revision]=meta
@@ -103,6 +106,16 @@ class DeferredSurface:
                 raise ValueError(reason)
             stem=f"{meta['asset']['content']}-{meta['owner_epoch']}-{revision}"
             patch=dict(meta,asset_reference=stem+'.json',ue_damage_projection=frame,ue_surface_damage=surface)
+            if atlas and not meta['fragment'] and getattr(atlas[1],'preload',None):
+                try:
+                    import break_preload
+                    content=meta['asset']['content']
+                    if content not in self.warm:
+                        self.warm[content]=break_preload.publish(self.publisher.folder,stem,meta,
+                                                                inputs.assets[content],atlas[1])
+                    patch['ue_break_preload']=self.warm[content]
+                except Exception as exc:
+                    self.preload_errors[revision]=str(exc)[:160]
             path=self.publisher.folder/(stem+'.surface.json')
             path.parent.mkdir(parents=True,exist_ok=True)
             pending=path.with_suffix('.pending')

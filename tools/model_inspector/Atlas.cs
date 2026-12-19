@@ -8,7 +8,7 @@ using System.Windows.Media;
 
 public partial class Inspector
 {
-    record Selection(string name,string key,string source,string planes,double seconds,string[] ids,int[] first);
+    record Selection(string name,string key,string source,string planes,double seconds,string[] ids,int[] first,int variant,int variants);
     Selection? atlas;
     string? acceptedRequest;
     int acceptedGeneration,shownSequence;
@@ -31,15 +31,14 @@ public partial class Inspector
         AtlasButton.Content="Load atlas + live UE";
     }
 
-    async Task LoadAtlas()
+    async Task LoadAtlas(int variant=0)
     {
         if(hull==null || busy)throw new InvalidOperationException("Open a model first.");
-        ManualMode();
         busy=true;
         Panel.IsEnabled=false;
         Status.Text="Checking prepared atlas…";
         try {
-            var raw=await Hull.Read("prepared_atlas.py",hull.Data.model);
+            var raw=await Hull.Read("prepared_atlas.py",hull.Data.model,variant.ToString());
             atlas=JsonSerializer.Deserialize<Selection>(raw)??throw new IOException("Empty atlas.");
             Timeline.Visibility=Visibility.Visible;
             ManualPanel.Visibility=Visibility.Collapsed;
@@ -68,11 +67,23 @@ public partial class Inspector
         if(atlas==null)return;
         if(value<0 || value>3)throw new ArgumentOutOfRangeException(nameof(value));
         damageStage=value;
-        AtlasLabel.Text=$"{atlas.name} · {atlas.ids.Length} scars";
+        AtlasLabel.Text=$"{atlas.name} · {atlas.ids.Length} scars · Layout {atlas.variant+1}/{atlas.variants}";
+        NextLayout.Visibility=atlas.variants>1?Visibility.Visible:Visibility.Collapsed;
         foreach(Button button in StageButtons.Children){
             if((string)button.Tag==value.ToString())button.Foreground=Brushes.Orange;
             else button.ClearValue(Control.ForegroundProperty);
         }
+    }
+
+    async void CycleLayout(object sender,RoutedEventArgs e)
+    {
+        if(atlas==null || busy)return;
+        int stage=damageStage;
+        try {
+            await LoadAtlas((atlas.variant+1)%atlas.variants);
+            SetStage(stage);
+        }
+        catch(Exception ex){Status.Text=ex.Message;}
     }
 
     void SelectStage(object sender,RoutedEventArgs e)=>SetStage(int.Parse((string)((Button)sender).Tag));

@@ -30,7 +30,7 @@ class SFCBRIDGERUNTIME_API USFCSessionSubsystem : public UGameInstanceSubsystem 
     GENERATED_BODY()
 public:
     bool Load(const FString& Filename,bool Diagnostics,FString& Error);
-    bool Admit(FSFCSceneData Candidate,bool Diagnostics,FString& Error,bool* RetryImages=nullptr);
+    bool Admit(FSFCSceneData Candidate,bool Diagnostics,FString& Error,bool* RetryImages=nullptr,bool WarmOnly=false);
     FSFCTextureSnapshot TextureSnapshot()const{return TextureDescriptors;}
     bool AdmitSurface(const FSFCSceneData& Candidate,bool Diagnostics,FString& Error);
     class UTexture2D* SurfaceMap(const FString& LayoutKey)const;

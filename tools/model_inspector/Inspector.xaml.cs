@@ -236,7 +236,7 @@ public partial class Inspector : Window
         if(busy || hull==null)return;
         try
         {
-            if(atlas!=null){await LoadAtlas();return;}
+            if(atlas!=null){await LoadAtlas(atlas.variant);return;}
             if(ArtPanel.IsVisible && packPath!=null){await LoadArt(packPath,turns,mirror);return;}
             var replacements=edits.ToDictionary(x=>x.Key,x=>(x.Value.file,Hull.Texture(x.Value.file)));
             var originals=hull.Images.Keys.ToDictionary(x=>x,Hull.Texture,StringComparer.OrdinalIgnoreCase);

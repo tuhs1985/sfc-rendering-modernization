@@ -44,7 +44,7 @@ TOOLS = {item['name']:item for item in [
          dict(degrees=number(-180,180,True)),['degrees']),
     tool('set_live','Start or stop embedded UE. The artist can watch and edit the same window.',
          dict(enabled=BOOL),['enabled']),
-    tool('load_atlas','Validate the current hull against the selected prepared gameplay library. Returns scar IDs, first-hit stages and transition seconds.'),
+    tool('load_atlas','Validate the current hull against the selected prepared gameplay library. Choose layout 1 through the prepared count. Returns scar IDs, first-hit stages and transition seconds.',dict(layout=number(1,4,True))),
     tool('atlas_control','Control prepared damage. Seek by integer stage 0..3. Wait for the matching live frame. Manual restores the stamp.',
          dict(action=dict(type='string',enum=['manual','next','previous','seek','wait']),
               stage=number(0,3,True)),['action']),

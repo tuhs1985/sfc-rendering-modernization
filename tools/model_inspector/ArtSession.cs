@@ -69,7 +69,7 @@ public partial class Inspector
         switch(name)
         {
             case "load_atlas":
-                await LoadAtlas();
+                await LoadAtlas(a.TryGetProperty("layout",out var layout)?layout.GetInt32()-1:0);
                 break;
             case "atlas_control":
                 await ControlAtlas(a);

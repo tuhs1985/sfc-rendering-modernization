@@ -1,5 +1,9 @@
 # Diagnostic tools reference
 
+## Combined layout checkout — December 17
+
+Use `tools/ue_wrapper/start_layout_session.cmd --preflight`, then omit the flag for gameplay. [Timing, layout trace and mission review](runs/2026-12-17-layout-arrivals.md#checkout-and-retention). This diagnostic observes existing assignments and has no inspector or game wire change.
+
 ## Mapped loading and retained-image checkout — December 11
 `start_loading_checkout.cmd` reuses the existing 90-second performance session
 with the unchanged surface-rim-proof-20261211 profile. It records bounded native

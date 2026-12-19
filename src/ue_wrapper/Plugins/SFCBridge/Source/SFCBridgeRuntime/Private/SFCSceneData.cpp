@@ -91,6 +91,16 @@ bool LoadSFCPreparedScene(const FString& Filename,FSFCSceneData& Out,FString& Er
            !Integer(*Binding,TEXT("source"),S.SourceIdentity)||!S.SourcePid||S.SourcePid>UINT32_MAX||
            !S.ModelIdentity||S.ModelIdentity>UINT32_MAX||!S.SourceIdentity||S.SourceIdentity>UINT32_MAX)return Fail(TEXT("Invalid source definition binding"));
     }
+    const Values* Preloads=nullptr;
+    if(O->TryGetArrayField(TEXT("ue_break_preload"),Preloads)){
+        for(const auto& Item:*Preloads){
+            FString Hash;
+            if(!Item->TryGetString(Hash)||Hash.Len()!=64)continue;
+            bool Hex=true;
+            for(TCHAR Ch:Hash)if(!FChar::IsHexDigit(Ch)){Hex=false;break;}
+            if(Hex)S.BreakPreloads.AddUnique(Hash);
+        }
+    }
     const Values* Frames=nullptr;
     if(!O->TryGetArrayField(TEXT("frames"),Frames)||Frames->IsEmpty())return Fail(TEXT("Missing source frame"));
     const TSharedPtr<FJsonObject>* Fragment=nullptr;
@@ -188,6 +198,7 @@ bool LoadSFCPreparedScene(const FString& Filename,FSFCSceneData& Out,FString& Er
                 auto Blob=[&](const TCHAR* Field,int64 Bytes,FString& Hash,TArray<uint8>& Out){
                     if(!(*Surface)->TryGetStringField(Field,Hash)||Hash.Len()!=64)return false;
                     for(TCHAR Ch:Hash)if(!FChar::IsHexDigit(Ch))return false;
+                    if(Retained&&Retained->Contains(TEXT("surface:")+Hash))return true;
                     const FString File=FPaths::GetPath(Filename)/(Hash+TEXT(".surfacebin"));
                     TUniquePtr<FArchive> Stream(IFileManager::Get().CreateFileReader(*File));
                     if(!Stream||Stream->TotalSize()!=Bytes||Bytes<=0||Bytes>MAX_int32)return false;
@@ -234,7 +245,11 @@ bool LoadSFCPreparedScene(const FString& Filename,FSFCSceneData& Out,FString& Er
            !(*IndexObject)->TryGetObjectField(TEXT("offsets"),Offsets))
             return Fail(TEXT("Invalid image pack index"));
         for(TCHAR C:S.Content)if(!FChar::IsHexDigit(C))return Fail(TEXT("Invalid pack identity"));
-        const FString PackPath=FPaths::GetPath(Filename)/(S.Content+TEXT(".sfcimg"));
+        FString PackID=S.Content;
+        (*IndexObject)->TryGetStringField(TEXT("parent_content"),PackID);
+        if(PackID.Len()!=64)return Fail(TEXT("Invalid parent pack"));
+        for(TCHAR C:PackID)if(!FChar::IsHexDigit(C))return Fail(TEXT("Invalid parent pack"));
+        const FString PackPath=FPaths::GetPath(Filename)/(PackID+TEXT(".sfcimg"));
         Pack.Reset(IFileManager::Get().CreateFileReader(*PackPath));
         if(!Pack||Pack->TotalSize()!=PackBytes)return Fail(TEXT("Missing or truncated image pack"));
     }

@@ -19,6 +19,7 @@ class DefinitionPublisher:
         self.images=set()
         self.session=None
         self.asset_definitions={}
+        self.initial_surfaces=set()
         self.surface=None
         if appearance and appearance['values'].get('damage_projection_mode')=='Surface stamps':
             from damage_surface_preparation import SurfacePreparation
@@ -64,7 +65,7 @@ class DefinitionPublisher:
             source_scope='Definition assembled from supplied neutral snapshot; caller controls live/replay admission',frames=[frame])
         return definition
 
-    def publish(self,reader,snapshot,instance):
+    def publish(self,reader,snapshot,instance,parents=()):
         revision=instance['revision']
         if self.session is not None and reader.session!=self.session:
             raise ValueError('Source publisher belongs to another session; create a fresh working directory')
@@ -82,9 +83,19 @@ class DefinitionPublisher:
             if self.surface:
                 prepared=self.surface.prepare(reader,revision,definition['ue_damage_projection'])
                 if prepared:definition['ue_surface_damage']=prepared
+        initial=None
+        if parents and definition['fragment'] and self.deferred_surface:
+            try:
+                from prepared_break import initial as prepared
+                initial=prepared(asset,definition,parents)
+            except Exception:
+                pass  # Unknown geometry follows ordinary deferred qualification.
         payloads={}
         if origin.get('secondary_evidence'):
             definition['secondary_evidence']=list(origin['secondary_evidence'])
+        # A full neutral file remains readable if UE has not finished warming this exact hash.
+        if initial and (self.folder/(content+'.warm')).is_file():
+            self.asset_definitions[content]=content+'.warm'
         if content in self.asset_definitions:
             definition['asset_reference']=self.asset_definitions[content]
         else:
@@ -143,6 +154,14 @@ class DefinitionPublisher:
                 with path.open('xb') as stream:stream.write(pixels)
                 self.images.add(filename)
         path=self.folder/f'{content}-{owner}-{revision}.json'
+        if initial:
+            # A reference must never copy a previous owner's surface from the base file.
+            if content not in self.asset_definitions:
+                neutral=self.folder/(content+'.base')
+                neutral.write_text(json.dumps(definition,separators=(',',':')),encoding='utf-8')
+                self.asset_definitions[content]=neutral.name
+            definition.update(initial)
+            self.initial_surfaces.add(revision)
         pending=path.with_suffix('.pending');pending.write_text(json.dumps(definition,separators=(',',':')),encoding='utf-8')
         os.replace(pending,path)
         self.published[key]=(content,path)

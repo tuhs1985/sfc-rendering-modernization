@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from functools import partial
 import json
 from types import SimpleNamespace
+from threading import Lock
 
 from background_preparation import PreparationPool
 
@@ -62,7 +63,38 @@ def directory_for_session():
     return curved_layout.root()/'v2-library'
 
 
-def resolve(game,model,asset,family,profile):
+class LayoutChoices:
+    """Session-local reservations. Only bookkeeping runs under the lock."""
+    def __init__(self):
+        self.lock=Lock()
+        self.owners={}
+
+    def choose(self,session,epoch,model,available,retired):
+        key=(session,model)
+        with self.lock:
+            owners=self.owners.setdefault(key,{})
+            if epoch in owners:
+                return owners[epoch]
+            counts=dict.fromkeys(available,0)
+            for value in owners.values():
+                if value in counts:
+                    counts[value]+=1
+            choice=min(counts,key=counts.get)
+            if epoch not in retired:
+                owners[epoch]=choice
+            return choice
+
+    def retire(self,session,retired):
+        with self.lock:
+            for key,owners in list(self.owners.items()):
+                for epoch in list(owners):
+                    if epoch in retired:
+                        del owners[epoch]
+                if not owners or key[0]!=session:
+                    del self.owners[key]
+
+
+def resolve(game,model,asset,family,profile,choose=None):
     """Return immutable references only. Keep atlas buffers out of the owner table."""
     directory=directory_for_session()
     if not (directory/'selected.json').is_file():
@@ -80,15 +112,25 @@ def resolve(game,model,asset,family,profile):
     lod=match(read(raw),Geometry(asset.positions,asset.polygons,asset.corners))
     source=lib.digest(raw)
     marker=doc['index']
-    rows=list(lib.entries(directory,marker,lib.slot(name,lod,family,0)))
-    if len(rows)!=1 or rows[0]['source']!=source:
+    count=doc.get('variants',1) if family==0 and choose else 1
+    if type(count)!=int or not 1<=count<=4:
         return None
-    row=rows[0]
+    available={}
+    for index in range(count):
+        rows=list(lib.entries(directory,marker,lib.slot(name,lod,family,index)))
+        if len(rows)==1 and rows[0]['source']==source:
+            available[index]=rows[0]
+    if not available:
+        return None
+    variant=choose(name,tuple(available)) if count>1 else 0
+    row=available.get(variant)
+    if row is None:
+        return None
     images=[lib.digest(lib.safe(game/'Assets/Textures'/file).read_bytes())
             for pair in PAIRS for file in pair]
     packet=SimpleNamespace(model=name,positions=asset.positions,polygons=asset.polygons,corners=asset.corners)
     original=lookup.resolve(directory,marker,packet,source=source,lod=lod,family=family,
-                            variant=0,metres=METRES_PER_UNIT,images=images,profile=profile)
+                            variant=variant,metres=METRES_PER_UNIT,images=images,profile=profile)
     if original is None:
         return None
     atlas=original[0]
@@ -164,6 +206,7 @@ class DeferredLibrary:
         self.queue=deque()
         self.ready={}
         self.retired_count=0
+        self.choices=LayoutChoices()
 
     def enqueue(self,reader,meta,instance):
         damage=instance.get('damage') or {}
@@ -184,11 +227,18 @@ class DeferredLibrary:
         if meta and current(reader,meta):
             self.enqueue(reader,meta,instance)
 
-    def _read(self,meta,game,name,asset,family):
+    def _read(self,meta,game,name,asset,family,retired):
         try:
-            binding=resolve(game,name,asset,family,self.profile)
+            choose=partial(self.choices.choose,meta['session'],meta['owner_epoch'],retired=retired)
+            binding=resolve(game,name,asset,family,self.profile,choose)
             if isinstance(binding,Binding) and self.folder:
-                return meta,binding,stage(binding,len(asset.polygons),self.folder)
+                layout=stage(binding,len(asset.polygons),self.folder)
+                try:
+                    import prepared_break
+                    prepared_break.stage(directory_for_session(),game,binding,layout)
+                except Exception:
+                    pass  # A missing or stale breakup cache cannot invalidate intact damage.
+                return meta,binding,layout
             return meta,binding,None
         except Exception:
             # This optional lookup has no authority over ordinary damage or base admission.
@@ -203,6 +253,7 @@ class DeferredLibrary:
     def poll(self,reader,catalogue,current,allow_start):
         if self.retired_count!=len(reader.retired_epochs):
             self.retired_count=len(reader.retired_epochs)
+            self.choices.retire(reader.session,reader.retired_epochs)
             for rev,meta in list(self.awaiting.items()):
                 if not current(reader,meta):del self.awaiting[rev]
             for rev,(meta,_) in list(self.ready.items()):
@@ -232,7 +283,7 @@ class DeferredLibrary:
                 self.queue.append((meta,name,family))
                 continue
             asset=reader.assets[meta['asset']['content']]
-            self.jobs.submit(rev,partial(self._read,meta,reader.game_root,name,asset,family))
+            self.jobs.submit(rev,partial(self._read,meta,reader.game_root,name,asset,family,reader.retired_epochs))
 
     def close(self):
         self.queue.clear()

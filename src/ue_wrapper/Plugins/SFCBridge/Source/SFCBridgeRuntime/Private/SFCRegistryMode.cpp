@@ -69,6 +69,17 @@ bool ASFCInspectionMode::TickRegistry(){
         if(Session->IsRetired(Descriptor.owner)){++Session->RegistryLateDiscards;continue;}
         auto& Candidate=Prepared.Data;
         const FString Content=FSFCAssetPreparation::Content(Descriptor);
+        if(!Prepared.Warm.IsEmpty()){
+            FString Ignored;
+            if(Prepared.Loaded&&Candidate.Session==SourceMap&&Candidate.Content==Prepared.Warm&&
+               Candidate.SourcePid==LiveSource->Pid()&&!Session->Asset(Candidate.Content)&&
+               Session->Binding(Descriptor.owner,Descriptor.revision,Descriptor.model,Descriptor.source)){
+                Candidate.OwnerEpoch=Descriptor.owner;Candidate.Revision=Descriptor.revision;
+                Candidate.ModelIdentity=Descriptor.model;Candidate.SourceIdentity=Descriptor.source;
+                if(Session->Admit(MoveTemp(Candidate),Diagnostics,Ignored,nullptr,true))++AssetPreparation->WarmBuilt;
+            }
+            continue;
+        }
         if(!Prepared.Loaded||Candidate.Session!=SourceMap||Candidate.SourcePid!=LiveSource->Pid()||
            Candidate.OwnerEpoch!=Descriptor.owner||Candidate.Revision!=Descriptor.revision||Candidate.Content!=Content||
            Candidate.ModelIdentity!=Descriptor.model||Candidate.SourceIdentity!=Descriptor.source){
@@ -79,6 +90,10 @@ bool ASFCInspectionMode::TickRegistry(){
         TraceAdmission(Prepared.SurfaceUpdate?TEXT("surface-update"):TEXT("asset-build"));
         const double AdmissionStart=FPlatformTime::Seconds();
         bool RetryImages=false;
+        auto Preloads=MoveTemp(Candidate.BreakPreloads);
+        if(!Prepared.SurfaceUpdate&&Candidate.FragmentRelationship.IsValid()){
+            if(Session->Asset(Content))++AssetPreparation->WarmHits;else ++AssetPreparation->WarmMisses;
+        }
         const bool Accepted=Prepared.SurfaceUpdate?Session->AdmitSurface(MoveTemp(Candidate),Diagnostics,Error):Session->Admit(MoveTemp(Candidate),Diagnostics,Error,&RetryImages);
         const double AdmissionSeconds=FPlatformTime::Seconds()-AdmissionStart;
         RegistryAdmissionSeconds+=AdmissionSeconds;RegistryAdmissionMaxSeconds=FMath::Max(RegistryAdmissionMaxSeconds,AdmissionSeconds);
@@ -91,6 +106,7 @@ bool ASFCInspectionMode::TickRegistry(){
             if(Diagnostics)FFileHelper::SaveStringToFile(Error,*(OutputDirectory/TEXT("registry-admission-error.txt")));
             Error.Empty();continue;
         }
+        if(Prepared.SurfaceUpdate)AssetPreparation->Preload(Descriptor,Preloads);
         Admitted=true;TraceAdmission(TEXT("admitted"));
     }
     AssetPreparation->Dispatch(DefinitionDirectory,[&](const FString& Content){return Session->Asset(Content)!=nullptr;},
@@ -101,6 +117,7 @@ bool ASFCInspectionMode::TickRegistry(){
     if(Diagnostics&&RegistryDiagnosticCounter!=LiveSource->CatalogPublications()+AssetPreparation->Completed){
         RegistryDiagnosticCounter=LiveSource->CatalogPublications()+AssetPreparation->Completed;
         const auto& Images=AssetPreparation->Images;
+        FFileHelper::SaveStringToFile(FString::Printf(TEXT("built=%u hits=%u misses=%u"),AssetPreparation->WarmBuilt,AssetPreparation->WarmHits,AssetPreparation->WarmMisses),*(OutputDirectory/TEXT("break-preload.txt")));
         const FString State=FString::Printf(TEXT("{\"catalog\":%u,\"received\":%d,\"admissions\":%d,\"rejected\":%d,\"geometry_builds\":%d,\"materials\":%d,\"preparation_jobs\":%u,\"preparation_total_ms\":%.3f,\"preparation_max_ms\":%.3f,\"admission_total_ms\":%.3f,\"admission_max_ms\":%.3f,\"image_reads\":%llu,\"image_reuses\":%llu,\"image_reused_bytes\":%llu,\"json_total_ms\":%.3f,\"image_total_ms\":%.3f}"),
             LiveSource->CatalogPublications(),LiveSource->NewAssets().Num(),Session->AssetAdmissions,Session->RegistryAssetRejected,Session->AssetBuilds,Session->MaterialBuilds,
             AssetPreparation->Completed,AssetPreparation->TotalSeconds*1000,AssetPreparation->MaximumSeconds*1000,RegistryAdmissionSeconds*1000,RegistryAdmissionMaxSeconds*1000,

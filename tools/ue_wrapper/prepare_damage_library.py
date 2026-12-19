@@ -169,10 +169,12 @@ def prepare(args,directory,*,families=None,stop=None):
             continue
         file_sha=lib.digest(raw)
         files[name]=file_sha
-        for lod,g in enumerate(geometries):
+        count=getattr(args,'variants',1) if family==0 else 1
+        for lod,g,variant in ((i,geometry,args.variant+offset)
+                              for i,geometry in enumerate(geometries) for offset in range(count)):
             if stop.exists():
                 raise InterruptedError('Cancelled')
-            key=lib.layout_key(g,lod,METRES_PER_UNIT,family,images,args.variant,profile)
+            key=lib.layout_key(g,lod,METRES_PER_UNIT,family,images,variant,profile)
             checkpoint=lib.safe(directory/('done-'+key))
             faces=len(g.polygons)
             try:
@@ -183,7 +185,7 @@ def prepare(args,directory,*,families=None,stop=None):
             except (FileNotFoundError,ValueError,KeyError,TypeError,IndexError):
                 reserve(directory,args.reserve)
                 req=dict(path=name,source=file_sha,lod=lod,key=key,images=images,
-                         profile=profile,family=family,variant=args.variant)
+                         profile=profile,family=family,variant=variant)
                 emit(state='building',path=name,lod=lod)
                 result=run_one(args,directory,req,stop)
                 if 'unsupported' in result:
@@ -207,7 +209,7 @@ def prepare(args,directory,*,families=None,stop=None):
             except (FileNotFoundError,ValueError):
                 emit(state='rasterizing',path=name,lod=lod)
                 req=dict(path=name,source=file_sha,lod=lod,key=key,images=images,
-                         profile=profile,family=family,variant=args.variant,layout=sha)
+                         profile=profile,family=family,variant=variant,layout=sha)
                 result=run_one(args,directory,req,stop)
                 if 'unsupported' in result:
                     if result['unsupported']=='Atlas overflow':
@@ -220,7 +222,7 @@ def prepare(args,directory,*,families=None,stop=None):
                 lib.atomic(link,address.encode('ascii'))
                 emit(state='rasterized',path=name,lod=lod,**result)
             validated[key,sha,address]=faces
-            rows.append(lib.entry(name,file_sha,lod,family,args.variant,key,sha,address))
+            rows.append(lib.entry(name,file_sha,lod,family,variant,key,sha,address))
     if not rows:
         raise ValueError('No usable entries')
     reserve(directory,args.reserve+len(rows)*1024)

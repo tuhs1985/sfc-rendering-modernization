@@ -154,8 +154,15 @@ class SourceService:
         revision=next((r for r,(_,i,_,_) in self.definition_queue.items()
                        if (i['owner_epoch'],r)==anchor),next(iter(self.definition_queue)))
         snapshot,instance,_,_=self.definition_queue[revision]
+        fragment=self.reader.origins[revision].get('fragment')
+        args=()
+        if fragment and self.surfaces:
+            # Snapshot only staged bindings for this exact parent epoch on the poller.
+            parents=tuple((r,layout) for r,layout in self.surfaces.library.maps.items()
+                          if r in self.reader.revisions and self.reader.revisions[r][1]==fragment['parent_owner_epoch'])
+            if parents:args=(parents,)
         if not self.definition_jobs.submit(revision,
-                lambda snapshot=snapshot,instance=instance:self.publisher.publish(self.reader,snapshot,instance)):return
+                lambda:self.publisher.publish(self.reader,snapshot,instance,*args)):return
         del self.definition_queue[revision]
         if self.surfaces:self.surfaces.enqueue(self.reader,snapshot,instance)
 
@@ -199,6 +206,7 @@ class SourceService:
             definition_total_seconds=self.definition_jobs.total_seconds,
             definition_max_seconds=self.definition_jobs.maximum_seconds,
             surface_notifications=self.surfaces.notified if self.surfaces else 0,
+            preload_errors=dict(getattr(self.surfaces,"preload_errors",{})),
             surface_failures=dict(self.surfaces.failures) if self.surfaces else {},
             surface_unqualified=dict(self.surfaces.unqualified) if self.surfaces else {},
             surface_total_seconds=self.surfaces.jobs.total_seconds if self.surfaces else 0,

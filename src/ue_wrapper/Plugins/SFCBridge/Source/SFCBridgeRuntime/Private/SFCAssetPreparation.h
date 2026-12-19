@@ -14,6 +14,7 @@ public:
         FSFCSceneData Data;
         FString Error;
         bool Loaded=false,SurfaceUpdate=false;
+        FString Warm;
         FSFCImageReadStats Images;
         double Seconds=0;
     };
@@ -26,13 +27,24 @@ public:
         return Folder/FString::Printf(TEXT("%s-%u-%u%s.json"),*Content(A),A.owner,A.revision,SurfaceUpdate?TEXT(".surface"):TEXT(""));
     }
     void Enqueue(const sfc_source_view::Asset& A,bool SurfaceUpdate=false,bool ForcePixels=false){if(!Stopped)Pending.Add({A,SurfaceUpdate,ForcePixels});}
+    void Preload(const sfc_source_view::Asset& Parent,const TArray<FString>& Contents){
+        for(const auto& Hash:Contents)WarmQueue.Add({Parent,false,false,Hash});
+    }
     void CancelOwner(uint32 Owner){
+        WarmQueue.RemoveAll([&](const auto& Request){return Request.Descriptor.owner==Owner;});
         Pending.RemoveAll([&](const auto& Request){return Request.Descriptor.owner==Owner;});
         for(auto& Job:Active)if(Job.Descriptor.owner==Owner)Job.Cancel->store(true);
     }
     void Dispatch(const FString& Folder,TFunctionRef<bool(const FString&)> Cached,
                   TFunctionRef<bool(const sfc_source_view::Asset&)> Bound,const FSFCTextureSnapshot& Retained={}){
-        if(Stopped||Pending.IsEmpty()||Active.Num()>=4)return;
+        if(Stopped||Active.Num()>=4)return;
+        if(Pending.IsEmpty()&&Active.IsEmpty()){
+            while(!WarmQueue.IsEmpty()){
+                auto Next=WarmQueue.Pop(EAllowShrinking::No);
+                if(!Cached(Next.Warm)&&Bound(Next.Descriptor)){Pending.Add(MoveTemp(Next));break;}
+            }
+        }
+        if(Pending.IsEmpty())return;
         // Bind all available bases first. Only uncached geometry needs a
         // single flight per content. Metadata belongs to an owner/revision.
         for(bool Surface:{false,true}){
@@ -40,18 +52,18 @@ public:
             for(int32 Index=0;Index<Pending.Num()&&Active.Num()<4;){
                 const auto Request=Pending[Index];const auto A=Request.Descriptor;
                 if(Request.SurfaceUpdate!=Surface){++Index;continue;}
-                const bool MetadataOnly=Cached(Content(A));
+                const bool MetadataOnly=Request.Warm.IsEmpty()&&Cached(Content(A));
                 if(Surface&&(!MetadataOnly||!Bound(A))){++Index;continue;}
                 if(!MetadataOnly&&Active.ContainsByPredicate([&](const auto& Job){
                     return !FMemory::Memcmp(Job.Descriptor.content,A.content,32);
                 })){++Index;continue;}
-                const FString Path=Filename(Folder,A,Surface);
-                const FSFCTextureSnapshot Snapshot=MetadataOnly||Request.ForcePixels?FSFCTextureSnapshot():Retained;
+                const FString Path=Request.Warm.IsEmpty()?Filename(Folder,A,Surface):Folder/(Request.Warm+TEXT(".warm"));
+                const FSFCTextureSnapshot Snapshot=(MetadataOnly&&!Surface&&!(A.owner&0x80000000u))||Request.ForcePixels?FSFCTextureSnapshot():Retained;
                 auto Cancel=MakeShared<std::atomic<bool>,ESPMode::ThreadSafe>(false);
                 const auto Load=Loader;
                 FJob Job;Job.Descriptor=A;Job.Cancel=Cancel;Job.SurfaceUpdate=Request.SurfaceUpdate;
-                Job.Future=Async(EAsyncExecution::ThreadPool,[A,Path,MetadataOnly,Cancel,Load,Snapshot,SurfaceUpdate=Request.SurfaceUpdate](){
-                    FResult Result;Result.Descriptor=A;Result.SurfaceUpdate=SurfaceUpdate;const double Start=FPlatformTime::Seconds();
+                Job.Future=Async(EAsyncExecution::ThreadPool,[A,Path,MetadataOnly,Cancel,Load,Snapshot,SurfaceUpdate=Request.SurfaceUpdate,Warm=Request.Warm](){
+                    FResult Result;Result.Warm=Warm;Result.Descriptor=A;Result.SurfaceUpdate=SurfaceUpdate;const double Start=FPlatformTime::Seconds();
                     if(!Cancel->load())Result.Loaded=Load?Load(Path,Result.Data,Result.Error,MetadataOnly):
                         LoadSFCPreparedScene(Path,Result.Data,Result.Error,MetadataOnly,Snapshot,Result.Images);
                     if(Cancel->load()){Result.Loaded=false;Result.Data=FSFCSceneData();}
@@ -84,6 +96,7 @@ public:
         Active.Empty();
     }
     FSFCImageReadStats Images;
+    uint32 WarmBuilt=0,WarmHits=0,WarmMisses=0;
     uint32 Completed=0;
     double TotalSeconds=0,MaximumSeconds=0;
 private:
@@ -94,7 +107,8 @@ private:
         TFuture<FResult> Future;
     };
     FLoader Loader;
-    struct FRequest {sfc_source_view::Asset Descriptor{};bool SurfaceUpdate=false,ForcePixels=false;};
+    struct FRequest {sfc_source_view::Asset Descriptor{};bool SurfaceUpdate=false,ForcePixels=false;FString Warm{};};
+    TArray<FRequest> WarmQueue;
     TArray<FRequest> Pending;
     TArray<FJob> Active;
     bool Stopped=false;

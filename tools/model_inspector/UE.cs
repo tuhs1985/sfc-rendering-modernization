@@ -133,7 +133,7 @@ public partial class Inspector
         }
         var request=new{
             rig_degrees=snapshotRequest?Rig.Value:0,
-            atlas=atlas==null?null:new {atlas.key,stage=damageStage},
+            atlas=atlas==null?null:new {atlas.key,atlas.variant,stage=damageStage},
             hull.Data.model,art,profile=profilePath,revision=liveRevision,
             position=new[]{position.X,position.Y,position.Z},
             up=new[]{camera.UpDirection.X,camera.UpDirection.Y,camera.UpDirection.Z},

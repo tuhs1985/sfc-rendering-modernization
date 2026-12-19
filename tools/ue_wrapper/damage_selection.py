@@ -102,6 +102,19 @@ def activate(args,directory,stop):
     marker,settings,images,files,rejected=prep.prepare(args,directory,families=families,stop=stop)
     if settings!=profile:
         raise ValueError('Profile changed during preparation')
+    import prepared_break
+    for row in lib.entries(directory,marker):
+        if row['family'] or row['variant']:
+            continue
+        check_stop(stop)
+        name=row['path']
+        try:
+            parent=prep.mod.read(prep.source(args.game,name))[row['lod']]
+            pieces=prepared_break.prepare(directory,args.game,row,parent)
+            if pieces:
+                prep.emit(state='breakup',path=name,pieces=pieces)
+        except (OSError,ValueError,IndexError,ArithmeticError) as exc:
+            prep.emit(state='breakup-fallback',path=name,reason=str(exc))
     ref=None
     custom=0
     if pack:
@@ -120,17 +133,17 @@ def activate(args,directory,stop):
                 result=bind(directory,row,g,pack,profile,stop)
             except Unsupported as exc:
                 prep.emit(state='unsupported',path=name,reason=str(exc)+'. Using SFC damage.')
-                rejected.append(name)
+                rejected.add(name)
                 continue
             custom+=1
-            prep.emit(state='cards',path=name,result=result,completed=index+1,total=len(ships))
+            prep.emit(state='cards',path=name,variant=row['variant'],result=result,completed=index+1,total=len(ships))
         final=cards.Pack(args.pack,feather)
         if (final.material,final.relief_hash)!=(pack.material,pack.relief_hash):
             raise ValueError('Artwork changed during preparation')
     if (json.loads(args.profile.read_bytes())!=profile or prep.artwork(args.game)!=images or
             any(lib.digest(prep.source(args.game,k))!=v for k,v in files.items())):
         raise ValueError('Inputs changed before selection')
-    doc=dict(schema=SCHEMA,index=marker,pack=ref,placement=lookup.DIRECT if pack else None,stamps=len(pack.stamps) if pack else 0,
+    doc=dict(schema=SCHEMA,variants=getattr(args,"variants",1),index=marker,pack=ref,placement=lookup.DIRECT if pack else None,stamps=len(pack.stamps) if pack else 0,
              name=args.pack.parent.name if pack else 'Original SFC',scope=args.scope,
              profile=args.profile.name,custom=custom,unsupported=len(rejected),
              relief=bool(pack and pack.relief),planes=pack.planes(directory) if pack else None)
@@ -147,6 +160,7 @@ def main():
     p.add_argument('--scope',choices=['pair','roster'],default='pair')
     p.add_argument('--profile',type=Path)
     p.add_argument('--pack',type=Path)
+    p.add_argument('--variants',type=int,choices=range(1,5),default=1)
     p.set_defaults(reserve=0,variant=0)
     args=p.parse_args()
     if args.pack:

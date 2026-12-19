@@ -35,14 +35,17 @@ def check_codes(active, data):
         raise ValueError('Atlas sheet cell, relief or scar age mismatch')
 
 
-def resolve(path):
+def resolve(path,variant=0,*,folder=None):
     adapter = str(ENGINE_ROOT/'tools/ue_wrapper')
     if adapter not in sys.path:
         sys.path.insert(0,adapter)
     import damage_selection as selection
     prep = selection.prep
-    folder = prep.BASE/'v2-library'
+    folder = folder or prep.BASE/'v2-library'
     doc = selection.selected(folder)
+    count = doc.get('variants',1)
+    if type(count)!=int or type(variant)!=int or not 0<=variant<count<=4:
+        raise ValueError('Layout outside the prepared range')
     if not doc.get('relief') or not doc.get('planes'):
         raise ValueError('Select a prepared progressive pack with relief and sheets')
     profiles = prep.ROOT/'artifacts/ue-foundation/appearance/profiles'
@@ -58,7 +61,7 @@ def resolve(path):
     source = prep.lib.digest(raw)
     g = prep.mod.read(raw)[0]
     asset = SimpleNamespace(model=name,positions=g.points,corners=g.corners,polygons=g.polygons)
-    data = selection.resolve(folder,asset,lod=0,family=0,variant=0,source=source,
+    data = selection.resolve(folder,asset,lod=0,family=0,variant=variant,source=source,
                              images=prep.artwork(selection.GAME),metres=prep.METRES_PER_UNIT,profile=profile)
     if not data or data['art']!='custom' or not data.get('metrics'):
         raise ValueError('No matching prepared atlas for '+name+' in '+doc['name']+'. Check model, layout and pack.')
@@ -75,7 +78,7 @@ def resolve(path):
     seconds = float(profile['values']['damage_transition_seconds'])
     if not math.isfinite(seconds) or seconds<0:
         raise ValueError('Invalid transition duration')
-    info = dict(name=doc['name'],key=digest.hexdigest(),source=source,planes=sha,
+    info = dict(variant=variant,variants=count,name=doc['name'],key=digest.hexdigest(),source=source,planes=sha,
                 layout=doc['index']['root'],pack=doc['pack'],profile=doc['profile'],
                 seconds=seconds,ids=data['ids'],first=data['metrics']['first'])
     return info,data,np.frombuffer(pixels,np.uint8).reshape(3,3,1024,1024,4),g
@@ -167,7 +170,7 @@ def material(tex, sheets, basis, stage):
 
 
 def add_atlas(scene,folder,request,save):
-    info,data,sheets,g = resolve(request['model'])
+    info,data,sheets,g = resolve(request['model'],request['atlas'].get('variant',0))
     if info['key']!=request['atlas']['key'] or scene['source_packet_sha256']!=info['source']:
         raise ValueError('Prepared selection changed. Reload the atlas.')
     if not np.array_equal(g.points,scene['positions']) or not np.array_equal(
@@ -193,6 +196,6 @@ def add_atlas(scene,folder,request,save):
 
 if __name__=='__main__':
     try:
-        print(json.dumps(resolve(sys.argv[1])[0]))
+        print(json.dumps(resolve(sys.argv[1],int(sys.argv[2]) if len(sys.argv)>2 else 0)[0]))
     except Exception as error:
         sys.exit('Prepared atlas unavailable: '+str(error))

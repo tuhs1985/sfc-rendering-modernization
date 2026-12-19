@@ -20,7 +20,7 @@ def qualification_files():
         'src/rendering/ue/source_reader.py','src/rendering/ue/damage_projection.py',
         'src/rendering/ue/damage_projection_alignment.py','src/rendering/ue/damage_surface.py',
         'src/rendering/ue/damage_footprint.py','src/rendering/ue/curved_layout.py',
-        'src/rendering/ue/deferred_library.py','src/rendering/ue/damage_library.py',
+        'src/rendering/ue/break_preload.py','src/rendering/ue/prepared_break.py','src/rendering/ue/deferred_library.py','src/rendering/ue/damage_library.py',
         'src/rendering/ue/damage_lookup.py','src/assets/sfc_mod_geometry.py',
         'src/rendering/ue/damage_surface_preparation.py','src/rendering/ue/deferred_surface.py','src/transport/multi_scene.py','src/rendering/ue/appearance_profile.py','src/transport/source_scene_view.h','src/transport/source_target_view.h',
         'src/transport/source_damage_view.h','src/transport/source_damage.py','src/assets/damage_resources.py',
@@ -111,6 +111,7 @@ class FixtureFeed:
         self.pending=pending
         self.streaming=streaming
         self.late_revision=late_revision
+        self.wait_for_layout=None
         self.streams={}
         self.release=None
 
@@ -132,6 +133,7 @@ class FixtureFeed:
                     if not any(raw[:4]):continue
                     evidence=native_gate.header(raw)
                     if evidence['commits']<20:continue
+                    if self.wait_for_layout and not self.wait_for_layout():continue
                     release=dict(commits_before_release=evidence['commits'],frame=evidence['frame'],
                                  owner=self.pending[0][2],revision=self.late_revision,slot=slot)
                 state=[*self.pending.pop(0),0]
@@ -205,7 +207,11 @@ def run(exe,scene,consumer,fixture,output,*,replacement=False,disconnect=False,l
         if hashlib.sha256(other_mesh).hexdigest()!=other['source_packet_sha256']:raise ValueError('Secondary capture changed')
         secondary_payload=(other_mesh,other_refs)
         for index,variant in enumerate(row_data):
-            if index%2:variant[5]=other_header[10];variant[6]=other_header[12]
+            if index%2:
+                variant[5]=other_header[10];variant[6]=other_header[12]
+                if break_models and 'break_piece' in json.loads(other_refs):
+                    if owners!=2:raise ValueError('One parent and one captured late piece required')
+                    variant[1]=other_header[4]
     if cohort_lifetimes:
         if not cohort or not replacement or owners!=2 or secondary_payload is None or any((lifetimes,resize,disconnect,late_member,missing_member)):
             raise ValueError('Cohort lifetime fixture requires two mixed replacement members without other injections')
@@ -263,6 +269,9 @@ def run(exe,scene,consumer,fixture,output,*,replacement=False,disconnect=False,l
             badrefs['resources']=[item for item in badrefs['resources'] if item['id']!=missing]
             pending.insert(0,(bad,json.dumps(badrefs).encode(),unknown[1],unknown[7]))
         feed=FixtureFeed(channel,pending,streaming,capture_rows[-1][7] if late_member else None)
+        if late_member and damage_check:
+            from check_progressive_gpu import FirstApplied
+            feed.wait_for_layout=FirstApplied(output, row_data[0][1])
         env={k:v for k,v in os.environ.items() if not k.startswith('SFC_')};env=(replacement_environment if replacement else additive_environment)(env)
         if appearance_profile:
             from appearance_profile import load as load_appearance
@@ -300,6 +309,10 @@ def run(exe,scene,consumer,fixture,output,*,replacement=False,disconnect=False,l
             else:
                 service=AdditiveSourceService(receiver,CONTEXT.game_root,native.pid,output/'service',runtime_exe(exe),consumer=consumer,
                                               world_offset=(-15.897722721099854,0,0),environment=env)
+            layout_trace=None
+            if late_member and damage_check:
+                from layout_trace import LayoutTrace
+                layout_trace=LayoutTrace(service)
             args=service.arguments()+['-SFCDiagnostics',f'-SFCOutput={output}']
             if damage_check or break_models:args.append('-SFCDamageTelemetry')
             if ue_latency!='default':
@@ -322,7 +335,10 @@ def run(exe,scene,consumer,fixture,output,*,replacement=False,disconnect=False,l
                 if trace_mode!='off' and (output/'runtime.utrace').exists() and (output/'runtime.utrace').stat().st_size>64*1024**2:
                     raise ValueError('Explicit trace exceeds64MiB fixture bound')
                 try:
-                    if time.monotonic()>=passive_release:service.poll();feed()
+                    if time.monotonic()>=passive_release:
+                        service.poll()
+                        if layout_trace:layout_trace.observe(service)
+                        feed()
                     if comparison_check and live_control.word(36)>=1 and service.reader.assets:
                         import native_gate as gate_wire
                         count=gate_wire.header(receiver.channel.read(gate_wire.OFFSET,256))['commits']
@@ -346,6 +362,8 @@ def run(exe,scene,consumer,fixture,output,*,replacement=False,disconnect=False,l
         if native.returncode:raise RuntimeError((output/'native.log').read_text())
         report=json.loads((output/'native/result.json').read_text())
         report.update(scope='Standalone actual d3d9_game::Receiver Acquire/Commit; no SFC hook or gameplay',service=service.summary())
+        if layout_trace:
+            report['layout_trace']=layout_trace.save(service.folder)
         if damage_check:
             applied=output/'applied-damage.jsonl'
             events=[json.loads(line) for line in applied.read_text(encoding='utf-8-sig').splitlines()]

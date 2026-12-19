@@ -63,7 +63,7 @@ class AdditiveSession(ReadOnlySession):
         super().enforce()
         if self.native_capture and self.native_capture.error:raise RuntimeError('Native timing capture: '+self.native_capture.error)
         if self.service and self.service.last and self.tactical_started is None:self.tactical_started=time.monotonic()
-        if self.tactical_started is not None and not self.exit_requested and time.monotonic()-self.tactical_started>=90:
+        if self.tactical_started is not None and not self.exit_requested and time.monotonic()-self.tactical_started>=getattr(self,'tactical_seconds',90):
             self.exit_requested=True;winsound.Beep(880,200);winsound.Beep(880,200)
             print('Checkout complete. Please exit SFC normally.',flush=True)
 

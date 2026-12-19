@@ -89,6 +89,7 @@
       <Button x:Name="AtlasButton" Click="ToggleAtlas" Content="Load atlas + live UE"/>
       <StackPanel x:Name="Timeline" Visibility="Collapsed">
        <TextBlock x:Name="AtlasLabel" TextWrapping="Wrap" Margin="0,6"/>
+       <Button x:Name="NextLayout" Content="Next layout" Click="CycleLayout" Visibility="Collapsed"/>
        <UniformGrid x:Name="StageButtons" Columns="2">
         <Button Click="SelectStage" Tag="0" Content="Pristine" Margin="2"/>
         <Button Click="SelectStage" Tag="1" Content="Light" Margin="2"/>

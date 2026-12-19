@@ -135,7 +135,7 @@ bool USFCSessionSubsystem::Load(const FString& Filename,bool Diagnostics,FString
     FSFCSceneData Candidate;if(!LoadSFCScene(Filename,Candidate,Error))return false;
     return Admit(MoveTemp(Candidate),Diagnostics,Error);
 }
-bool USFCSessionSubsystem::Admit(FSFCSceneData Candidate,bool Diagnostics,FString& Error,bool* RetryImages){
+bool USFCSessionSubsystem::Admit(FSFCSceneData Candidate,bool Diagnostics,FString& Error,bool* RetryImages,bool WarmOnly){
     if(RetryImages)*RetryImages=false;
     const double Start=FPlatformTime::Seconds();
     if((!Session.IsEmpty()&&Candidate.Session!=Session)||Retired.Contains(Candidate.OwnerEpoch)){
@@ -149,7 +149,13 @@ bool USFCSessionSubsystem::Admit(FSFCSceneData Candidate,bool Diagnostics,FStrin
             UE_LOG(LogTemp,Warning,TEXT("SFC retaining base material: %s"),*Reason);
         }
     };
-    if(const auto* Existing=Bindings.Find(Key)){
+    if(WarmOnly){
+        // A cache entry never publishes an owner, pose, layout or draw request.
+        const auto* Parent=Bindings.Find(Key);
+        if(!Parent||Parent->Pid!=Candidate.SourcePid||Parent->Source!=Candidate.SourceIdentity||
+            Parent->Model!=Candidate.ModelIdentity||Parent->Fragment.IsValid()||Candidate.FragmentRelationship.IsValid())return false;
+    }
+    if(const auto* Existing=Bindings.Find(Key);Existing&&!WarmOnly){
         if(Existing->Content!=Candidate.Content||Existing->Pid!=Candidate.SourcePid||Existing->Model!=Candidate.ModelIdentity||Existing->Source!=Candidate.SourceIdentity){
             Error=TEXT("Immutable source binding changed");return false;
         }
@@ -285,6 +291,7 @@ bool USFCSessionSubsystem::Admit(FSFCSceneData Candidate,bool Diagnostics,FStrin
         Assets.Add(Candidate.Content,MoveTemp(Pending));Pending=FSFCRetainedAsset();
         ++MaterialBuilds;RetainedBytes+=Added;
     }
+    if(WarmOnly)return true;
     FSFCAssetBinding Binding;Binding.Content=Candidate.Content;Binding.PacketHash=Candidate.PacketHash;
     Binding.Owner=Candidate.OwnerEpoch;Binding.Revision=Candidate.Revision;Binding.Pid=Candidate.SourcePid;
     Binding.Model=Candidate.ModelIdentity;Binding.Source=Candidate.SourceIdentity;Binding.InitialFrame=Candidate.Frames[0];Binding.Fragment=Candidate.FragmentRelationship;
@@ -416,6 +423,15 @@ bool USFCSessionSubsystem::AdmitSurface(const FSFCSceneData& Candidate,bool Diag
     Bound->DamageProjection=Candidate.DamageProjection;
     if(!Candidate.LookupHash.IsEmpty())LookupKeys.Add(Key,Candidate.LookupHash);
     if(!Candidate.CardHash.IsEmpty())CardKeys.Add(Key,Candidate.CardHash);
+    // Only descriptors of successfully uploaded immutable surfaces may skip disk reads.
+    for(const FString& Hash:{Candidate.LookupHash,Candidate.CardHash}){
+        if(Hash.IsEmpty())continue;
+        const FString ID=TEXT("surface:")+Hash;
+        if(TextureDescriptors&&TextureDescriptors->Contains(ID))continue;
+        if(!TextureDescriptors)TextureDescriptors=MakeShared<TSet<FString>,ESPMode::ThreadSafe>();
+        else if(!TextureDescriptors.IsUnique())TextureDescriptors=MakeShared<TSet<FString>,ESPMode::ThreadSafe>(*TextureDescriptors);
+        TextureDescriptors->Add(ID);
+    }
     Bound->SurfaceLayoutKey=Key;
     if(Diagnostics)UE_LOG(LogTemp,Display,TEXT("SFC surface bound owner=%lld revision=%lld corners=%d maps=%d"),
         Bound->Owner,Bound->Revision,Count,SurfaceMaps.Num());

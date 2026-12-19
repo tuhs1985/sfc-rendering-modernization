@@ -35,6 +35,7 @@ struct FSFCSceneData {
     // Optional worker-loaded v2 resources. Retained by content only after admission.
     TArray<uint8> LookupBytes,CardBytes;
     FString LookupHash,CardHash;
+    TArray<FString> BreakPreloads;
     int32 LookupWidth=0,LookupHeight=0;
     TSharedPtr<class FJsonObject> FragmentRelationship;
     FSFCDamageProjection DamageProjection;
