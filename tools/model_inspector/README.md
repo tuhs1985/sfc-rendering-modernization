@@ -12,6 +12,20 @@ The local --pilot shortcut opens the copied FCA and Pilot-02. The existing Pilot
 
 Shift-left-click places a single stamp. Left drag orbits freely through either pole, right drag pans, wheel zooms and F reframes. Rotate turns clockwise in quarter turns. Mirror reflects horizontally before rotation. Space toggles all originals. Clean removes just the stamp while retaining its location for damage and repair. F5 rereads the active page's inputs. Clear pack retains material edits. Restore all clears both. Nothing is saved into either input folder.
 
+## Native MOD polygons
+
+The disk reader accepts mixed POLY records with three or more corners. Each payload has a 20-byte header and 28 bytes per corner. A first-corner fan emits (0,1,2), (0,2,3) and so on in source order. The inspector reports triangle counts after expansion. Material slots, normals and UVs follow each corner. Repeated vertices remain in the ordered stream. A zero-area face cannot anchor a stamp. An invalid extent or out-of-range index fails the load.
+
+The desktop can open a local MOD directly. MCP still accepts only its configured copied Models library. For a private regression run, put a copy of the working standalone inspector under an ignored test directory as `Inspector`. Overlay the checkout's `src/assets/sfc_mod_geometry.py` and `tools/model_inspector/check_mcp.py` at the same relative paths. Beside `Inspector`, create `SFC-Remix-Return-Test/Assets/Models/PlanetTemperate`. Copy the original Orion Pirates Ert_brk.mod, its local BMPs and the independent reference_brk.mod there. Keep the normal test game untouched.
+
+From that isolated inspector run `python -B tools/model_inspector/check_mcp.py --native-polygons`. Add `--exports` with exportFalse_brk.mod and exportTrue_brk.mod present. Use `--fast` to skip the UE still pair. The check requires the mixed stock file, compares geometry and material bindings, saves matched MCP PNGs under artifacts/inspector/captures and checks decoded RGB at three poses. It reports the UE pixel delta separately. See the [verification record](../../docs/runs/2026-12-19-inspector-native-polygons.md).
+
+### Break model corners
+
+Open `FCA_BRK.MOD` directly or send `load_model {"path":"fca/FCA_BRK.MOD"}` to the art MCP. The preview draws the four pieces assembled in their original coordinates. Each corner begins with a little-endian unsigned 16-bit global vertex index and a separate 16-bit piece ID. All corners in a polygon must agree on the ID. The reader retains one ID per emitted triangle when any ID is nonzero. Static inspection does not animate separation or select individual pieces.
+
+For the optional `check_mcp.py --packed-fca` run, use the isolated library arrangement above with `Models/fca`, the copied FCA_BRK.MOD, local bitmaps and a private `reference_brk.mod`. Create this reference only in the ignored fixture directory by copying the original and zeroing bytes 2 and 3 of each 28-byte corner in every POLY. This leaves the global indices, normals, UVs, materials and complete vertex array unchanged. The driver checks the source digest, counts per piece and exact geometry, then compares three fast MCP views and one UE view. [Results and limits](../../docs/runs/2026-12-19-inspector-packed-corners.md).
+
 ## Artwork input contract
 
 The adapter reads the art project's pack.json v1 directly. Use UTF-8 JSON with version 1, alpha "authored", levels in light, medium, heavy order and a stamps array. Each level has a tier and local color filename. Optional illumination and roughness filenames use the same dimensions. Keep files beside the manifest. Every stamp has a unique id, positive width_m and rect [left, top, width, height] in whole pixels from the top left. Rectangles must fit and cannot overlap. The centre is the anchor. No grid size is assumed. The inspector accepts up to 256 stamps, a 4096 pixel sheet edge and 4,194,304 cropped pixels per tier to bound preview memory.

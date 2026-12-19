@@ -75,3 +75,25 @@ An MCP client SHALL be able to operate an isolated visible inspector and receive
 #### Scenario: Reframe a detail
 - **WHEN** the agent pans the viewport horizontally or vertically
 - **THEN** the inspector moves the focus as for a mouse drag without changing the scar anchor, orbit angles or zoom
+
+### Requirement: Native MOD polygons
+The inspector SHALL decode a bounded POLY with N >= 3 corners as N-2 ordered triangles (0,i,i+1) in desktop and MCP views. Each triangle SHALL retain the source material and corner indices, normals and UVs.
+
+#### Scenario: Mixed polygon sizes
+- **WHEN** a model combines triangles, quads and repeated vertex indices
+- **THEN** viewing it yields the same ordered geometry as an explicit fan, including degenerate triangles
+
+#### Scenario: Invalid polygon bounds
+- **WHEN** a corner count, record length or mesh extent disagrees with the supplied bytes
+- **THEN** inspection fails without reading into an adjacent record
+
+### Requirement: Packed corner references
+The disk reader SHALL use the low unsigned 16 bits as a global point index and preserve the high unsigned 16 bits as the polygon's piece ID across fan expansion.
+
+#### Scenario: Multiple pieces
+- **WHEN** a model has several pieces and all corner references are valid
+- **THEN** the desktop and MCP can render the assembled model without offsetting or renumbering vertices
+
+#### Scenario: Invalid corner
+- **WHEN** the low word exceeds the point range or piece IDs disagree within a polygon
+- **THEN** the reader rejects the record

@@ -1,13 +1,17 @@
 ---
 title: SFC Modernization — Status Tracker
-updated: 2026-12-16
-checkpoint: FCA damage and breakup accepted. Four inspector stages available. Broader qualification remains open.
+updated: 2026-12-19
+checkpoint: Inspector native polygons and packed FCA corners verified. FCA damage and breakup accepted. Four inspector stages available. Broader qualification remains open.
 tags:
   - sfc-modernization
   - project-status
 ---
 
 # SFC Modernization — Status Tracker
+
+## Native inspector polygons, December 19
+
+[Stock planet verification](runs/2026-12-19-inspector-native-polygons.md) passed at three fast poses and one UE pose. The standalone reader now expands mixed polygons. Branch `codex/inspector-native-polygons` includes both reader fixes. Keep exact correspondence checks. The [packed FCA follow-up](runs/2026-12-19-inspector-packed-corners.md) verified four assembled pieces, fast and UE MCP renders and the standalone deployment. All 409 copied models decoded.
 
 ## Engine integration, December 16
 

@@ -32,3 +32,7 @@ Add an optional persistent UE 5.8 preview alongside still rendering in the stand
 Improve interactive camera response with GPU sharing, using the current embedded transport as the comparison and fallback.
 
 Expose the inspector to a local art agent over opt-in MCP stdio for visual review.
+
+Support native MOD polygons in offline desktop and MCP inspection through the shared disk reader. Keep the existing triangle interface and model library restrictions.
+
+Decode the packed vertex and piece fields in FCA_BRK.MOD for assembled static inspection. Keep the existing MCP boundary and the previous mixed-polygon work.

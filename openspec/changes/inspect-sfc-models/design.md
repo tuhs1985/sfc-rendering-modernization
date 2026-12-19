@@ -85,3 +85,11 @@ Check duplicate model filenames, moved installations, partial packs, multiple ma
 ## Local artist automation
 
 Use a stdio MCP adapter and one visible WPF subprocess per client, launched on explicit request. Exchange typed commands on inherited pipes only. Limit file inputs to the copied model library and local review and art roots. Keep two labelled captures in process memory. Return images and state to the caller. No network listener, preferences writes or access to a pre-existing window.
+
+## Native polygon decoding
+
+Walk the declared MOD0 record count and validate each POLY length before decoding its corners. Expand a first-corner fan once in the shared reader so all consumers see the same ordered triangle stream. Retain repeated indices for correspondence. Preserve raw file identity separately from triangle equality. No changes to the game bridge or Blender export.
+
+## Packed corners
+
+Read the unsigned vertex and piece halfwords separately. Use the global vertex array and require a consistent piece within each polygon. Retain the piece per emitted triangle, using an empty tuple for unpartitioned geometry. Preserve existing zero-piece hashes and distinguish different partitions during exact correspondence. Static previews draw all pieces in source coordinates. No breakup simulation or runtime protocol change.
