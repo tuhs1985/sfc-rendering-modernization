@@ -19,9 +19,49 @@ class TestPreview(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, patch.object(build_preview,'STAGE',Path(tmp)):
             build_preview.stage()
             graph=next(Path(tmp).rglob('BuildBridgeCommandlet.cpp')).read_text()
+            appearance=next(Path(tmp).rglob('SFCAppearance.cpp')).read_text()
+            self.assertIn('InspectorEffects(Path)',appearance)
+            self.assertIn('r.Lumen.DiffuseIndirect.SSAO',appearance)
+            self.assertIn('AmbientOcclusionPower=1.f+4.f*InspectorDepth',appearance)
+            self.assertIn('ContactShadowLength=InspectorContact',appearance)
+            self.assertIn('AmbientOcclusionIntensity=InspectorAO',appearance)
+            self.assertIn('AmbientOcclusionFadeDistance=10000000.f',appearance)
             self.assertIn('Gate(Damage)',graph)
             self.assertIn('Recess(Damage,InspectorRough,DamageSI)',graph)
             self.assertEqual(graph.count('LitArt->B.Connect(0,Sum(DamageEmissions))'),1)
+
+    def test_neutral_sky_rotation_without_direct_lights(self):
+        from inspection_maps import studio_sky, studio_lights
+        sky=np.frombuffer(studio_sky(0,1),np.uint8).reshape(6,16,16,4)
+        self.assertTrue((sky[...,0]==sky[...,2]).all())
+        soft=np.frombuffer(studio_sky(0,0),np.uint8).reshape(6,16,16,4)
+        self.assertEqual(soft[...,0].min(),soft[...,0].max())
+        self.assertEqual(studio_sky(0,0),studio_sky(0))
+        self.assertEqual(studio_sky(120,0),studio_sky(0,0))
+        self.assertGreater(sky[1,...,0].mean(),sky[0,...,0].mean())
+        self.assertNotEqual(studio_sky(0,1),studio_sky(120,1))
+        self.assertEqual(studio_sky(0),studio_sky(360))
+        settings=ue.profile(None)
+        studio_lights(settings["values"],{},[])
+        ue.appearance.validate(settings)
+        for i in range(2):
+            self.assertFalse(settings["values"][f"light{i}_enabled"])
+
+    def test_invalid_directions_and_packed_ids(self):
+        from inspection_maps import prepare
+        data=dict(points=[[0,0,0],[1,0,0],[0,0,1]],
+                  corners=[(i,[0,0,0],[0,0]) for i in (0,0,1,0,1,2,0,1,2)],
+                  polygons=[(1,0),(0,3),(1,6)],piece_ids=[3,2,1],materials=[dict(faces=1),dict(faces=2)])
+        request=dict(inspection=dict(mode="normals",shading="faceted"))
+        maps=prepare(data,request,ue.profile(None))
+        self.assertEqual(maps[1].getpixel((3,12)),(255,0,255))
+        self.assertEqual(maps[1].getpixel((11,12)),(128,255,128))
+        request.update(inspection=dict(mode="break_pieces",shading="imported"),
+                       legend=[dict(id=i,colour=f"#00000{i}") for i in (1,2,3)])
+        maps=prepare(data,request,ue.profile(None))
+        self.assertEqual(maps[1].getpixel((3,12)),(0,0,3))
+        self.assertEqual(maps[1].getpixel((11,12)),(0,0,1))
+        self.assertEqual(maps[0].getpixel((3,3)),(0,0,2))
 
     def test_unrestricted_orbit(self):
         last=None

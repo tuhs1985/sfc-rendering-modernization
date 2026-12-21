@@ -69,8 +69,8 @@
       <Button DockPanel.Dock="Right" Content="Profile…" Click="ChooseProfile" Padding="12,4"/>
       <TextBlock x:Name="ProfileLabel" Text="UE defaults" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,6,0"/>
      </DockPanel>
-     <DockPanel Margin="0,6,0,0" ToolTip="Turn the UE key and fill together around the hull. Zero restores the profile. Applies to live UE and snapshots.">
-      <TextBlock Text="UE lights" Foreground="#82DCD5" VerticalAlignment="Center" Margin="0,0,6,0"/>
+     <DockPanel Margin="0,6,0,0" ToolTip="Rotate the clay sky and optional spotlight or the selected UE lighting rig. Zero restores the profile. Applies to live UE and snapshots.">
+      <TextBlock Text="Studio / UE" Foreground="#82DCD5" VerticalAlignment="Center" Margin="0,0,6,0"/>
       <Button DockPanel.Dock="Right" Content="Reset" Click="ResetRig" Padding="7,2" Margin="5,0,0,0"/>
       <TextBlock DockPanel.Dock="Right" Text="{Binding ElementName=Rig,Path=Value,StringFormat={}{0:0}°}" Width="43" TextAlignment="Right" VerticalAlignment="Center"/>
       <Slider x:Name="Rig" Minimum="-180" Maximum="180" Value="0" TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center" ValueChanged="TurnRig"/>
@@ -125,9 +125,85 @@
       </StackPanel>
      </StackPanel>
     </ScrollViewer>
-    <DockPanel x:Name="HullPanel">
+    <ScrollViewer x:Name="HullPanel" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+    <DockPanel Margin="0,0,6,0">
     <StackPanel DockPanel.Dock="Top">
      <TextBlock Style="{StaticResource Label}" Text="01   /   VIEW"/>
+     <ComboBox x:Name="InspectionMode" Padding="8" SelectionChanged="ChangeInspection" Margin="0,0,0,6">
+      <ComboBoxItem>Textured</ComboBoxItem><ComboBoxItem>Clay</ComboBoxItem>
+      <ComboBoxItem>Clay + Wireframe</ComboBoxItem><ComboBoxItem>Normals</ComboBoxItem>
+      <ComboBoxItem>Material ID</ComboBoxItem><ComboBoxItem>Break Pieces</ComboBoxItem>
+     </ComboBox>
+     <CheckBox x:Name="Faceted" Content="Faceted normals" Foreground="White" Click="ChangeInspection" Margin="0,4"/>
+     <StackPanel x:Name="ClayOptions">
+      <ComboBox x:Name="Finish" Padding="6" SelectionChanged="ChangeInspection">
+       <ComboBoxItem>Matte clay</ComboBoxItem><ComboBoxItem>Satin clay</ComboBoxItem>
+      </ComboBox>
+      <DockPanel Margin="0,5">
+       <TextBox x:Name="ClayColour" Width="85" Padding="4" MaxLength="7" LostFocus="ChangeInspection" ToolTip="sRGB #RRGGBB"/>
+       <TextBlock Text="{Binding ElementName=Rough,Path=Value,StringFormat=Rough {0:F2}}" Margin="8,0" VerticalAlignment="Center"/>
+       <Slider x:Name="Rough" ToolTip="Clay roughness from 0 to 1" Maximum="1" TickFrequency="0.01" ValueChanged="ChangeInspection" VerticalAlignment="Center"/>
+      </DockPanel>
+      <UniformGrid Columns="2" Margin="0,4" ToolTip="UE clay only. Build the matching staged renderer to enable these controls.">
+       <CheckBox x:Name="Occlusion" Content="UE occlusion" ToolTip="Lumen provides sky occlusion. Use profile lighting for separate AO." Foreground="White" Click="ChangeInspection"/>
+       <CheckBox x:Name="Contact" Content="Contact shadows" ToolTip="Studio contact shadows require the optional spotlight." Foreground="White" Click="ChangeInspection"/>
+      </UniformGrid>
+      <CheckBox x:Name="StudioToggle" Foreground="White" Content="Use independent studio sky" Click="ChangeInspection" Margin="0,4"/>
+      <Expander x:Name="StudioOptions" Header="Studio lighting" Foreground="White" Margin="0,3,0,6">
+       <StackPanel>
+        <DockPanel Margin="0,2">
+         <TextBlock Width="110" Text="Sky rotation"/>
+         <TextBlock DockPanel.Dock="Right" Width="46" TextAlignment="Right" Text="{Binding ElementName=Studio_studio_angle,Path=Value,StringFormat={}{0:F2}}"/>
+         <Slider x:Name="Studio_studio_angle" Tag="studio_angle" Minimum="-180" Maximum="180" ValueChanged="ChangeInspection" TickFrequency="1" IsSnapToTickEnabled="True"/>
+        </DockPanel>
+        <DockPanel Margin="0,2">
+         <TextBlock Width="110" Text="Sky strength"/>
+         <TextBlock DockPanel.Dock="Right" Width="46" TextAlignment="Right" Text="{Binding ElementName=Studio_sky_strength,Path=Value,StringFormat={}{0:F2}}"/>
+         <Slider x:Name="Studio_sky_strength" Tag="sky_strength" Minimum="0" Maximum="5" ValueChanged="ChangeInspection" TickFrequency="0.05" IsSnapToTickEnabled="True"/>
+        </DockPanel>
+        <DockPanel Margin="0,2">
+         <TextBlock Width="110" Text="Sky contrast" ToolTip="Zero gives even light from all directions. Increase to rotate a brighter part of the sky."/>
+         <TextBlock DockPanel.Dock="Right" Width="46" TextAlignment="Right" Text="{Binding ElementName=Studio_sky_contrast,Path=Value,StringFormat={}{0:F2}}"/>
+         <Slider x:Name="Studio_sky_contrast" Tag="sky_contrast" Minimum="0" Maximum="1" ValueChanged="ChangeInspection" TickFrequency="0.05" IsSnapToTickEnabled="True"/>
+        </DockPanel>
+        <DockPanel Margin="0,2">
+         <TextBlock Width="110" Text="Shadow depth"/>
+         <TextBlock DockPanel.Dock="Right" Width="46" TextAlignment="Right" Text="{Binding ElementName=Studio_shadow_depth,Path=Value,StringFormat={}{0:F2}}"/>
+         <Slider x:Name="Studio_shadow_depth" Tag="shadow_depth" Minimum="0" Maximum="1" ValueChanged="ChangeInspection" TickFrequency="0.05" IsSnapToTickEnabled="True"/>
+        </DockPanel>
+        <UniformGrid Columns="2" Margin="0,6">
+         <CheckBox x:Name="Spotlight" Content="UE spotlight" Foreground="White" Click="ChangeInspection"/>
+         <CheckBox x:Name="Receiver" Content="Ground shadow" Foreground="White" Click="ChangeInspection"/>
+        </UniformGrid>
+        <StackPanel x:Name="SpotOptions">
+        <DockPanel Margin="0,2">
+         <TextBlock Width="110" Text="Spot softness"/>
+         <TextBlock DockPanel.Dock="Right" Width="46" TextAlignment="Right" Text="{Binding ElementName=Studio_softness,Path=Value,StringFormat={}{0:F2}}"/>
+         <Slider x:Name="Studio_softness" Tag="softness" Minimum="0" Maximum="20" ValueChanged="ChangeInspection" TickFrequency="1" IsSnapToTickEnabled="True"/>
+        </DockPanel>
+
+        <DockPanel Margin="0,2">
+         <TextBlock Width="110" Text="Spot azimuth"/>
+         <TextBlock DockPanel.Dock="Right" Width="46" TextAlignment="Right" Text="{Binding ElementName=Studio_spot_angle,Path=Value,StringFormat={}{0:F2}}"/>
+         <Slider x:Name="Studio_spot_angle" Tag="spot_angle" Minimum="-180" Maximum="180" ValueChanged="ChangeInspection" TickFrequency="1" IsSnapToTickEnabled="True"/>
+        </DockPanel>
+        <DockPanel Margin="0,2">
+         <TextBlock Width="110" Text="Spot elevation"/>
+         <TextBlock DockPanel.Dock="Right" Width="46" TextAlignment="Right" Text="{Binding ElementName=Studio_spot_elevation,Path=Value,StringFormat={}{0:F2}}"/>
+         <Slider x:Name="Studio_spot_elevation" Tag="spot_elevation" Minimum="5" Maximum="85" ValueChanged="ChangeInspection" TickFrequency="1" IsSnapToTickEnabled="True"/>
+        </DockPanel>
+        <DockPanel Margin="0,2">
+         <TextBlock Width="110" Text="Spot strength"/>
+         <TextBlock DockPanel.Dock="Right" Width="46" TextAlignment="Right" Text="{Binding ElementName=Studio_spot_strength,Path=Value,StringFormat={}{0:F2}}"/>
+         <Slider x:Name="Studio_spot_strength" Tag="spot_strength" Minimum="0" Maximum="10" ValueChanged="ChangeInspection" TickFrequency="0.05" IsSnapToTickEnabled="True"/>
+        </DockPanel>
+        </StackPanel>
+       </StackPanel>
+      </Expander>
+      <CheckBox x:Name="ClayDamage" Content="Show damage on clay" Foreground="White" Click="ChangeInspection"/>
+     </StackPanel>
+     <StackPanel x:Name="Legend"/>
+     <StackPanel x:Name="TextureOptions">
      <ComboBox x:Name="Mode" Padding="8" SelectedIndex="0" SelectionChanged="ViewChanged">
       <ComboBoxItem>Lit preview</ComboBoxItem><ComboBoxItem>Diffuse only</ComboBoxItem>
       <ComboBoxItem>Illumination only</ComboBoxItem><ComboBoxItem>Geometry</ComboBoxItem>
@@ -136,6 +212,7 @@
       <Slider x:Name="Light" Minimum="-180" Maximum="180" Value="-40" ValueChanged="Lighting"/>
      </DockPanel>
      <CheckBox x:Name="Tint" Foreground="White" Margin="0,8,0,0" Content="Tint hull lights with diffuse colour" IsChecked="True" Click="ViewChanged"/>
+     </StackPanel>
      <TextBlock Style="{StaticResource Label}" Text="02   /   MATERIALS"/>
     </StackPanel>
     <StackPanel DockPanel.Dock="Bottom">
@@ -153,7 +230,7 @@
       <Button Click="Restore" Margin="4,0,0,0" Content="Restore all"/>
      </UniformGrid>
     </StackPanel>
-    <ListBox x:Name="Materials" Background="#02090D" Foreground="#D5E3F0" BorderThickness="0"
+    <ListBox x:Name="Materials" MaxHeight="220" MinHeight="104" Background="#02090D" Foreground="#D5E3F0" BorderThickness="0"
      ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="ViewChanged">
      <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem">
       <Setter Property="Padding" Value="8,5"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/>
@@ -167,7 +244,7 @@
       </ControlTemplate></Setter.Value></Setter>
      </Style></ListBox.ItemContainerStyle>
     </ListBox>
-    </DockPanel>
+    </DockPanel></ScrollViewer>
     </Grid>
    </DockPanel>
   </Border>

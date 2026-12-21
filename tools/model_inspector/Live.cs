@@ -17,7 +17,11 @@ public partial class Inspector
     MemoryMappedViewAccessor? rigView;
     void ResetRig(object sender,RoutedEventArgs e)=>Rig.Value=0;
     void TurnRig(object sender,RoutedPropertyChangedEventArgs<double> e)
-        =>rigView?.Write(32,(int)e.NewValue);
+    {
+        rigView?.Write(32,(int)e.NewValue);
+        if(!syncing && hull!=null)inspectionRevision++;
+        if(!syncing && IsClay)Lighting(sender,e);
+    }
     int liveRevision,liveUpdates;
     record Response(int pid,int generation,string? pixels,string? error);
 

@@ -1,13 +1,17 @@
 ---
 title: SFC Modernization — Status Tracker
-updated: 2026-12-19
-checkpoint: Inspector native polygons and packed FCA corners verified. FCA damage and breakup accepted. Four inspector stages available. Broader qualification remains open.
+updated: 2026-12-21
+checkpoint: Inspector clay and MCP verified locally on the development build. Packaging and deployment are pending. FCA damage and breakup accepted. Four inspector stages available. Broader qualification remains open.
 tags:
   - sfc-modernization
   - project-status
 ---
 
 # SFC Modernization — Status Tracker
+
+## Inspector clay, December 21
+
+[Six views and the 14th MCP tool](runs/2026-12-21-inspector-clay.md) passed local viewer and staged UE checks, including four Progressive-01 stages, even Lumen studio lighting, matte and satin clay, adjustable shadow depth, spotlight and ground shadows. The active installation is unchanged. Review the clay and packaging PRs separately.
 
 ## Native inspector polygons, December 19
 

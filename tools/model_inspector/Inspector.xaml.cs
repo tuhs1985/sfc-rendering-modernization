@@ -43,6 +43,7 @@ public partial class Inspector : Window
     public Inspector()
     {
         InitializeComponent();
+        SyncInspection();
         Closed+=(_,_)=>live?.StandardInput.Close();
         SetDefaultProfile();
         Viewport.Camera=camera;
@@ -63,6 +64,7 @@ public partial class Inspector : Window
             ManualMode();
             liveRevision++;
             hull=next;
+            InspectHull();
             anchor=null;
             edits.Clear();tints.Clear();
             Original.IsChecked=Solo.IsChecked=false;
@@ -91,7 +93,17 @@ public partial class Inspector : Window
     void Lighting(object sender,RoutedEventArgs e)
     {
         if(Light==null)return;
-        double a=Light.Value*Math.PI/180;
+        if(Studio){
+            double az=(135+(view.sky_contrast>0?Rig.Value+view.studio_angle:0))*Math.PI/180;
+            // WPF approximates the sky gradient with its first diffuse lobe.
+            double el=Math.Asin(.6);
+            key.Direction=new Vector3D(Math.Cos(el)*Math.Cos(az),-Math.Sin(el),-Math.Cos(el)*Math.Sin(az));
+            byte intensity=(byte)Math.Min(255,Math.Sqrt(view.sky_strength)*(48+74*view.sky_contrast));
+            key.Color=Color.FromRgb(intensity,intensity,intensity);
+            return;
+        }
+        key.Color=Colors.White;
+        double a=(IsClay ? Rig.Value-40 : Light.Value)*Math.PI/180;
         key.Direction=new Vector3D(Math.Sin(a),-.8,-Math.Cos(a));
     }
 
@@ -102,7 +114,9 @@ public partial class Inspector : Window
         if(hull==null || Materials.SelectedIndex<0)return;
         int current=Materials.SelectedIndex;
         scene.Children.Clear();
-        scene.Children.Add(new AmbientLight(Color.FromRgb(94,94,105)));
+        visibleMeshes.Clear();
+        byte fill=(byte)Math.Min(255,Math.Sqrt(view.sky_strength)*(118-46*view.sky_contrast));
+        scene.Children.Add(new AmbientLight(Studio?Color.FromRgb(fill,fill,fill):Color.FromRgb(94,94,105)));
         scene.Children.Add(key);
         int missing=0;
         for(int i=0;i<hull.Groups.Length;i++)
@@ -128,6 +142,8 @@ public partial class Inspector : Window
             var diffuse=Channel(slot.diffuse,0,Diffuse);
             var glow=Channel(slot.illumination,1,Glow);
             if(slot.faces==0 || (Solo.IsChecked==true && current!=i))continue;
+            if(view.mode!="textured"){DrawInspection(i);continue;}
+            visibleMeshes.Add(hull.Groups[i],i);
             var group=new MaterialGroup();
             var d=diffuse??Brushes.SlateGray;
             if(Mode.SelectedIndex is 0 or 3)
@@ -249,6 +265,10 @@ public partial class Inspector : Window
     void Keys(object sender,KeyEventArgs e)
     {
         if(busy || hull==null)return;
+        if(ClayColour.IsKeyboardFocused){
+            if(e.Key==Key.Enter){ChangeInspection(sender,e);e.Handled=true;}
+            return;
+        }
         if(e.Key==Key.F)Frame(sender,e);
         else if(e.Key==Key.F5)Reload(sender,e);
         else if(e.Key==Key.Space){Original.IsChecked=Original.IsChecked!=true;Draw();}

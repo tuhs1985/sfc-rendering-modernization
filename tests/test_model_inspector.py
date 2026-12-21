@@ -38,6 +38,57 @@ class Inspection(unittest.TestCase):
         self.path=Path(tmp.name)/'Hüll space.mod'
         self.path.write_bytes(model())
 
+    def test_clay_studio_and_ground(self):
+        import ue_preview as ue
+        import copy
+        self.path.write_bytes(model(quad=True))
+        request=dict(model=str(self.path),position=[3,2,1],direction=[-3,-2,-1],width=640,height=360,
+                     inspection=dict(mode="clay",roughness=.95,shading="imported",clay_colour="#aaaaaa",
+                                     lighting="studio",spotlight=True,ground_shadow=True))
+        settings=ue.profile(None)
+        baseline=copy.deepcopy(settings)
+        scene=ue.definition(self.path.parent,request,settings)
+        ue.appearance.validate(settings)
+        self.assertEqual(settings["values"]["light1_type"],"Spot")
+        self.assertTrue(settings["values"]["light1_shadows"])
+        self.assertLess(settings["values"]["light1_intensity"],.001)
+        self.assertFalse(settings["values"]["light0_enabled"])
+        self.assertEqual(settings["values"]["gi_method"],"Lumen")
+        self.assertEqual(settings["values"]["reflection_method"],"None")
+        self.assertEqual(settings["values"]["specular"],.1)
+        self.assertEqual(settings["values"]["metallic"],0)
+        self.assertEqual(settings["values"]["roughness"],.95)
+        self.assertEqual(len(scene["positions"]),8)
+        self.assertLess(max(p[1] for p in scene["positions"][4:]),0)
+        self.assertEqual(scene["indices"][:6],list(range(6)))
+        request["inspection"]["lighting"]="profile"
+        settings=copy.deepcopy(baseline)
+        clean=ue.definition(self.path.parent,request,settings)
+        self.assertEqual(len(clean["positions"]),4)
+        for key in baseline["values"]:
+            if key.startswith(("light","sky")):
+                self.assertEqual(settings["values"][key],baseline["values"][key])
+
+    def test_clay_and_diagnostic_corners(self):
+        import ue_preview as ue
+        self.path.write_bytes(model(quad=True))
+        request=dict(model=str(self.path),position=[3,2,1],direction=[-3,-2,-1],width=640,height=360,
+                     edits={"0:0":"unreadable.bmp"},inspection=dict(mode="clay",roughness=.23,
+                     shading="faceted",clay_colour="#335577"))
+        profile=ue.profile(None)
+        scene=ue.definition(self.path.parent,request,profile)
+        self.assertEqual(scene["ue_emission"],{})
+        self.assertEqual(scene["ue_roughness"],{})
+        self.assertEqual(profile["values"]["roughness"],.23)
+        self.assertEqual(scene["indices"],list(range(6)))
+        self.assertEqual(list(scene["corners"][0][1]),[0,1,0])
+        self.assertEqual((self.path.parent/scene["images"]["0"]["file"]).read_bytes(),bytes([119,85,51,255]))
+        request["inspection"]["mode"]="clay_wireframe"
+        wire=ue.definition(self.path.parent,request,profile)
+        self.assertNotEqual(scene["asset"]["content"],wire["asset"]["content"])
+        self.assertEqual(wire["corners"][0][2],wire["corners"][3][2])
+        self.assertEqual(wire["corners"][2][2],wire["corners"][5][2])
+
     def test_quad_material_display_and_stamp(self):
         from surface_chart import chart
         self.path.write_bytes(model(group=1,quad=True))
