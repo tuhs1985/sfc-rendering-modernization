@@ -16,6 +16,7 @@ import numpy as np
 from PIL import Image
 
 from load_model import inspect
+from inspection_maps import prepare, add_ground, studio_sky
 from surface_chart import chart
 from build_preview import ENGINE,PROJECT
 from artwork import load, transform
@@ -133,6 +134,22 @@ def definition(folder,request,settings):
     data=inspect(path,0)
     frame=scene_camera(request)
     edits=request.get('edits',{})
+    view=request.get('inspection',{})
+    if view.get('mode') in ('clay','clay_wireframe'):
+        if view.get('lighting','studio')=='studio':
+            if 'inspection_revision' in request and not (PROJECT.parent/'clay-sky-v3').is_file():
+                raise ValueError('Rebuild the private inspector for Lumen studio lighting')
+            angle=view.get('studio_angle',0)+request.get('sky_offset',0)
+            (folder/'profile.json.sky').write_bytes(studio_sky(angle,view.get('sky_contrast',0)))
+            (folder/'profile.json.shadow').write_text(str(view.get('shadow_depth',.8)),encoding='ascii')
+        for control,suffix in [('ambient_occlusion','ao'),('contact_shadows','contact')]:
+            if view.get('lighting','studio')=='studio' and (control=='ambient_occlusion' or not view.get('spotlight')):
+                continue
+            if view.get(control):
+                if not (PROJECT.parent/'clay-sky-v3').is_file():
+                    raise ValueError('Rebuild the private inspector for UE clay effects')
+                (folder/('profile.json.'+suffix)).touch()
+    diagnostic=prepare(data,request,settings)
     rough=RoughnessPreparation(settings)
     groups=[];indices=[];images={};emission={};maps={}
     for i,material in enumerate(data['materials']):
@@ -145,6 +162,9 @@ def definition(folder,request,settings):
         key=str(i)
         group=dict(first_index=first,index_count=len(indices)-first,group=i,flags=1,primary=dict(filename=key))
         groups.append(group)
+        if i in diagnostic:
+            images[key]=save_image(folder,diagnostic[i])
+            continue
         for channel,field in enumerate(('diffuse','illumination')):
             link=material[field]
             file=edits.get(f'{i}:{channel}',link and link.get('path'))
@@ -178,14 +198,17 @@ def definition(folder,request,settings):
     elif request.get('art'):
         if settings['values']['shading']!='Lit':raise ValueError('Damage requires a Lit profile.')
         add_stamp(scene,folder,request['art'])
-    digest=hashlib.sha256(json.dumps([scene.get('inspector'),scene.get('damage_uv'),images,emission,maps,scene['source_packet_sha256'],indices]).encode()).hexdigest()
+    if (view.get('mode') in ('clay','clay_wireframe') and view.get('lighting')=='studio'
+            and view.get('ground_shadow')):
+        add_ground(scene,folder,save_image)
+    digest=hashlib.sha256(json.dumps([request.get('inspection'),scene.get('inspector'),scene.get('damage_uv'),images,emission,maps,scene['source_packet_sha256'],indices]).encode()).hexdigest()
     scene['asset']=dict(model=path.name,revision=1,content=digest)
     return scene
 
 
 def render(request,settings,folder):
     art=request.get('art')
-    if art or request.get('atlas') or not EXE.is_file():
+    if art or request.get('atlas') or request.get('inspection',{}).get('mode','textured')!='textured' or not EXE.is_file():
         if not (PROJECT.parent/'Content/Bridge/SourceLit.uasset').is_file():
             raise ValueError('Build the development preview with build_preview.py first.')
         engine=[ENGINE/'Binaries/Win64/UnrealEditor.exe',PROJECT,'-game','-nop4','-nosplash','-d3d12','-NoAssetRegistryCache']

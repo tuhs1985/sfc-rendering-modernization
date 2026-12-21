@@ -12,6 +12,30 @@ The local --pilot shortcut opens the copied FCA and Pilot-02. The existing Pilot
 
 Shift-left-click places a single stamp. Left drag orbits freely through either pole, right drag pans, wheel zooms and F reframes. Rotate turns clockwise in quarter turns. Mirror reflects horizontally before rotation. Space toggles all originals. Clean removes just the stamp while retaining its location for damage and repair. F5 rereads the active page's inputs. Clear pack retains material edits. Restore all clears both. Nothing is saved into either input folder.
 
+## Inspection views
+
+Open **Materials → View**. The first list selects the hull view. **Textured** starts with the existing channel filters and temporary overrides. The other views leave those settings, the camera, visible slots, manual artwork and the selected atlas stage intact. Switching models resets Break Pieces to Textured if the new model has no separate IDs.
+
+* **Clay** replaces both hull maps with neutral grey. Enter an sRGB hex colour and press Enter. Roughness ranges from 0 to 1. The fast renderer approximates it with highlight intensity and exponent. The **Studio / UE** slider rotates the profile lights, varied sky or optional spot. The old fast light slider stays separate for Textured.
+* **Clay + Wireframe** shades the triangle edges on the visible surface, including the diagonal of a native quad. Edge widths scale with the triangle. Zoom in for thin or tightly packed faces. Degenerate triangles retain their source positions and contribute no area.
+* **Normals** maps normalized model-space X, Y and Z to red, green and blue using (n + 1) / 2. Magenta marks invalid directions. It interpolates corner colours. **Faceted normals** uses one geometric normal per triangle in both Normals and clay.
+* **Material ID** colours original material slots. Labels start at 01 and MCP IDs start at zero. **Break Pieces** colours original packed IDs even across shared materials. Its legend shows the actual ID. Both use unlit colours independent of lighting and stamps. The legend stays outside clean PNGs.
+
+**Show damage on clay** is off initially. Enable it for the current manual stamp or UE atlas. Tier zero repairs the stamp. Pristine repairs the atlas. Return to Textured to see the original damage behaviour. Manual placement on a diagnostic view still uses the source triangle.
+
+### Studio lighting
+
+Clay and Clay + Wireframe default to **Matte clay** and **Use independent studio sky**. The studio lights the hull with an even neutral sky and Lumen global illumination. There is no key, fill or rim. Lumen reflections are off. Select **Satin clay** for a broader highlight. Matte starts at 0.95 roughness and 0.10 specular, satin at 0.65 and 0.32. Both have zero metallic. Roughness remains adjustable.
+
+Expand **Studio lighting** to adjust the sky. Preferences stay in the viewer session. Uncheck the studio to compare with the selected profile. Textured uses the original lighting. No saved profile is changed.
+
+- **Sky strength** adjusts the overall illumination. **Sky contrast** starts at zero, with the same radiance from every direction. Increase it to introduce a brighter region you can turn using **Sky rotation**. Rotation also moves an enabled spotlight. The shared Studio / UE slider adds its offset to both rigs.
+- **Shadow depth** starts at 0.8. It increases local occlusion in joints and recesses while keeping the sky even. Zero removes the additional screen-space occlusion. Lumen still computes indirect lighting. Screen-space effects depend on visible geometry and may vary at edges.
+- **UE spotlight** is the only direct light in studio mode. Adjust azimuth, elevation, strength and softness. It aims at the hull centre. **Contact shadows** needs the spotlight and selects conventional shadows with short screen-space rays instead of traced softness.
+- **Ground shadow** adds a neutral floor beneath the ship after damage mapping. It receives diffuse sky occlusion and optional spot shadows. Turn it off for underside views. It is absent from source geometry, picking, ID and Textured views.
+
+The spot and floor both start off. Separate **UE occlusion** is for profile comparison. It disables Lumen GI in the scratch profile to use standalone ambient occlusion. Contact shadows disable traced shadows in that copy. Rebuild the private preview with build_preview.py for the sky-capable renderer. The fast renderer approximates the sky with a broad diffuse light and ambient term. It cannot compute Lumen, local occlusion, spotlight shadows or the floor. Fast captures reject enabled UE-only spot, floor or profile effects.
+
 ## Native MOD polygons
 
 The disk reader accepts mixed POLY records with three or more corners. Each payload has a 20-byte header and 28 bytes per corner. A first-corner fan emits (0,1,2), (0,2,3) and so on in source order. The inspector reports triangle counts after expansion. Material slots, normals and UVs follow each corner. Repeated vertices remain in the ordered stream. A zero-area face cannot anchor a stamp. An invalid extent or out-of-range index fails the load.
@@ -129,6 +153,44 @@ For fast switching, call `set_live {"enabled":true}` after `load_atlas`, then `a
 
 Run `python -B tools/model_inspector/check_mcp.py --atlas` from the prepared installation with FCA, Pilot-02 and Progressive-01 selected. This exercises manual placement, the three UE stills, all four live stages in one generation and manual restoration.
 
+## Inspection through MCP
+
+Reconnect after rebuilding for 14 tools. Call set_inspection with one or more fields after load_model. Omitted controls retain their values. Read get_state → inspection for capabilities, legend and revision. A rejected update changes nothing. The UE-only toggles require a matching build. Disable the spotlight and floor before a fast studio capture.
+
+```text
+load_model {"path":"fca/FCA.MOD"}
+set_inspection {"mode":"clay","clay_colour":"#B8B8B8","preset":"matte","light_degrees":45,"show_damage":false}
+capture_render {"backend":"fast","slot":"A"}
+set_inspection {"mode":"clay_wireframe","shading":"faceted"}
+capture_render {"backend":"fast","slot":"B"}
+compare_variants {}
+set_inspection {"mode":"clay","shading":"imported","lighting":"profile","ambient_occlusion":true,"contact_shadows":false}
+capture_render {"backend":"ue","save":true}
+set_inspection {"ambient_occlusion":false,"lighting":"studio","show_damage":true}
+load_atlas {}
+atlas_control {"action":"seek","stage":2}
+capture_render {"backend":"ue","save":true}
+atlas_control {"action":"manual"}
+set_inspection {"mode":"textured"}
+close_inspector {}
+```
+
+For an independent studio use these partial updates. The `lighting` choice is `studio` or `profile`. Use matte or satin for preset. An explicit roughness overrides the preset default. Rotation and spot azimuth accept -180 through 180 degrees, spot elevation 5 through 85, spot strength 0 through 10, sky strength 0 through 5, sky contrast and shadow depth 0 through 1 and spot softness 0 through 20 degrees. The spotlight and floor booleans are available only on UE studio clay.
+
+```text
+set_inspection {"mode":"clay","lighting":"studio","preset":"matte","studio_angle":0,"sky_strength":1.6,"sky_contrast":0,"shadow_depth":0.8}
+set_inspection {"spotlight":true,"spot_angle":45,"spot_elevation":55,"spot_strength":3,"ground_shadow":true}
+capture_render {"backend":"ue","slot":"A"}
+set_inspection {"lighting":"profile"}
+capture_render {"backend":"ue","slot":"B"}
+compare_variants {}
+set_inspection {"lighting":"studio","spotlight":false,"ground_shadow":false}
+```
+
+Other mode names are normals, material_id and break_pieces. Light degrees are integers from -180 through 180 and share set_lighting. For live atlas use atlas_control wait after changing the view or stage. UE captures render independent stills. A/B remembers the captured state with each image. Close the inspector in a finally block even on errors.
+
+Run check_mcp.py with --inspection --fast for the desktop check, --inspection for UE, --studio for the sky, local shadow depth, spot, floor and atlas repair, --effects for the two calibrated FCA studio effects, --live-clay for live generation checks, --clay-atlas for Progressive-01, or --native-polygons --fast --wire in the private mixed-polygon library described above. Run one at a time.
+
 ## Local MCP for the art project
 
 The Damage Stamp Art worktree has a local .codex/config.toml entry for sfc-inspector. Reopen the trusted project if the tools are missing. Check with `codex mcp get sfc-inspector` there. Keep machine paths local. To reproduce, set [mcp_servers.sfc-inspector] with command pointing to the Python executable above, args containing -B and the absolute path of inspector_mcp.py, and tool_timeout_sec = 180.
@@ -140,6 +202,6 @@ dotnet build tools/model_inspector/Inspector.csproj --artifacts-path artifacts/i
 python -B tools/model_inspector/check_mcp.py
 ```
 
-Discovery and get_state are idle. load_model opens a dedicated visible window per connection. Use fca/FCA.MOD relative to the copied Models directory. load_material_pack accepts Pilot-02/pack.json relative to SFC-Damage-Art-Review or a pack.json or index.json in the art checkout by absolute path. Reload after artwork edits. Only damage artwork is supported here. Use returned stamp IDs with place_damage. Coordinates run from zero to one from the top left of the viewport. Tier zero repairs. pan_camera takes relative dx and dy fractions of the viewport at the focus plane. Positive values drag the hull right and down. For example, dx=-0.1 and dy=0 move it left by about 10% of the view width. orbit_camera(reset=true) recentres the view. orbit_camera takes absolute angles, set_lighting rotates the UE rig, and set_live enables the embedded preview.
+Discovery and get_state are idle. load_model opens a dedicated visible window per connection. Use fca/FCA.MOD relative to the copied Models directory. load_material_pack accepts Pilot-02/pack.json relative to SFC-Damage-Art-Review or a pack.json or index.json in the art checkout by absolute path. Reload after artwork edits. Only damage artwork is supported here. Use returned stamp IDs with place_damage. Coordinates run from zero to one from the top left of the viewport. Tier zero repairs. pan_camera takes relative dx and dy fractions of the viewport at the focus plane. Positive values drag the hull right and down. For example, dx=-0.1 and dy=0 move it left by about 10% of the view width. orbit_camera(reset=true) recentres the view. orbit_camera takes absolute angles, set_lighting rotates the UE rig or varied studio sky, and set_live enables the embedded preview.
 
 capture_render returns PNG image content and settings. Use backend ue for a fresh still or fast with live preview off. Capture slots A and B stay in memory for compare_variants. Send close_inspector to release the viewer and both slots. Disconnecting also ends the viewer. The ordinary viewer and saved gameplay profiles are independent. Only explicit save requests write PNGs to the inspector capture folder.

@@ -43,7 +43,7 @@ public partial class Inspector
     object ArtState()=>new {
         model=hull==null?null:Path.GetFileName(hull.Data.model),pack=packPath==null?null:Path.GetFileName(Path.GetDirectoryName(packPath)),
         stamps=cards.Select(c=>new {c.id,tiers=c.levels.Length,c.width}),
-        atlas=AtlasState(),
+        atlas=AtlasState(),inspection=InspectionState(),
         selected=Stamps.SelectedItem as string,tier=(int)Tier.Value,scale=Scale.Value,turns,mirror,
         anchor=anchor==null?null:new[]{anchor.point.X,anchor.point.Y,anchor.point.Z},
         focus=new[]{focus.X,focus.Y,focus.Z},yaw=yaw*180/Math.PI,pitch=pitch*180/Math.PI,distance,
@@ -68,6 +68,9 @@ public partial class Inspector
         }
         switch(name)
         {
+            case "set_inspection":
+                ApplyInspection(a);
+                break;
             case "load_atlas":
                 await LoadAtlas();
                 break;
@@ -143,6 +146,8 @@ public partial class Inspector
                     try {return new {state,png=await SnapshotUE()};}
                     finally {rendering=false;}
                 }
+                if(IsClay && (Studio ? view.spotlight || view.ground_shadow : view.ambient_occlusion || view.contact_shadows))
+                    throw new InvalidOperationException("UE clay effects require a UE capture. Disable them for fast capture.");
                 if(live!=null)throw new InvalidOperationException("Stop live UE first for a fast-view capture.");
                 UpdateLayout();
                 double factor=Math.Min(1,Math.Min(1920/CanvasArea.ActualWidth,1080/CanvasArea.ActualHeight));

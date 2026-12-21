@@ -86,12 +86,15 @@ public partial class Inspector
             case "previous": SetStage(Math.Max(0,damageStage-1));break;
             case "seek": SetStage(args.GetProperty("stage").GetInt32());break;
             case "wait":
+                var requested=PreviewRequest();
                 var end=DateTime.UtcNow.AddSeconds(100);
                 while(!Ready()){
-                    if(live==null || atlas==null || failedRequest==PreviewRequest() || DateTime.UtcNow>end)
+                    if(requested!=PreviewRequest())throw new IOException("Requested view superseded.");
+                    if(live==null || atlas==null || failedRequest==requested || DateTime.UtcNow>end)
                         throw new IOException("No matching live frame. "+Status.Text);
                     await Task.Delay(35);
                 }
+                if(requested!=PreviewRequest())throw new IOException("Requested view superseded.");
                 break;
             default: throw new ArgumentException("Unknown atlas action.");
         }

@@ -4,6 +4,10 @@ Sponsor-facing current work and parked items: [status tracker](STATUS.md).
 Diagnostic tools, triggers, limits and known pitfalls: [diagnostic reference](DIAGNOSTICS.md).
 The tracker is a sponsor-facing summary; the newest authoritative checkpoint below controls technical work.
 
+## Inspector clay, December 21
+
+[Clay evidence and next steps](runs/2026-12-21-inspector-clay.md) cover the local `codex/inspector-clay` work from `4d61101`. Desktop, MCP, native wireframe and staged UE checks passed. Matte clay now defaults to an even Lumen sky with independent local shadow depth. The optional spotlight and floor passed on FCA. Rebuild the private UE target for clay-sky-v3 before deployment. Review the standalone OpenSpec plan separately on codex/standalone-model-inspector. The active art installation is unchanged.
+
 ## Native inspector polygons, December 19
 
 [Stock planet verification](runs/2026-12-19-inspector-native-polygons.md) passed at three fast poses and one UE pose. The standalone reader now expands mixed polygons. Branch `codex/inspector-native-polygons` includes both reader fixes. Keep exact correspondence checks. The [packed FCA follow-up](runs/2026-12-19-inspector-packed-corners.md) verified four assembled pieces, fast and UE MCP renders and the standalone deployment. All 409 copied models decoded.
