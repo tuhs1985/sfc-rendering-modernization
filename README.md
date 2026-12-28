@@ -1,5 +1,9 @@
 # SFC Rendering Modernization
 
+![Same game. New light. The Enterprise-A spans original SFC gameplay and a UE5 render with ray tracing, PBR, Lumen GI and progressive damage.](docs/images/sfc-rendering-modernization.png)
+
+*Enterprise-A model by WZ · Original SFC gameplay on the left, UE5 Model Inspector render with enhanced contrast on the right.*
+
 **Starfleet Command: Orion Pirates runs the game. Unreal Engine 5.8.4 renders the ships.**
 
 SFC still handles combat, movement, campaigns, controls and the tactical interface. A custom bridge lets Unreal draw supported ships inside the original game. Shields can pass in front of the hull, and the original pause text stays visible over it.
