@@ -12,7 +12,7 @@ using System.Windows.Media.Media3D;
 
 record Map(string name,string? path,string status);
 record Slot(int faces,Map? diffuse,Map? illumination);
-record Packet(string model,int levels,Slot[] materials,double[][] points,JsonElement[] corners,int[][] polygons);
+record Packet(string model,int levels,Slot[] materials,double[][] points,JsonElement[] corners,int[][] polygons,int[] piece_ids);
 record Hull(Packet Data, MeshGeometry3D[] Groups, Rect3D Bounds, Dictionary<string,ImageBrush> Images)
 {
     public static ImageBrush Texture(string path)

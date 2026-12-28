@@ -127,8 +127,59 @@ def stage():
                     ('    auto* BaseWeight=','    if(ProjectionMode==0){\n'+NORMAL+'    }\n    auto* BaseWeight=')],
                 'SFCSceneData.h':[('TMap<FString,FImage> Images;', 'int32 InspectorStage=-1; TMap<FString,FImage> InspectorMaps, Images;')],
                 'SFCSceneData.cpp':[('    const TSharedPtr<FJsonObject>* Rough=nullptr;',READ+'    const TSharedPtr<FJsonObject>* Rough=nullptr;')],
-                'SFCAppearance.cpp':[('static uint32 LastChanges=0;',
-                    'bool InspectorAppearance(const FString& Text){auto P=SFCParseAppearance(Text);if(!P.Valid)return false;MutableAppearance()=MoveTemp(P);return true;}\nstatic uint32 LastChanges=0;')],
+                'SFCAppearance.cpp':[
+                    ('static FSFCAppearance& MutableAppearance()', '''static bool InspectorAO=false,InspectorContact=false;
+static TArray<uint8> InspectorSky;
+static float InspectorDepth=0;
+static void InspectorOcclusion(bool Studio){
+    // Lumen supports the adjustable SSAO pass when short-range AO is off.
+    // Only the private viewer process uses this path. Restore its original
+    // values before loading any non-studio generation.
+    auto& Manager=IConsoleManager::Get();
+    static auto* ShortAO=Manager.FindConsoleVariable(TEXT("r.Lumen.ScreenProbeGather.ShortRangeAO"));
+    static auto* SSAO=Manager.FindConsoleVariable(TEXT("r.Lumen.DiffuseIndirect.SSAO"));
+    if(!ShortAO || !SSAO)return;
+    static const int32 InitialShort=ShortAO->GetInt(), InitialSSAO=SSAO->GetInt();
+    static bool Active=false;
+    if(Studio==Active)return;
+    ShortAO->Set(Studio?0:InitialShort,ECVF_SetByCode);
+    SSAO->Set(Studio?1:InitialSSAO,ECVF_SetByCode);
+    Active=Studio;
+}
+static void InspectorEffects(const FString& ProfilePath){
+    InspectorSky.Reset();
+    FFileHelper::LoadFileToArray(InspectorSky,*(ProfilePath+TEXT(".sky")),FILEREAD_Silent);
+    FString Depth;
+    InspectorDepth=0;
+    if(!InspectorSky.IsEmpty() && FFileHelper::LoadFileToString(Depth,*(ProfilePath+TEXT(".shadow"))))
+        InspectorDepth=FMath::Clamp(FCString::Atof(*Depth),0.f,1.f);
+    InspectorOcclusion(!InspectorSky.IsEmpty());
+    InspectorAO=InspectorDepth>0 || IFileManager::Get().FileExists(*(ProfilePath+TEXT(".ao")));
+    InspectorContact=IFileManager::Get().FileExists(*(ProfilePath+TEXT(".contact")));
+}
+static FSFCAppearance& MutableAppearance()'''),
+                    ('return SFCParseAppearance(Text);','InspectorEffects(Path);return SFCParseAppearance(Text);'),
+                    ('Sky->CastShadows=false;', 'Sky->CastShadows=!InspectorSky.IsEmpty();'),
+                    ('FMemory::Memset(Pixels,255,Data.GetBulkDataSize());',
+                     'if(InspectorSky.Num()==Data.GetBulkDataSize())FMemory::Memcpy(Pixels,InspectorSky.GetData(),InspectorSky.Num());else FMemory::Memset(Pixels,255,Data.GetBulkDataSize());'),
+                    ('P.AmbientOcclusionIntensity=0;', '''P.AmbientOcclusionIntensity=InspectorAO?1.f:0.f;
+    if(InspectorAO){
+        C->ShowFlags.SetAmbientOcclusion(true);
+        if(!InspectorSky.IsEmpty()){
+            P.AmbientOcclusionIntensity=InspectorDepth;
+            P.bOverride_AmbientOcclusionPower=true;P.AmbientOcclusionPower=1.f+4.f*InspectorDepth;
+        }
+        P.bOverride_AmbientOcclusionQuality=true;P.AmbientOcclusionQuality=100.f;
+        // FCA is 30,500 cm long. Default AO has already faded at its framed camera.
+        P.bOverride_AmbientOcclusionFadeDistance=true;P.AmbientOcclusionFadeDistance=10000000.f;
+        P.bOverride_AmbientOcclusionRadiusInWS=true;P.AmbientOcclusionRadiusInWS=true;
+        P.bOverride_AmbientOcclusionRadius=true;P.AmbientOcclusionRadius=1200.f;
+    }'''),
+                    ('L->SetVisibility(true);', '''L->SetVisibility(true);
+        L->ContactShadowLength=InspectorContact?.045f:0.f;
+        L->MarkRenderStateDirty();'''),
+                    ('static uint32 LastChanges=0;',
+                    'bool InspectorAppearance(const FString& Text,const FString& ProfilePath){auto P=SFCParseAppearance(Text);if(!P.Valid)return false;MutableAppearance()=MoveTemp(P);InspectorEffects(ProfilePath);return true;}\nstatic uint32 LastChanges=0;')],
                 'SFCWorldSubsystem.cpp':[('void USFCWorldSubsystem::ApplyLiveAppearance(uint32 Changes){','''void USFCWorldSubsystem::InspectorRig(int32 Degrees){
     // Recreate transforms from the immutable profile to prevent accumulated drift.
     SFCCreateAppearanceLights(GetWorld(),AppearanceLights);
@@ -147,7 +198,7 @@ void USFCWorldSubsystem::ApplyLiveAppearance(uint32 Changes){''')],
                     ('ASFCInspectionMode::ASFCInspectionMode()', '#include "InspectorExport.inl"\nASFCInspectionMode::ASFCInspectionMode()'),
                     ('    if(SourceParent.IsValid())FPlatformProcess::CloseProc(SourceParent);',
                      '    InspectorExport::Active.Reset();\n    if(SourceParent.IsValid())FPlatformProcess::CloseProc(SourceParent);'),
-                    ('ASFCInspectionMode::ASFCInspectionMode()', 'bool InspectorAppearance(const FString& Text);\nASFCInspectionMode::ASFCInspectionMode()'),
+                    ('ASFCInspectionMode::ASFCInspectionMode()', 'bool InspectorAppearance(const FString& Text,const FString& ProfilePath);\nASFCInspectionMode::ASFCInspectionMode()'),
                     ('    ActivateScene(Input);', '''    if(FParse::Param(FCommandLine::Get(),TEXT("InspectorLive"))){
         uint32 Parent=0;
         if(!FParse::Value(FCommandLine::Get(),TEXT("InspectorParent="),Parent)||!Parent||
@@ -184,9 +235,12 @@ void USFCWorldSubsystem::ApplyLiveAppearance(uint32 Changes){''')],
 if __name__=='__main__':
     v=json.loads((ENGINE/'Build/Build.version').read_text())
     if v['Changelist']!=58902052:raise ValueError('Expected UE 5.8.4 CL 58902052')
+    marker=STAGE/'clay-sky-v3'
+    marker.unlink(missing_ok=True)
     stage()
     for label,args in [
         ('editor',[ENGINE/'Build/BatchFiles/Build.bat','SFCUEWrapperEditor','Win64','Development',f'-Project={PROJECT}','-WaitMutex','-MaxParallelActions=2','-NoUBA']),
         ('content',[ENGINE/'Binaries/Win64/UnrealEditor-Cmd.exe',PROJECT,'-run=BuildBridge','-unattended','-nop4','-nosplash','-NullRHI','-stdout'])]:
         with (STAGE/(label+'.log')).open('wb') as log:
             subprocess.run(args,cwd=STAGE,stdout=log,stderr=subprocess.STDOUT,check=True)
+    marker.touch()

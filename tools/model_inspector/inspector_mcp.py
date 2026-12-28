@@ -2,6 +2,7 @@
 import base64
 import json
 import uuid
+import re
 import math
 import os
 from pathlib import Path
@@ -40,7 +41,17 @@ TOOLS = {item['name']:item for item in [
          dict(yaw=number(-3600,3600),pitch=number(-3600,3600),zoom=number(.2,20),reset=BOOL)),
     tool('pan_camera','Drag the hull by fractions of viewport width and height at the focus plane. Positive dx moves right, positive dy moves down. orbit_camera(reset=true) recentres.',
          dict(dx=number(-1,1),dy=number(-1,1)),['dx','dy']),
-    tool('set_lighting','Rotate the UE key and fill together in degrees. Zero resets. Does not affect fast view.',
+    tool('set_inspection','Update one or more inspection controls. Check get_state for supported modes and the ID legend.',
+         dict(mode=dict(type='string',enum=['textured','clay','clay_wireframe','normals','material_id','break_pieces']),
+              shading=dict(type='string',enum=['imported','faceted']),
+              clay_colour=dict(type='string',pattern='^#[0-9a-fA-F]{6}$'),roughness=number(0,1),
+              lighting=dict(type='string',enum=['studio','profile']),studio_angle=number(-180,180),
+              preset=dict(type='string',enum=['matte','satin']),sky_strength=number(0,5),
+              sky_contrast=number(0,1),shadow_depth=number(0,1),
+              softness=number(0,20),spotlight=BOOL,ground_shadow=BOOL,spot_angle=number(-180,180),
+              spot_elevation=number(5,85),spot_strength=number(0,10),
+              light_degrees=number(-180,180,True),show_damage=BOOL,ambient_occlusion=BOOL,contact_shadows=BOOL)),
+    tool('set_lighting','Rotate the profile rig, varied sky and optional spotlight in degrees. A uniform sky has no preferred direction. Zero resets.',
          dict(degrees=number(-180,180,True)),['degrees']),
     tool('set_live','Start or stop embedded UE. The artist can watch and edit the same window.',
          dict(enabled=BOOL),['enabled']),
@@ -53,12 +64,15 @@ TOOLS = {item['name']:item for item in [
     tool('compare_variants','Return both remembered PNGs and their captured settings, A then B.'),
     tool('close_inspector','End this client’s viewer session and discard its two temporary captures.'),
 ]}
+TOOLS['set_inspection']['inputSchema']['minProperties']=1
 
 
 def validate(name, args):
     if name not in TOOLS or not isinstance(args,dict):
         raise ValueError('Unknown tool or invalid arguments')
     schema=TOOLS[name]['inputSchema']
+    if len(args)<schema.get('minProperties',0):
+        raise ValueError('Supply at least one inspection control')
     props=schema['properties']
     if set(args)-set(props) or set(schema['required'])-set(args):
         raise ValueError('Missing or unsupported argument')
@@ -67,6 +81,8 @@ def validate(name, args):
         kind=spec['type']
         if kind=='string':
             ok=isinstance(value,str) and 0<len(value)<=1024 and ('enum' not in spec or value in spec['enum'])
+            if ok and 'pattern' in spec:
+                ok=re.fullmatch(spec['pattern'],value) is not None
         elif kind=='boolean':
             ok=type(value) is bool
         else:

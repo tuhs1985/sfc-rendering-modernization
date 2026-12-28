@@ -66,4 +66,4 @@ def inspect(path,lod=0):
     if not counts or max(counts)>=len(rows):
         raise ValueError('Missing polygon material')
     return dict(model=str(path),lod=lod,levels=len(variants),materials=rows,
-                points=mesh.points,corners=mesh.corners,polygons=mesh.polygons)
+                points=mesh.points,corners=mesh.corners,polygons=mesh.polygons,piece_ids=mesh.piece_ids)

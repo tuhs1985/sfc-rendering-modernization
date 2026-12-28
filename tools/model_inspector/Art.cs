@@ -154,7 +154,7 @@ public partial class Inspector
     {
         RayMeshGeometry3DHitTestResult? hit=null;
         VisualTreeHelper.HitTest(Viewport,null,r=>{
-            if(r is RayMeshGeometry3DHitTestResult h && hull!.Groups.Contains(h.MeshHit))
+            if(r is RayMeshGeometry3DHitTestResult h && visibleMeshes.ContainsKey(h.MeshHit))
             {hit=h;return HitTestResultBehavior.Stop;}
             return HitTestResultBehavior.Continue;
         },new PointHitTestParameters(where));
@@ -168,7 +168,7 @@ public partial class Inspector
         right-=Vector3D.DotProduct(right,n)*n;
         if(right.LengthSquared<1e-16)return false;
         right.Normalize();
-        anchor=new(hit.PointHit,n,right,Array.IndexOf(hull!.Groups,hit.MeshHit),hit.VertexIndex1/3);
+        anchor=new(hit.PointHit,n,right,visibleMeshes[hit.MeshHit],hit.VertexIndex1/3);
         if(!busy){Original.IsChecked=false;Draw();}
         return true;
     }
@@ -191,7 +191,7 @@ public partial class Inspector
         ArtInfo.Text=$"{bmp.PixelWidth} × {bmp.PixelHeight}   /   {(card.width??10)*Scale.Value:0.##} m   /   {Scale.Value:0.##}×"+(card.width==null?"   (preview size)":"")+
             (missing.Length==0?"":"   /   Missing "+string.Join(", ",missing));
         if(anchor==null){ArtInfo.Text+="   /   Shift-click hull to place.";return;}
-        if(Original.IsChecked==true)return;
+        if(!ShowDamage || Original.IsChecked==true)return;
         var mesh=Patch(anchor,bmp.PixelWidth,bmp.PixelHeight);
         if(mesh.Positions.Count==0)return;
         var texture=new ImageBrush(bmp){ViewportUnits=BrushMappingMode.Absolute,Viewport=new Rect(0,0,1,1),

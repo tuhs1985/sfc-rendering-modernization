@@ -52,6 +52,22 @@ public partial class Inspector
             SetMap(0,scratch.Path);
             var changed=Snapshot();
             if(changed.SequenceEqual(baseline))throw new Exception("Override invisible");
+            // Drive the actual combo box, then the same update used by MCP.
+            InspectionMode.SelectedIndex=Array.IndexOf(modes,"clay");
+            UpdateLayout();
+            var clay=Snapshot();
+            if(view.mode!="clay" || clay.SequenceEqual(changed))throw new Exception("Desktop clay invisible");
+            ApplyInspection(System.Text.Json.JsonSerializer.SerializeToElement(new {mode="textured"}));
+            UpdateLayout();
+            if(InspectionMode.SelectedIndex!=0 || !Snapshot().SequenceEqual(changed) ||
+               !Solo.IsChecked.GetValueOrDefault() || camera.Position!=cameraBefore)
+                throw new Exception("Clay displaced override, framing or material selection");
+            ApplyInspection(System.Text.Json.JsonSerializer.SerializeToElement(new {mode="clay"}));
+            UpdateLayout();
+            if(!clay.SequenceEqual(Snapshot()))throw new Exception("Desktop/MCP clay mismatch");
+            InspectionMode.SelectedIndex=0;
+            UpdateLayout();
+            File.AppendAllText(log," Desktop/MCP clay PASS.");
             scratch.Write(Colors.Blue);
             var timer=Stopwatch.StartNew();
             Reload(this,new RoutedEventArgs());

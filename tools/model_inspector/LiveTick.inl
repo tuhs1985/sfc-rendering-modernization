@@ -16,7 +16,7 @@ if (FParse::Param(FCommandLine::Get(),TEXT("InspectorLive"))) {
                 const FString Folder=OutputDirectory/FString::FromInt(Next);
                 FString Profile;
                 if (Next!=Generation+1 || !FFileHelper::LoadFileToString(Profile,*(Folder/TEXT("profile.json"))) ||
-                    !InspectorAppearance(Profile)) { Fail(TEXT("Invalid inspector generation")); return; }
+                    !InspectorAppearance(Profile,Folder/TEXT("profile.json"))) { Fail(TEXT("Invalid inspector generation")); return; }
                 SceneWorld->Stop();
                 GetGameInstance()->GetSubsystem<USFCSessionSubsystem>()->ResetInspection();
                 ActivateScene(Folder/TEXT("scene.json"));

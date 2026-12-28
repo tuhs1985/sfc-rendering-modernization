@@ -51,7 +51,15 @@ def serve(folder, check):
             except queue.Empty:
                 continue
             seq += 1
-            key = {k:v for k,v in request.items() if k not in ('position','direction','up')}
+            key = {k:v for k,v in request.items() if k not in ('position','direction','up','inspection_revision')}
+            # A revision still sends a fresh pose/sequence. Dormant clay preferences
+            # must not invalidate resident textures on a textured or diagnostic hull.
+            inspection=key.get('inspection',{})
+            mode=inspection.get('mode','textured')
+            if mode not in ('clay','clay_wireframe'):
+                key['inspection']=dict(mode=mode)
+                if mode=='normals':
+                    key['inspection']['shading']=inspection['shading']
             stage = 0
             if request.get('atlas'):
                 key['atlas'] = dict(request['atlas'])

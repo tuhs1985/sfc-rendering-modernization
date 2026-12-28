@@ -7,10 +7,28 @@ import inspector_mcp as mcp
 
 
 class InspectorProtocol(unittest.TestCase):
+    def test_studio(self):
+        mcp.validate("set_inspection",dict(lighting="studio",spotlight=True,ground_shadow=True,
+                     preset="matte",sky_strength=1,sky_contrast=.85,shadow_depth=.75,softness=12,spot_angle=80,spot_elevation=60,
+                     spot_strength=2,studio_angle=0))
+        for args in ({"lighting":"other"},{"key_strength":1},{"sky_strength":6},{"sky_contrast":1.01},{"shadow_depth":-1},{"preset":"shiny"},{"spot_angle":181},{"softness":21},{"ground_shadow":0}):
+            with self.assertRaises(ValueError):
+                mcp.validate("set_inspection",args)
+
+    def test_inspection(self):
+        for mode in ("textured", "clay", "clay_wireframe", "normals", "material_id", "break_pieces"):
+            mcp.validate("set_inspection", dict(mode=mode, roughness=0, shading="faceted",
+                         clay_colour="#b8B8b8", light_degrees=-180, show_damage=True))
+        for args in ({}, {"mode":"wire"}, {"roughness":1.1}, {"show_damage":0},
+                     {"light_degrees":1.2}, {"clay_colour":"#00000g"}, {"shading":"smooth"},
+                     {"roughness":float("nan")}, {"contact_shadows":1}, {"ambient_occlusion":"on"}):
+            with self.assertRaises(ValueError):
+                mcp.validate("set_inspection", args)
+
     def test_discovery_is_idle(self):
         client = mcp.Inspector()
         listing = mcp.handle(client, {"method": "tools/list"})
-        self.assertEqual(len(listing["tools"]), 13)
+        self.assertEqual(len(listing["tools"]), 14)
         client.call("get_state", {})
         self.assertIsNone(client.child)
 
