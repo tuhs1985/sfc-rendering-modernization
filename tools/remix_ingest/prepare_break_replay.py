@@ -67,7 +67,7 @@ def prepare_capture(capture,output,game_root):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('capture',type=Path);parser.add_argument('output',type=Path)
-    parser.add_argument('--game-root',type=Path,default=Path(r'C:\Project\SFC-Remix-Return-Test'))
+    parser.add_argument('--game-root',type=Path,default=(Path(__file__).resolve().parents[3]/'SFC-Remix-Return-Test'))
     args=parser.parse_args()
     print(json.dumps(prepare_capture(args.capture,args.output,args.game_root),indent=2))
 

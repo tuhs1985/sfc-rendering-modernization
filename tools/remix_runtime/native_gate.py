@@ -41,6 +41,7 @@ def record(raw):
     result=dict(zip(names,v))
     if not result['frame'] or result['policy'] not in (1,2) or not result['start'] or result['presented']<result['start']:raise ValueError('Gate record clock/frame')
     if result['outcome']==2 and (not result['owner'] or not result['sequence'] or not result['hash'] or not result['inserted'] or not result['ready']):raise ValueError('Gate commit missing identity/completion')
+    result['adaptive_budget_us']=result['flags']>>16
     return result
 
 def stats(values):
@@ -114,6 +115,7 @@ def analyze(folder,h):
         commits=sum(r['outcome']==2 for r in rows),original_frames=sum(r['outcome']!=2 for r in rows),
         measured_commits=sum(r['outcome']==2 for r in measured),measured_fallbacks=sum(r['outcome']!=2 for r in measured),
         injected_overruns=sum(bool(r['flags']&4) for r in measured),injected_representative_delays=sum(bool(r['flags']&8) for r in measured),
+        adaptive_budget_ms=stats([r['adaptive_budget_us']/1000 for r in clean if r['adaptive_budget_us']]),
         longest_requested_fallback=longest,gate_wait_ms=stats(waits),frame_period_ms=stats(periods),
         actual_game_pool_ready_ms=stats([(r['ready']-r['start'])*scale for r in clean if r['ready']]),
         continuation_after_insertion_ms=stats([(r['presented']-r['inserted'])*scale for r in clean if r['inserted']]),

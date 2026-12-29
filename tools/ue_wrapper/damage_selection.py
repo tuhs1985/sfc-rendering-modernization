@@ -24,25 +24,49 @@ def disable(directory):
     lib.safe(directory/'selected.json').unlink(missing_ok=True)
 
 
-def bind(directory,row,g,pack,profile,stop):
+def fallback_charts(charts,pack,faces):
+    """Reuse surface triangles and rotation, centring one stock patch on each hit."""
+    import numpy as np
+    from damage_surface import SCARS
+    from card_placement import footprint
+    output=[]
+    for i,chart in enumerate(charts):
+        region=i%len(SCARS)
+        x,y,radius=SCARS[region]
+        dims,pivot,extent,_=footprint(pack.stamps[chart['key']],1.,chart['age'])
+        rows=[]
+        for face,bary,uv in chart['rows']:
+            # One uniform metre-to-pixel scale preserves aspect on long stamps.
+            pixel=((uv-.5)*dims-pivot)*(radius/extent)+[x+.5,y+.5]
+            rows.append([face,bary.tolist(),(pixel/256).tolist()])
+        output.append(dict(region=region,rows=rows))
+    return dict(faces=faces,charts=output,residual=0)
+
+
+def bind(directory,row,g,pack,profile,stop,*,cache=None,winning=None):
     import numpy as np
     import card_placement as placement
     pack.placement=lookup.DIRECT
     faces=len(g.polygons)
-    try:
-        info,_,_=read_binding(directory,row,pack,faces)
-        return 'reused'
-    except (OSError,ValueError,TypeError,KeyError,IndexError):
-        pass
+    if winning is None:
+        try:
+            read_binding(directory,row,pack,faces)
+            return 'reused'
+        except (OSError,ValueError,TypeError,KeyError,IndexError):
+            pass
     from damage_projection_alignment import Mesh
     indices=[[g.corners[start+i][0] for i in range(3)] for _,start in g.polygons]
     xyz=np.asarray(g.points)[indices]*prep.METRES_PER_UNIT
     normals=np.asarray([[g.corners[start+i][1] for i in range(3)] for _,start in g.polygons])
     values=profile['values']
     scale=lib.scar_factor(np.ptp(xyz,axis=(0,1)).max(),row['family'])*values.get('damage_surface_scar_scale',1)
-    skin=placement.exterior.skin(Mesh(list(g.points),indices),96)
+    skin=cache.skin if cache is not None else None
+    if skin is None:
+        skin=placement.exterior.skin(Mesh(list(g.points),indices),96)
+        if cache is not None:
+            cache.skin=skin
     tex,corners,ids,metrics=placement.prepare(skin,xyz,normals,pack,profile,row,scale,
-                                              lambda:check_stop(stop))
+                                              lambda:check_stop(stop),winning=winning)
     check_stop(stop)
     key=binding_key(row,pack)
     raw=lookup.encode(key,tex,corners)
@@ -68,7 +92,10 @@ def resolve(directory,asset,**query):
         return None
     if doc.get('pack') and query['family']==0:
         try:
-            pack=cards.restore(directory,doc['pack'])
+            if doc.get('card_index')==1:
+                pack=lookup.card_index(directory,doc['pack'],doc['planes'],doc.get('relief',False),doc.get('placement'))
+            else:
+                pack=cards.restore(directory,doc['pack'])
             pack.relief=doc.get('relief',False)
             pack.placement=doc.get('placement')
             row,=lib.entries(directory,marker,lib.slot(asset.model,query['lod'],0,query['variant']))
@@ -81,7 +108,7 @@ def resolve(directory,asset,**query):
 
 
 def roster(game,scope):
-    import roster_census
+    import layout_inputs as roster_census
     entries,excluded=roster_census.inventory(game)
     families={path:int('station' in roles) for path,roles in entries.items()}
     if scope=='pair':
@@ -91,15 +118,21 @@ def roster(game,scope):
     return dict(sorted(families.items()))
 
 
-def activate(args,directory,stop):
+def activate(args,directory,stop,*,publish=True,families=None,progress=None):
+    report=progress or prep.emit
     from damage_surface_preparation import SurfacePreparation
     check_stop(stop)
     profile=json.loads(lib.safe(args.profile).read_bytes())
     feather=SurfacePreparation(profile)._feather
     pack=cards.Pack(args.pack,feather) if args.pack else None
-    families=roster(args.game,args.scope)
+    if families is None:
+        families=roster(args.game,args.scope)
     args.models=list(families)
-    marker,settings,images,files,rejected=prep.prepare(args,directory,families=families,stop=stop)
+    status={}
+    if pack:
+        pack.placement=lookup.DIRECT
+    marker,settings,images,files,rejected=prep.prepare(args,directory,families=families,
+        stop=stop,progress=progress,custom=(pack,status) if pack else None)
     if settings!=profile:
         raise ValueError('Profile changed during preparation')
     import prepared_break
@@ -112,31 +145,34 @@ def activate(args,directory,stop):
             parent=prep.mod.read(prep.source(args.game,name))[row['lod']]
             pieces=prepared_break.prepare(directory,args.game,row,parent)
             if pieces:
-                prep.emit(state='breakup',path=name,pieces=pieces)
+                report(state='breakup',path=name,pieces=pieces)
         except (OSError,ValueError,IndexError,ArithmeticError) as exc:
-            prep.emit(state='breakup-fallback',path=name,reason=str(exc))
-    ref=None
+            report(state='breakup-fallback',path=name,reason=str(exc))
+    ref=planes=None
     custom=0
     if pack:
         check_stop(stop)
-        prep.reserve(directory,sum(map(len,pack.parts))+lib.PAGE+36*1024**2)
-        ref=pack.store(directory)
-        if cards.restore(directory,ref).material!=pack.material:
+        compact=getattr(args,'compact_cards',False) and len(pack.stamps)<=16 and all(
+            p.shape[:2]==(256,256) for stamp in pack.stamps.values() for p in stamp.tiers)
+        prep.reserve(directory,(0 if compact else sum(map(len,pack.parts)))+lib.PAGE+36*1024**2)
+        planes=pack.planes(directory)
+        ref=pack.store(directory,planes=planes if compact else None)
+        if compact:
+            if not planes or lookup.card_index(directory,ref,planes,bool(pack.relief),lookup.DIRECT).shape!=pack.shape:
+                raise ValueError('Damage index verification failed')
+        elif cards.restore(directory,ref).material!=pack.material:
             raise ValueError('Artwork verification failed')
         ships=[row for row in lib.entries(directory,marker) if row['family']==0]
-        from card_placement import Unsupported
+        report(state='artwork',completed=0,total=len(ships))
         for index,row in enumerate(ships):
             check_stop(stop)
             name=row['path']
-            g=prep.mod.read(prep.source(args.game,name))[row['lod']]
-            try:
-                result=bind(directory,row,g,pack,profile,stop)
-            except Unsupported as exc:
-                prep.emit(state='unsupported',path=name,reason=str(exc)+'. Using SFC damage.')
+            result=status[name,row['lod'],row['variant']]
+            if not result:
                 rejected.add(name)
                 continue
             custom+=1
-            prep.emit(state='cards',path=name,variant=row['variant'],result=result,completed=index+1,total=len(ships))
+            report(state='cards',path=name,variant=row['variant'],result=result,completed=index+1,total=len(ships))
         final=cards.Pack(args.pack,feather)
         if (final.material,final.relief_hash)!=(pack.material,pack.relief_hash):
             raise ValueError('Artwork changed during preparation')
@@ -146,10 +182,14 @@ def activate(args,directory,stop):
     doc=dict(schema=SCHEMA,variants=getattr(args,"variants",1),index=marker,pack=ref,placement=lookup.DIRECT if pack else None,stamps=len(pack.stamps) if pack else 0,
              name=args.pack.parent.name if pack else 'Original SFC',scope=args.scope,
              profile=args.profile.name,custom=custom,unsupported=len(rejected),
-             relief=bool(pack and pack.relief),planes=pack.planes(directory) if pack else None)
+             relief=bool(pack and pack.relief),planes=planes)
+    if pack and compact:
+        doc['card_index']=1
     check_stop(stop)
-    lib.atomic(directory/'selected.json',lib.encode(doc))
-    prep.emit(state='selected',**doc)
+    if publish:
+        lib.atomic(directory/'selected.json',lib.encode(doc))
+        report(state='selected',**doc)
+    return doc
 
 
 def main():

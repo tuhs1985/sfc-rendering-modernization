@@ -71,7 +71,7 @@ def guarded_support(masks,sample):
     return support
 
 
-def build(xyz,layout,density,support,width=1024,height=4096,*,by_chart=False,fit=False,frame=None):
+def build(xyz,layout,density,support,width=1024,height=4096,*,by_chart=False,fit=False,frame=None,repair=None):
     """Store one UV and chart tag per texel, leaving artwork and lighting live."""
     if not np.isfinite(density) or density<=0 or len(xyz)!=layout['faces']:
         raise ValueError('Invalid atlas dimensions')
@@ -95,6 +95,8 @@ def build(xyz,layout,density,support,width=1024,height=4096,*,by_chart=False,fit
     tex=np.zeros((rows,width,4),'<u2')
     corners=np.full((len(xyz),3,2),-1.,dtype='f')
     for face,xy,x,y,w,h in rects:
+        if repair is not None and face not in repair:
+            continue
         corners[face]=(xy+[x,y])/[width,rows]
         inverse=np.linalg.inv(np.column_stack([xy,np.ones(3)]))
         for start in range(0,h,64):

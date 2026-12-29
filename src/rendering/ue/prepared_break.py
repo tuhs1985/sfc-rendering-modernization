@@ -112,6 +112,21 @@ def prepare(directory, game, row, parent):
     if not brk.is_file():
         return []
     raw = brk.read_bytes()
+    target = lib.safe(cache_path(directory,row['source'],row['lod'],lib.digest(raw)))
+    # A previous explicit build may already have verified this exact parent
+    # and fragment source. Keep its alignment and warmed mesh together.
+    try:
+        with target.open('rb') as f:
+            saved=f.read(32*1024**2+1)
+        if len(saved)<=32*1024**2 and saved[:64]==lib.digest(saved[64:]).encode():
+            cached=json.loads(saved[64:])
+            if cached['key']==target.stem and cached.get('preload'):
+                key=lib.checked(cached['preload'])
+                path=lib.safe(directory/(key+'.brkmesh'))
+                if path.stat().st_size<=64*1024**2 and lib.digest(path.read_bytes())==key:
+                    return [(p['matched'],p['count']) for p in cached['pieces']]
+    except (OSError,ValueError,TypeError,KeyError,RecursionError):
+        pass
     child, ids = decode(raw, row['lod'])
     scale, offset, mapping = correspondence(parent, child)
     pieces = []
@@ -126,7 +141,6 @@ def prepare(directory, game, row, parent):
         pieces.append(dict(first=first,count=count,matched=matched,indices=indices,
                            identity=fingerprint(child.points, child.corners[sl])))
         first += count
-    target = cache_path(directory,row['source'],row['lod'],lib.digest(raw))
     import break_preload
     import struct
     preload=None

@@ -202,6 +202,11 @@ TSharedPtr<FJsonObject> USFCWorldSubsystem::DamageReceipt()const{
         V->SetArrayField(TEXT("weights"),Weights);Rows.Add(MakeShared<FJsonValueObject>(V));}
     R->SetArrayField(TEXT("instances"),Rows);R->SetNumberField(TEXT("geometry_builds"),Source?Source->AssetBuilds:0);
     R->SetNumberField(TEXT("library_generation"),Source?Source->DamageGeneration:0);R->SetNumberField(TEXT("library_seconds"),Source?Source->DamagePreparationSeconds:0);
+    R->SetNumberField(TEXT("prepared_channels"),Source?Source->PreparedDamageChannels:0);
+    R->SetNumberField(TEXT("generated_channels"),Source?Source->GeneratedDamageChannels:0);
+    TArray<TSharedPtr<FJsonValue>> Hashes;
+    if(Source)for(const FString& Hash:Source->DamageHashes)Hashes.Add(MakeShared<FJsonValueString>(Hash));
+    R->SetArrayField(TEXT("damage_hashes"),Hashes);
     R->SetNumberField(TEXT("transition_seconds"),DamageTransitionSeconds());
     R->SetStringField(TEXT("projection_mode"),SFCAppearance().Lit()?SFCAppearance().Choice(TEXT("damage_projection_mode")):TEXT("SFC-derived"));
     R->SetNumberField(TEXT("mask_feather_percent"),SFCAppearance().Present?SFCAppearance().Number(TEXT("damage_feather_percent")):5);

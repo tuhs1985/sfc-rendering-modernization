@@ -55,7 +55,9 @@ bool qualifies_cohort(const sfc_ue_export::Packet& p,const Activation& a,const s
                        const output_target::Notice& target,AssetRead read_asset,OwnerRead read_owner,
                        native_cohort::Manifest& out,bool replay=false){
     if(!qualifies(p,a,f,target,replay,true))return false;
+    if(!sfc_ue_export::valid_shift(p))return false;
     native_cohort::Manifest candidate{};
+    candidate.comparisonViewX=p.comparisonViewX;
     std::memcpy(candidate.session,a.session.data(),16);
     candidate.frame=f.frame;candidate.anchor=f.anchor;candidate.revision=f.revision;
     candidate.sequence=f.sequence;candidate.hash=f.checksum;candidate.output=p.identity.output;

@@ -213,7 +213,7 @@ def solve(skin,stamps,scale,density,variant,progressive,check):
                 c,s=np.cos(angle),np.sin(angle)
                 rot=np.array([[c,-s],[s,c]])
                 pos=(xy@rot+pivot)/scale
-                alpha=np.stack([card.sample(pos,t)[:,3] for t in range(3)],1)
+                alpha=card.alpha_at(pos)
                 ink=alpha[:,:3-age].max(1)
                 if ink.sum()<1 or ink[bad[which]].sum()>.05*ink.sum():
                     continue
@@ -227,7 +227,7 @@ def solve(skin,stamps,scale,density,variant,progressive,check):
                 if not np.any(layer) or (charts and improvement.sum()<=0):
                     continue
                 edge_pos=(edges@rot+pivot)/scale
-                loss=weights@np.maximum.reduce([card.sample(edge_pos,t)[:,3] for t in range(3-age)])
+                loss=weights@card.alpha_at(edge_pos)[:,:3-age].max(1)
                 score=improvement.sum()-.85*np.sum(np.abs(gain-ideal)/target)-overlap/n/target[2]
                 if regions:
                     ink=np.maximum(layer-occupied[sample],0)
@@ -298,7 +298,7 @@ def evaluate(skin,tex,corners,charts,stamps):
     return coverage,float(cuts)
 
 
-def prepare(skin,xyz,normals,pack,profile,row,scale,check):
+def prepare(skin,xyz,normals,pack,profile,row,scale,check,*,winning=None):
     """Retry poor fits with a different deterministic set of candidate rolls and sites."""
     import library_cards
     density=profile['values'].get('damage_surface_density',1)
@@ -329,6 +329,8 @@ def prepare(skin,xyz,normals,pack,profile,row,scale,check):
         error=np.abs(coverage/target-1)
         cost=error.mean()+error[2]+cuts/span
         if best is None or cost<best[0]:
+            if winning is not None:
+                winning[:]=charts
             best=cost,tex,corners,ids,dict(exposed=coverage.tolist(),cuts_m=cuts,
                                            first=[c['age'] for c in charts])
         if cuts<.1*span and error.max()<.2:

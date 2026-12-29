@@ -47,6 +47,7 @@ class Asset:
     geometry_content: str = ''
     secondary_evidence: tuple = ()
     damage_uv: tuple = ()
+    indices_by_group: tuple = ()
 
 
 class AssetUnavailable(ValueError):
@@ -54,7 +55,7 @@ class AssetUnavailable(ValueError):
 
 
 class SourceReader:
-    def __init__(self, receiver, game_root, source_pid):
+    def __init__(self, receiver, game_root, source_pid, *, enhancements=None):
         if not source_pid:
             raise ValueError('Explicit source process required')
         if receiver.retain_assets:
@@ -65,6 +66,7 @@ class SourceReader:
         self._scratch = ScratchBudget(self.asset_budget.preparation_bytes)
         self._worker = local()
         self.game_root = Path(game_root)
+        self.enhancements = enhancements
         self.source_pid = source_pid
         self.session = receiver.name
         self.session_words = tuple(int(self.session[-32:][i:i+8],16) for i in range(0,32,8))
@@ -108,6 +110,17 @@ class SourceReader:
             size = os.fstat(stream.fileno()).st_size
             if not 0 < size <= self.asset_budget.encoded_image_bytes:
                 raise ValueError('Original image byte budget')
+            if self.enhancements:
+                # Verify the original, even when a different image is selected.
+                # The normal miss path retains its own bounded read and checks.
+                source = hashlib.file_digest(stream, 'sha256').hexdigest()
+                stream.seek(0)
+                def reserve(length):
+                    return self._scratch.reserve(length, wait=getattr(self._worker, 'preparing', False))
+                hit = self.enhancements.image(filename, source, self.asset_budget.decoded_image_bytes, reserve)
+                if hit:
+                    pixels, desc = hit
+                    return self._retain_image(filename, source, desc, pixels)
             # Lazy header inspection preserves Pillow's decompression protection;
             # no pixel load/conversion occurs before this single reservation.
             position = stream.tell()
@@ -131,7 +144,10 @@ class SourceReader:
         # Recheck against the probed extent: a same-size concurrent header edit
         # cannot inflate the pixel allocation beyond its reservation.
         description, decoded = texture(raw,max_decoded_bytes=decoded_size)
-        image = Image(filename, hashlib.sha256(raw).hexdigest(),
+        return self._retain_image(filename, hashlib.sha256(raw).hexdigest(), description, decoded)
+
+    def _retain_image(self, filename, source, description, decoded):
+        image = Image(filename, source,
                       hashlib.sha256(decoded).hexdigest(),
                       description['width'], description['height'], decoded)
         with self._budget_lock:
@@ -190,7 +206,8 @@ class SourceReader:
         binding = json.dumps(groups, separators=(',', ':')).encode()
         identity = hashlib.sha256(bytes.fromhex(geometry) + binding).hexdigest()
         return Asset(identity, mesh['refs']['model_filename'],tuple(mesh['points']),
-                     tuple(mesh['corners']),tuple(mesh['polygons']),tuple(groups),geometry,tuple(unresolved),damage_uv)
+                     tuple(mesh['corners']),tuple(mesh['polygons']),tuple(groups),geometry,tuple(unresolved),damage_uv,
+                     mesh.get('indices_by_group',()))
 
     def _admit_prepared(self, revision, mesh, asset):
         if mesh['header'][4] in self.retired_epochs:return
@@ -219,6 +236,8 @@ class SourceReader:
             if mesh.get('break_damage'):fragment['damage']=dict(mesh['break_damage'])
         self.origins[revision] = dict(packet_sha256=mesh['packet_sha256'],packet_bytes=mesh['header'][2],fragment=fragment,
                                       model_filename=mesh['refs']['model_filename'])
+        if mesh.get('prepared_model'):
+            self.origins[revision]['prepared_model']=mesh['prepared_model']
         if asset.secondary_evidence:
             self.origins[revision]['secondary_evidence'] = asset.secondary_evidence
 
@@ -232,14 +251,25 @@ class SourceReader:
         # negotiated packets keep the decoder's exact Python checksum.
         from mesh_decode import STRIDE
         checksum = self._mesh_checksum if len(mesh) <= STRIDE else None
+        options = {}
+        if self.enhancements:
+            from functools import partial
+            from prepared_geometry import live
+            options['prepared'] = partial(live, self.enhancements, self.game_root)
         if self.receiver.break_models:
             from break_scene import decode_runtime_mesh
-            data=decode_runtime_mesh(mesh,refs,allow_break=True,checksum=checksum,max_bytes=self.asset_budget.mesh_bytes)
+            data=decode_runtime_mesh(mesh,refs,allow_break=True,checksum=checksum,max_bytes=self.asset_budget.mesh_bytes,**options)
         else:
             from live_scene import decode_mesh
-            data=decode_mesh(mesh,refs,max_bytes=self.asset_budget.mesh_bytes,checksum=checksum)
+            data=decode_mesh(mesh,refs,max_bytes=self.asset_budget.mesh_bytes,checksum=checksum,**options)
         if data['header'][4]!=owner:raise ValueError('Asset transfer owner mismatch')
-        data['damage_uv']=projected_uv(data,mesh)
+        if 'prepared_uv' in data:
+            data['damage_uv']=data.pop('prepared_uv')
+            if data.get('source_kind')=='break_piece' and not data.get('break_damage'):
+                data['damage_uv']=()
+            data['memory_bytes']+=40*len(data['corners'])
+        else:
+            data['damage_uv']=projected_uv(data,mesh)
         data['memory_bytes']+=112*len(data['damage_uv'])
         digest=hashlib.sha256();digest.update(mesh);digest.update(refs)
         try: prepared = self._prepare_decoded(data)
@@ -306,8 +336,13 @@ class SourceReader:
             self.pending_retirements.append(dict(session=self.session,owner_epoch=owner,revision=revision,source_frame=frame))
         for index in self.receiver.channel.owner_indices():
             row=self.receiver.channel.sample_owner(index)
-            if not row or row[45]!=index or not row[1] or not row[2] or row[4] not in (1,2):continue
+            # A publisher can be between guard writes. A single missed active
+            # row can switch the scheduling anchor during an in-flight frame.
+            # Retry once, accepting only a fresh coherent read, never the cache.
             previous=self.owner_slots.get(index)
+            if row is None and previous and previous[0] not in self.retired_epochs:
+                row=self.receiver.channel.sample_owner(index)
+            if not row or row[45]!=index or not row[1] or not row[2] or row[4] not in (1,2):continue
             if previous and previous[0]!=row[1]:retire(*previous,row[2])
             self.owner_slots[index]=(row[1],row[7])
             if row[4]==2:retire(row[1],row[7],row[2])

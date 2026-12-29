@@ -17,6 +17,10 @@
 #include "../native_insertion/gate_wait.h"
 #include "../native_insertion/gate_diagnostics.h"
 #include "ship_replacement_compositor.h"
+#ifdef SFC_INTERIOR_AA
+#include "ship_interior_aa.h"
+#endif
+#include "../../src/rendering/ue/ue_spatial.h"
 #include "../native_insertion/cohort_contract.h"
 #include <thread>
 #include <atomic>
@@ -47,6 +51,69 @@ class Receiver {
  std::unique_ptr<ship_replacement::DepthCompositor> nativeCompositor;
  int gateSlot=-1;uint64_t gateToken=0,nextGateToken=0;native_gate::Ticket gateTicket{};live_owner::Row gateRow{};
  std::atomic<HANDLE> gatePeer{nullptr};
+ std::unique_ptr<ship_triangle::Pass> coverage;
+ bool coverageRequested=false,coverageSelected=false;
+#ifdef SFC_INTERIOR_AA
+ ship_interior::Pass interior;
+ UINT interiorMode=0;
+ // The window owns the mapping. Read only the optional AA extension and
+ // acknowledge only after a successful replacement draw, never on admission.
+ struct LiveAA {
+  volatile LONG* words=nullptr;
+  LONG request=0;
+  ~LiveAA(){if(words)UnmapViewOfFile(const_cast<LONG*>(words));}
+  void attach(){
+   wchar_t name[96]{},flag[2]{};
+   constexpr wchar_t prefix[]=L"Local\\SFCUEAppearance-";
+   constexpr size_t n=_countof(prefix)-1;
+   if(GetEnvironmentVariableW(L"SFC_UE_LIVE_AA",flag,2)!=1||flag[0]!=L'1'||
+      GetEnvironmentVariableW(L"SFC_UE_APPEARANCE_LIVE",name,96)!=n+32||wcsncmp(name,prefix,n))return;
+   DWORD token[4]{};
+   for(size_t i=0;i<32;++i){
+    const wchar_t ch=name[n+i];
+    if(!(ch>=L'0'&&ch<=L'9')&&!(ch>=L'a'&&ch<=L'f'))return;
+    token[i/8]=token[i/8]*16+DWORD(ch<=L'9'?ch-L'0':ch-L'a'+10);
+   }
+   HANDLE h=OpenFileMappingW(FILE_MAP_READ|FILE_MAP_WRITE,FALSE,name);
+   if(!h)return;
+   auto* p=static_cast<LONG*>(MapViewOfFile(h,FILE_MAP_READ|FILE_MAP_WRITE,0,0,131392));
+   CloseHandle(h);
+   if(!p)return;
+   if(p[0]!=0x31414c55||p[1]!=1||p[2]!=131392||!p[3]||memcmp(p+4,token,16)){
+    UnmapViewOfFile(p);return;
+   }
+   words=p;
+  }
+  LONG read()const{
+   if(!words||words[12])return 0;
+   const LONG value=words[13];
+   return value>=0x41410000&&value<=0x41410005?value:0;
+  }
+ } liveAA;
+ void selectLiveAA(){
+  const LONG value=liveAA.read();
+  if(!value||value==liveAA.request)return;
+  coverageRequested=(value&1)!=0;
+  const UINT desired=UINT(value&6)>>1;
+  if(desired!=interiorMode){
+   if(!interior.init(device.Get(),desired)){
+    interiorMode=0;liveAA.request=value;return;
+   }
+   interiorMode=desired;
+  }
+  liveAA.request=value;
+ }
+ bool filteredLease=false;
+ ship_interior::Lens filterLens(const ship_triplet::Key& key,UINT scale)const{
+  sfc_source_view::Row raw{};memcpy(raw.data(),gateRow.data(),sizeof(raw));
+  sfc_source_view::Pose pose{};
+  if(!sfc_source_view::pose(raw,pose))return {};
+  const auto& p=pose.projection;
+  if(p[0]<=0||p[5]<=0||p[10]>-1||p[11]>=0||p[12]!=0||p[13]!=0||p[14]!=-1||p[15]!=0)return {};
+  return {float(.5*(std::min)(p[0]*((key.viewport[2]*scale+99)/100),
+                              p[5]*((key.viewport[3]*scale+99)/100))),float(-p[10]),0};
+ }
+#endif
  bool cohortGate=false,cohortWrites=false;DWORD cohortAttempt=0;native_cohort::Store* cohortProof=nullptr;native_cohort::Manifest cohortMembers{};
  void finishCohortLease(){if(gateSlot<0)return;imported[gateSlot].held.store(false,std::memory_order_release);if(!cohortWrites)InterlockedExchange(&pool->slots[gateSlot].state,output_wire::idle);gateSlot=-1;gateToken=0;cohortWrites=false;}
  void gateCancel(){if(gateSlot>=0){imported[gateSlot].held.store(false,std::memory_order_release);InterlockedExchange(&pool->slots[gateSlot].state,output_wire::idle);gateSlot=-1;gateToken=0;}}
@@ -60,7 +127,10 @@ class Receiver {
       InterlockedCompareExchange(&wire.state,output_wire::acquired,output_wire::ready)!=output_wire::ready)continue;
    const auto p=wire.packet;const auto meta=game_output::metadata(wire);
    const bool joined=cohortGate?(game_output::valid(meta,source.session)&&meta.source_sequence==t.sequence&&p.owner==cohortFrame.anchor&&p.revision==cohortFrame.revision&&p.source_frame==t.frame&&p.source_state_hash==t.hash&&
-       native_cohort::read(cohortProof->slots[i],cohortMembers)&&cohortMembers.output==p.sequence&&native_cohort::qualifies(cohortMembers,*cohort,cohortFrame)):game_output::matches(p,meta,gateRow.data(),source.session,t.hash,t.sequence);
+       native_cohort::read(cohortProof->slots[i],cohortMembers)&&cohortMembers.output==p.sequence&&
+       (p.version_value==output_wire::ComparisonVersion?
+          (std::isfinite(cohortMembers.comparisonViewX)&&cohortMembers.comparisonViewX<0):cohortMembers.comparisonViewX==0)&&
+       native_cohort::qualifies(cohortMembers,*cohort,cohortFrame)):game_output::matches(p,meta,gateRow.data(),source.session,t.hash,t.sequence);
    const bool identity=output_wire::valid(p,p.session,pool->header.receiver_pid,nativeGateMode&&comparisonCalibration)&&p.width==targetWidth&&p.height==targetHeight&&pool->reserved[1]==targetGeneration&&p.resource_epoch==game_output::slot_epoch(targetGeneration,i)&&
        !memcmp(p.handles,item.identity.handles,sizeof(p.handles))&&joined&&
        gateStore->header.ready[i].sequence==p.sequence&&gateStore->header.ready[i].qpc>=t.offered;
@@ -223,7 +293,7 @@ class Receiver {
       if(desc.AdapterLuid.LowPart!=p.luid_low||desc.AdapterLuid.HighPart!=p.luid_high)throw std::runtime_error("D3D9/game GPU mismatch");
       for(unsigned i=0;i<3;++i){ship_triplet::checked(device->OpenSharedResource(reinterpret_cast<HANDLE>(static_cast<uintptr_t>(p.handles[i])),IID_PPV_ARGS(&item.textures[i])),"game shared image");
        D3D11_TEXTURE2D_DESC d{};item.textures[i]->GetDesc(&d);
-       if(d.Width!=p.width||d.Height!=p.height||d.Format!=(i?DXGI_FORMAT_R32_FLOAT:DXGI_FORMAT_B8G8R8A8_UNORM)||d.MipLevels!=1||d.ArraySize!=1||d.SampleDesc.Count!=1)throw std::runtime_error("game shared image shape");
+       if(d.Width!=sfc_spatial::extent(p.width)||d.Height!=sfc_spatial::extent(p.height)||d.Format!=(i?DXGI_FORMAT_R32_FLOAT:DXGI_FORMAT_B8G8R8A8_UNORM)||d.MipLevels!=1||d.ArraySize!=1||d.SampleDesc.Count!=1)throw std::runtime_error("game shared image shape");
        ship_triplet::checked(device->CreateShaderResourceView(item.textures[i].Get(),nullptr,&item.views[i]),"game image view");
       }
       if(buffered)item.lease.prepare(device.Get());
@@ -233,7 +303,9 @@ class Receiver {
       if(nativeGateMode)SetEvent(gateEvents.ready);
      }catch(...){InterlockedExchange(&wire.state,output_wire::idle);throw;}
     }
-   }Sleep(1);
+   }
+   if(coverage)coverage->poll();
+   Sleep(1);
   }
   if(nativeGateMode){
    const auto until=GetTickCount64()+2000;bool pending=false;
@@ -253,6 +325,9 @@ class Receiver {
   }
  }
 public:
+#ifdef SFC_STANDALONE_TRIANGLE_PROBE
+ const ship_triangle::Pass* triangleProbe()const{return coverageSelected?coverage.get():nullptr;}
+#endif
  Receiver(return_path::Mapping& m,ID3D11Device* d,ID3D11Texture2D* back=nullptr):mapping(m),device(d),compositor(d,true,true,wantsBuffer()),depth(d,ship_scene_depth::data(m)){
   if(d->GetCreationFlags()&D3D11_CREATE_DEVICE_SINGLETHREADED)throw std::runtime_error("Game device disallows worker imports");
   if(!source.prepare()||!source.requested)throw std::runtime_error("Explicit semantic source required for D3D9 insertion");
@@ -321,11 +396,32 @@ public:
     if(!native_insertion::preparePassiveLedger(base,source.session,GetCurrentProcessId()))throw std::runtime_error("Native gate passive ledger");
     native_gate::initialize(*gateStore,source.session,GetCurrentProcessId(),native_gate::policy());
    }
-   gateEvents.create(source.session);nativeCompositor=std::make_unique<ship_replacement::DepthCompositor>(d);
+   gateEvents.create(source.session);nativeCompositor=std::make_unique<ship_replacement::DepthCompositor>(d,sfc_spatial::percent()!=100);
    if(nativeSize){ResetEvent(gateEvents.stop);InterlockedExchange(&gateStore->header.stop,0);}
    cohortGate=native_cohort::requested();if(cohortGate){cohortProof=reinterpret_cast<native_cohort::Store*>(base+native_cohort::Offset);
     if(cohortProof->header.magic){if(!nativeSize||!native_cohort::valid(cohortProof->header,source.session,GetCurrentProcessId()))throw std::runtime_error("Native cohort session mismatch on target change");}
-    else native_cohort::initialize(*cohortProof,source.session,GetCurrentProcessId());}
+    else native_cohort::initialize(*cohortProof,source.session,GetCurrentProcessId());
+    coverageRequested=!native_gate::additive()&&ship_triangle::requested();
+#ifdef SFC_INTERIOR_AA
+    if(!native_gate::additive())liveAA.attach();
+    wchar_t mode[2]{};
+    if(!native_gate::additive()&&GetEnvironmentVariableW(L"SFC_UE_INTERIOR_AA",mode,2)==1&&
+       (mode[0]==L'1'||mode[0]==L'2')){
+     interiorMode=UINT(mode[0]-L'0');
+     const bool ready=interior.init(d,interiorMode);
+     InterlockedOr(&cohortProof->header.interiorAA,LONG(interiorMode)|(ready?0:8));
+    }
+#endif
+    if(coverageRequested
+#ifdef SFC_INTERIOR_AA
+       ||liveAA.words
+#endif
+    ){
+     uint32_t words[4];memcpy(words,source.session,sizeof(words));
+     try{coverage=std::make_unique<ship_triangle::Pass>(d,words,GetCurrentProcessId());}
+     catch(...){InterlockedIncrement(&cohortProof->header.triangleInitErrors);}
+    }
+   }
   }
   worker=std::thread([this]{imports();});
  }
@@ -389,7 +485,43 @@ public:
   float viewport[4]{};memcpy(viewport,gateRow.data()+83,16);bool good=true;
   for(unsigned i=0;i<4;++i){good&=std::isfinite(viewport[i])&&viewport[i]>=0&&viewport[i]<=(i%2?key.height:key.width)&&fabs(viewport[i]-round(viewport[i]))<.001f;if(good)key.viewport[i]=DWORD(viewport[i]);}
   ID3D11ShaderResourceView* views[]{item.views[0].Get(),item.views[1].Get(),item.views[2].Get()};
-  if(!good||!nativeCompositor->draw(target.Get(),z.Get(),views,key,game_output::native_pixels(*pool)?ship_replacement::ImageLayout::NativeTarget:ship_replacement::ImageLayout::CameraSurface)){if(!cohortGate)gateCancel();gateStore->current.outcome=DWORD(Result::Original);gateStore->current.ended=now();reply->result=Result::Original;return DWORD(reply->result);}
+  const bool nativePixels=game_output::native_pixels(*pool);
+  const UINT scale=sfc_spatial::percent();
+  // Select once for this sealed output lease. An upload that finishes between
+  // two owners cannot change this frame's silhouette or depth convention.
+#ifdef SFC_INTERIOR_AA
+  if(cohortGate&&!cohortWrites)selectLiveAA();
+#endif
+  const bool aaEligible=nativePixels&&(disposition==Result::Inserted||(comparisonCalibration&&cohortGate));
+  if(!cohortWrites)coverageSelected=good&&coverageRequested&&coverage&&aaEligible&&
+      coverage->prepare(cohortMembers,cohortFrame,key,scale);
+  ID3D11ShaderResourceView* adaptiveSource=nullptr;
+  const auto* triangles=coverageSelected&&coverage->matches(key,scale)?coverage.get():nullptr;
+  Microsoft::WRL::ComPtr<ID3D11CommandList> filter;
+#ifdef SFC_INTERIOR_AA
+  // Filter the sealed triplet exactly once. All subsequent owners read the
+  // same colour plane until finishCohortLease. Never reuse a prior frame.
+  if(interiorMode&&cohortGate){
+   if(!cohortWrites){
+    filteredLease=good&&aaEligible&&
+     interior.apply(context.Get(),views[0],views[1],views[2],filterLens(key,scale),filter.GetAddressOf());
+   }
+   if(filteredLease){
+    if(interiorMode==1&&scale==200&&triangles)adaptiveSource=views[0];
+    views[0]=interior.result();
+   }
+  }
+#endif
+  if(!good||!nativeCompositor->draw(target.Get(),z.Get(),views,key,nativePixels?ship_replacement::ImageLayout::NativeTarget:ship_replacement::ImageLayout::CameraSurface,scale,triangles,filter.Get(),adaptiveSource)){if(!cohortGate)gateCancel();gateStore->current.outcome=DWORD(Result::Original);gateStore->current.ended=now();reply->result=Result::Original;return DWORD(reply->result);}
+#ifdef SFC_INTERIOR_AA
+  if(interiorMode&&cohortGate&&!cohortWrites)
+   InterlockedOr(&cohortProof->header.interiorAA,filteredLease?4:8);
+  if(!cohortWrites&&liveAA.request&&liveAA.words&&!liveAA.words[12]){
+   const bool ok=(!coverageRequested||triangles)&&(!(liveAA.request&6)||(interiorMode&&filteredLease));
+   InterlockedExchange(liveAA.words+14,ok?liveAA.request:-1);
+  }
+#endif
+  if(coverageRequested)InterlockedIncrement(triangles?&cohortProof->header.triangleDraws:&cohortProof->header.triangleBypasses);
   // From this point submission is committed:retain ownership through GPU use.
   item.lease.signal(fencedContext.Get(),cohortGate);if(cohortGate){cohortWrites=true;native_cohort::count(*cohortProof,*ticket,true,false);}gateStore->current.inserted=now();gateStore->current.ended=now();
   gateStore->current.outcome=DWORD(disposition);InterlockedIncrement(&gateStore->header.commits);

@@ -142,13 +142,21 @@ def load(manifest,start,stop):
     return from_mask(np.logical_or.reduce(masks),digest,(start,stop),tuple(hashes),heavy,SCARS)
 
 
+def support_runs(mask):
+    """Inclusive contiguous spans. Adjacent bilinear rectangles overlap."""
+    padded=np.pad(np.asarray(mask,dtype=bool),((0,0),(1,1)))
+    y,x=np.nonzero(padded[:,1:]!=padded[:,:-1])
+    for i in range(0,len(x),2):
+        yield int(y[i]),int(x[i]),int(x[i+1])-1
+
+
 def from_mask(mask,digest,feather,source_hashes,heavy,scars):
     """Build support from complete bilinear rectangles before partitioning."""
     if np.asarray(mask).shape!=(256,256):raise ValueError('unsupported footprint dimensions')
     points=[[],[],[]]
-    for y,x in zip(*np.nonzero(mask)):
+    for y,x,end in support_runs(mask):
         for dx in (-256,0,256):
-            left,right=x+dx-1.01,x+dx+1.01
+            left,right=x+dx-1.01,end+dx+1.01
             if right<-.5 or left>255.5:continue
             for dy in (-256,0,256):
                 top,bottom=y+dy-1.01,y+dy+1.01

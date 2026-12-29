@@ -22,7 +22,7 @@ import survey_capture as broad_capture
 ROOT=Path(__file__).resolve().parents[2]
 DLL=ROOT/'artifacts/remix-runtime/deps/remix-1.5.2/.trex/d3d9.dll'
 BIN=ROOT/'artifacts/remix-runtime/return-bin'
-TEST=Path(r'C:\Project\SFC-Remix-Return-Test')
+TEST=(Path(__file__).resolve().parents[3]/'SFC-Remix-Return-Test')
 ENV={'DXVK_LOG_LEVEL':'error','DXVK_GRAPHICS_PRESET_TYPE':'4','RTX_INTEGRATE_INDIRECT_MODE':'0','DXVK_UPSCALER_TYPE':'0','DXVK_RAY_RECONSTRUCTION':'False','RTX_DLSS_PRESET':'0','RTX_ENABLE_ASYNC_COMPILATION':'False'}
 def digest(p):
     with open(p,'rb') as stream:

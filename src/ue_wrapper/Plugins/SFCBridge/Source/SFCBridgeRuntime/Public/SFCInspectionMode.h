@@ -26,6 +26,7 @@ private:
     TSharedPtr<class FSFCGameOutput> GameOutput;
     TWeakObjectPtr<class UGameViewportClient> DisabledWorldViewport;
     bool PreviousWorldRenderingDisabled=false;
+    TOptional<float> PreviousOffscreenMaxFPS;
     TSharedPtr<class FSFCLiveSource> LiveSource;
     TSharedPtr<class FSFCAssetPreparation> AssetPreparation;
     double RegistryAdmissionSeconds=0,RegistryAdmissionMaxSeconds=0;

@@ -37,6 +37,9 @@ class ReadOnlySession(Session):
         from asset_budget import load_budget
         self.asset_budget=load_budget(CONTEXT.setting('asset-preparation.toml'))
         self.service=None;self.inspection_summary={};self.ue_exe=package()
+        from source_service import supports_image_pack
+        if not supports_image_pack(self.ue_exe):
+            print('UE image pack unavailable for this build. Using separate texture files.')
         if self.args.execute:
             if not C.windll.shell32.IsUserAnAdmin():raise ValueError('Use the established elevated parent')
             if game_running():raise ValueError('Exit SFC normally before this observation')
@@ -48,11 +51,8 @@ class ReadOnlySession(Session):
         self.light_qualification=require_qualification();self.q={'ue_read_only':True,'source_component':self.light_qualification['component_sha256']}
         self.checkout_backend={}
         if not getattr(self,"calibration",False):
-            from evidence_storage import storage
-            from evidence_budget import AGGREGATE_BYTES
-            ue_evidence=sum(p.stat().st_size for folder in (ROOT/'artifacts/ue-foundation').iterdir()
-                if folder.is_dir() and folder.name not in ('Development','Shipping') for p in folder.rglob('*') if p.is_file())
-            if storage()+ue_evidence+544*1024**2>AGGREGATE_BYTES:raise ValueError('Observation reservation exceeds20GB evidence allowance')
+            from evidence_storage import require_ue_space
+            require_ue_space(ROOT/'artifacts')
         if not self.args.execute:
             print(getattr(self,'preflight_message','UE read-only preflight PASS. No game or renderer started.'));return False
         return True
@@ -64,19 +64,8 @@ class ReadOnlySession(Session):
         (self.work/'manifest.json').write_text(json.dumps(self.metadata,indent=2))
 
     def _prepare_game(self):
-        from scene_receiver import Receiver
-        from live_owner_timing import initialize
-        import multi_scene
-        self.receiver=Receiver(retain_assets=False,asset_budget=self.asset_budget)
-        initialize(self.receiver.channel,persistent=True);multi_scene.initialize(self.receiver.channel)
-        # Bootstrap the existing native source-light bank before attaching hooks.
-        # Read-only inspection leaves the producer off; output modes enable it.
-        from light_transport import initialize_native
-        initialize_native(self.receiver.channel,observe_effects=True)
-        self.env=source_environment(os.environ,self.session,self.receiver.name,TEST/'StarFleetOP.exe')
-        self.component_path=CONTEXT.artifact('remix-runtime/native-light-tests/m1_light_component.dll')
-        self.metadata['source_session']=self.receiver.name
-        (self.work/'manifest.json').write_text(json.dumps(self.metadata,indent=2))
+        from ue_play import open_source
+        open_source(self)
 
     def _after_launch(self):
         self.service=SourceService(self.receiver,TEST,self.pid,self.work/'ue-source',self.ue_exe);self.service.start()

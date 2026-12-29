@@ -80,7 +80,12 @@ def wait_component_ready(snapshot,pid,poll,enforce,timeout=60,clock=time.monoton
         if poll() is not None:
             enforce() # Resolve a normal exit that raced the preceding check.
             raise RuntimeError('Game exited during graphics initialization')
-        if state['error']:raise RuntimeError('Component error during graphics initialization')
+        if state['error']:
+            code=state['error']
+            stage={101:'compile spatial pixel shader',102:'create spatial pixel shader',
+                   103:'check Direct3D feature level'}.get(code,'initialize graphics component')
+            target=f"{state.get('lastWidth',0)}x{state.get('lastHeight',0)}"
+            raise RuntimeError(f'Could not {stage} (error {code}, target {target}).')
         if state['gamePid']==pid and state['startupVerified'] and state['startupRestored'] and state['ready']:return state
         pause(.05)
     raise RuntimeError('Graphics initialization readiness timed out; no tactical gate injection attempted')
@@ -441,7 +446,11 @@ class Session:
         self.session_stage = 'mission_selection'
         if self.startup_ready is not None:
             self.startup_ready()
-        self.metadata['gate_build_hashes'] = {p.name: digest(p) for p in (CONTEXT.artifact('m1/bin/m1_controller.exe'), CONTEXT.artifact('m1/bin/m1_gate.dll'))}
+        # Semantic sessions already selected the component used by the controller.
+        # Only the legacy gate-only diagnostics need the standalone gate DLL.
+        component = getattr(self, 'component_path', None) or CONTEXT.artifact('m1/bin/m1_gate.dll')
+        self.metadata['gate_build_hashes'] = {p.name: digest(p) for p in
+            (CONTEXT.artifact('m1/bin/m1_controller.exe'), component)}
         (self.work / 'manifest.json').write_text(json.dumps(self.metadata, indent=2))
 
     def _instructions(self):

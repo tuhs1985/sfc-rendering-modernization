@@ -4,6 +4,26 @@ Backend-specific control channel; neutral scene, source asset and native output 
 
 The Windows settings window owns a unique Local\SFCUEAppearance-<32 lowercase hex GUID> mapping before launching/elevating the existing child. Its name is passed explicitly across UAC and forwarded as -SFCAppearanceLive. No discovery files, network service or per-frame configuration reads are used. Mapping access uses the current Windows user security context.
 
+## Launch and preparation
+
+The [private player](../UE_PLAYER.md) and development launcher use the same
+appearance controls. Launch freezes the current controls in a per-session
+snapshot under `appearance/launch-snapshots`. Only explicit Save and Save As
+persist profile changes. The installed player admits snapshots from its own
+wrapper. The optional AA extension uses reserved header words with no version or size change.
+
+The optional [enhancement builder](UE_ENHANCEMENTS.md) uses the saved profile
+and ordered material mods. A build selects the next generation atomically.
+An active session pins its previous selection. The live channel carries
+tuning changes only. It cannot rebuild a mesh, swap mod files or begin a
+layout job during play.
+
+## Live ship AA
+
+The window writes an aligned DWORD at byte 52. The value is 0x41410000 plus the triangle bit (0 or 1) and twice the interior mode (0 Off, 1 Adaptive, 2 Bends only). Only the six consecutive values are valid. The native replacement receiver verifies the named session and reads once per sealed output before its first owner. It acknowledges the word at byte 56 after a successful draw or writes -1 when a requested pass is unavailable. Off is distinct from an absent extension. A stopped writer leaves the last selection in effect. Missing live control retains the launch settings.
+
+The UE JSON retains the initial AA fields. Changing only AA does not republish materials. Scale and quality sampling remain launch settings. The live geometry publisher can supply triangles even when starting with coverage off. An initial GPU upload may take several frames. The standalone test alone uses byte 60 in a disposable mapping for its observed mode mask.
+
 ## Wire and lifetime
 
 See src/rendering/ue/ue_appearance_live.h and tools/ue_wrapper/appearance_live.cs. Total131392 bytes:256-byte header and two65568-byte slots, each with32-byte metadata and maximum65536-byte UTF8 JSON. Header DWORD offsets: magic0 (0x31414c55), version4, size8, owner PID12, nonce16..31, published revision32, acknowledged revision36, status40, renderer PID44 and stop48. Status0 waiting,1 accepted,2 rejected,3 control stopped. Slot revision modulo2 contains guard0, payload length4, FNV1a32 hash8 and payload32. Revision must be positive and below0x40000000; odd guard denotes writing, even guard2*revision denotes committed.
@@ -24,6 +44,8 @@ See [run record](../runs/2026-12-08-codex-ue-live-appearance.md). The explicit S
 
 
 ## Live comparison controls
+
+Interior AA and triangle coverage apply to the left UE copy using the same per-output choices as replacement. The original SFC draw stays enabled. The triangle pass uses the camera-space translation from that output even when a newer separation has been requested.
 
 Optional comparison_enabled=false and comparison_separation=16 preserve existing saved profiles in memory without file writes. Both are live in the Comparison tab, including Reference shading. Separation is native SFC units (1..1000), not pixels; inverse current source-view camera-right is normalized and used to move UE instances left. Original geometry/source poses stay unchanged. A checkbox update is not direct suppression authorization: disposition travels with each completed output as described in [UE output](UE_OUTPUT.md). Mode/distance changes do not reload geometry, textures or generated maps. Local point/spot-light response can change at the offset position; directional lighting remains a cleaner calibration comparison. Existing appearance settings stay independent.
 

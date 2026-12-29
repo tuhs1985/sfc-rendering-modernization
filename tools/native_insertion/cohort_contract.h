@@ -4,14 +4,16 @@
 #include "gate_contract.h"
 #include "../d3d9_proof/multi_scene_wire.h"
 namespace native_cohort {
-constexpr DWORD Magic=0x31434e53,Version=2,Offset=scene_capacity::CohortOffset;
+constexpr DWORD Magic=0x31434e53,Version=3,Offset=scene_capacity::CohortOffset;
 struct Member {DWORD owner=0,revision=0,model=0,source=0,asset=0;BYTE content[32]{};};
-struct Manifest {DWORD session[4]{},frame=0,anchor=0,revision=0,count=0;uint64_t sequence=0,hash=0,output=0;Member members[multi_scene::Owners]{};uint64_t checksum=0;};
-struct alignas(64) Cell {volatile LONG guard=0;DWORD reserved=0;Manifest value{};BYTE padding[56]{};};
-struct Header {DWORD magic=0,version=0,bytes=0,pid=0,session[4]{};volatile LONG inserted=0,suppressed=0,unavailable=0,omitted=0;DWORD reserved[4]{};};
+struct Manifest {DWORD session[4]{},frame=0,anchor=0,revision=0,count=0;uint64_t sequence=0,hash=0,output=0;Member members[multi_scene::Owners]{};double comparisonViewX=0;uint64_t checksum=0;};
+struct alignas(64) Cell {volatile LONG guard=0;DWORD reserved=0;Manifest value{};BYTE padding[48]{};};
+struct Header {DWORD magic=0,version=0,bytes=0,pid=0,session[4]{};volatile LONG inserted=0,suppressed=0,unavailable=0,omitted=0;
+ // Former spare counters. The 64-byte header and all following offsets are unchanged.
+ volatile LONG triangleDraws=0,triangleBypasses=0,triangleInitErrors=0;volatile LONG interiorAA=0;};
 struct OwnerStats {DWORD owner=0,revision=0,model=0,source=0;volatile LONG inserted=0,suppressed=0,unavailable=0,lastFrame=0;};
 struct Store {Header header{};Cell upstream{},slots[2]{};OwnerStats owners[multi_scene::Owners]{};};
-static_assert(sizeof(Manifest)==64+52*multi_scene::Owners&&sizeof(Cell)==sizeof(Manifest)+64&&sizeof(Header)==64);
+static_assert(sizeof(Manifest)==72+52*multi_scene::Owners&&sizeof(Cell)==sizeof(Manifest)+56&&sizeof(Header)==64);
 static_assert(Offset>=scene_capacity::StateOffset+scene_capacity::StateBytes&&Offset+sizeof(Store)<=multi_scene::Offset);
 inline bool requested(){wchar_t v[2]{};return native_gate::requested()&&GetEnvironmentVariableW(L"SFC_NATIVE_INSERTION_ALL_SHIPS",v,2)==1&&v[0]==L'1';}
 inline uint64_t checksum(const Manifest& m){return frame_ingress::hash(&m,offsetof(Manifest,checksum));}

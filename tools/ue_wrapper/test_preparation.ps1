@@ -1,6 +1,7 @@
-param([string]$Engine='C:/Project/Dependencies/UE_5.8',[switch]$SkipBuild)
+param([string]$Engine,[switch]$SkipBuild)
 # Development-only CPU/task/file-boundary tests. Never launches SFC or uses a GPU.
 $ErrorActionPreference='Stop'
+$Engine=& "$PSScriptRoot/resolve_engine.ps1" -Engine $Engine
 $root=(Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $project=Join-Path $root 'src/ue_wrapper/SFCUEWrapper.uproject'
 $out=Join-Path $root 'artifacts/ue-foundation/preparation-tests'
@@ -20,6 +21,6 @@ try {
     $reportFile=Get-Item (Join-Path $out 'report/index.json')
     if($reportFile.LastWriteTimeUtc -lt $started){throw 'UE preparation report is stale'}
     $report=Get-Content -LiteralPath $reportFile.FullName -Raw | ConvertFrom-Json
-    if($report.succeeded -ne 7 -or $report.failed -ne 0 -or $report.notRun -ne 0){throw 'UE preparation tests did not all pass'}
-    Write-Output 'Preparation PASS: 7 Python cases and 7 actual UE task/file cases. No SFC or GPU run.'
+    if($report.succeeded -ne 8 -or $report.failed -ne 0 -or $report.notRun -ne 0){throw 'UE preparation tests did not all pass'}
+    Write-Output 'Preparation PASS: Python checks and 8 actual UE task/file cases. No SFC or GPU run.'
 } finally {Pop-Location}

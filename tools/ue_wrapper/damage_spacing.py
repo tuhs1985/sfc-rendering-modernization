@@ -5,10 +5,10 @@ from math import dist, inf
 from time import perf_counter
 
 import numpy as np
-import damage_benchmark as b
+import layout_metrics as b
 from damage_surface import _basis, _shape_unfold, _shape_fit, _surface_frame
-from roster_census import w
-import roster_census as rc
+from layout_inputs import w
+import layout_inputs as rc
 
 
 class Portals:

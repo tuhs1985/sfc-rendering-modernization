@@ -8,11 +8,13 @@
 #include <memory>
 #include <vector>
 #include "../tools/remix_runtime/return_wire.h"
+#define SFC_STANDALONE_TRIANGLE_PROBE
 #include "../tools/remix_runtime/d3d9_game_receiver.h"
 #include "../tools/remix_runtime/source_timing_fixture.h"
+static d3d9_game::Receiver* fixtureReceiver=nullptr;
+#include "ue_triangle_reference.h"
 #include "../tools/native_insertion/gate_fixture.h"
 using Microsoft::WRL::ComPtr;
-static d3d9_game::Receiver* fixtureReceiver=nullptr;
 static DWORD WINAPI dispatch(DWORD action,const native_gate::Ticket* t,native_gate::Reply* r){return fixtureReceiver?fixtureReceiver->nativeInsertion(action,t,r):DWORD(native_gate::Result::Original);}
 static void need(bool ok,const char* why){if(!ok)throw std::runtime_error(why);}
 int wmain(int argc,wchar_t** argv){try{
@@ -22,6 +24,8 @@ int wmain(int argc,wchar_t** argv){try{
  wchar_t timingMode[2]{};
  const bool pipelineTiming=GetEnvironmentVariableW(L"SFC_UE_NATIVE_FIXTURE_TIMING",timingMode,2)==1&&timingMode[0]==L'1';
  std::vector<double> pipelineMs;uint64_t sampledOutputs[2]{};
+ std::ofstream stages;
+ if(pipelineTiming)stages.open(output/"stages.csv");
  auto observedSource=std::make_unique<multi_scene::Frame>();
  unsigned lifecycleCommits[5]{};
  wchar_t viewportMode[2]{};const bool viewport=GetEnvironmentVariableW(L"SFC_UE_VIEWPORT_FIXTURE",viewportMode,2)==1&&viewportMode[0]==L'1';
@@ -48,6 +52,7 @@ int wmain(int argc,wchar_t** argv){try{
  return_path::Mapping mapping(true);InterlockedExchange(&mapping.state->armed,1);InterlockedExchange(&mapping.state->enabled,1);
  auto receiver=std::make_unique<d3d9_game::Receiver>(mapping,device.Get(),fixture->colour.Get());fixtureReceiver=receiver.get();
  auto& gate=*reinterpret_cast<native_gate::Store*>(base+native_gate::Offset);
+ need(bool(gate.header.adaptive)==(cohortMode&&replacementMode),"UE deadline policy mismatch");
  if(native_gate_diagnostics::requested()){
   native_gate::begin(gate,1,GetCurrentThreadId());native_gate::Ticket t{};
   memcpy(t.session,source.source.session,16);t.pid=GetCurrentProcessId();t.thread=GetCurrentThreadId();t.frame=1;t.owner=7;t.revision=4;
@@ -85,6 +90,7 @@ int wmain(int argc,wchar_t** argv){try{
    // Exercise coalescing while allocation/retirement may still be in flight.
    if(phase==1&&viewportTicks++<6)source.ueViewportPhase=(viewportTicks%2)?1:2;
   }
+  source.ueZoomStep=committed;
   const auto start=native_gate::now();if(lifecycle)source.ueCohortPhase=committed/12;source.publish(++frames);
   if(lifecycle){
    constexpr unsigned phaseRows[5][2]{{0,1},{2,1},{3,1},{4,1},{4,5}};
@@ -97,6 +103,10 @@ int wmain(int argc,wchar_t** argv){try{
   }
   const bool inserted=fixture->frame(source.cohort.pending,depthView.Get(),fixture->target.Get(),(lifecycle||viewport)?committed%12<2:(committed<2||(replacementMode&&((committed>=20&&committed<22)||(committed>=40&&committed<42)))));
   receiver->step(fixture->target.Get());
+  if(pipelineTiming&&frames<=3600){
+   const auto& r=gate.current;
+   stages<<r.frame<<','<<r.sequence<<','<<r.hash<<','<<r.offered<<','<<r.inserted<<','<<r.presented<<','<<committed<<'\n';
+  }
   if(cohortMode){
    auto* proof=reinterpret_cast<native_cohort::Store*>(base+native_cohort::Offset);native_cohort::Manifest observed{};
    if(native_cohort::read(proof->upstream,observed)){

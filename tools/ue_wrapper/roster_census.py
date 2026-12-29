@@ -24,7 +24,7 @@ from PIL import Image
 
 READER_SHA = 'a5534a7595b196de2d613da503b4bc4f33d2b4eed119189894f65f0814617df1'
 OUT = w.ROOT / 'artifacts/ue-foundation/roster-census'
-STATIONS = {'BASE_STATION','BATTLE_STATION','STARBASE'}
+from layout_inputs import STATIONS
 
 
 def reader(path):
@@ -36,35 +36,7 @@ def reader(path):
     return module
 
 
-def catalog(lines, fighters):
-    rows = [line.split('\t') for line in lines if line.split('\t')[0].strip()]
-    col = rows[0].index('Geometry')
-    result = defaultdict(list)
-    for row in rows[1:]:
-        kind = 'fighter' if fighters else row[rows[0].index('Class Type')].strip().upper()
-        if kind in {'SPECIAL','NONE','MONSTER','PLANET'}:
-            continue
-        name = row[col].strip().replace('\\','/').casefold()
-        if (not name.startswith('assets/models/') or not name.endswith('.mod')
-                or '..' in name.split('/') or ':' in name):
-            raise ValueError(f'Invalid roster path {name!r}')
-        result[name].append('fighter' if fighters else 'pf' if kind=='PF' else 'station' if kind in STATIONS else 'ship')
-    return result
-
-
-def inventory(game):
-    entries = defaultdict(list)
-    for file in ('shiplist','ftrlist'):
-        rows = (game/'Assets/Specs'/f'{file}.txt').read_text(encoding='cp1252').splitlines()
-        for name, kinds in catalog(rows,file=='ftrlist').items():
-            entries[name].extend(kinds)
-    fighters = {name for name,roles in entries.items() if set(roles)=={'fighter'}}
-    entries = {name:[k for k in kinds if k!='fighter'] for name,kinds in entries.items() if name not in fighters}
-    disk = {f.relative_to(game).as_posix().casefold():f for f in (game/'Assets/Models').rglob('*.mod')}
-    excluded = {name:'break' if name.endswith('_brk.mod') else 'outside roster'
-                for name in sorted(disk.keys()-entries.keys())}
-    excluded.update({name:'fighter only' for name in sorted(fighters)})
-    return entries,excluded
+from layout_inputs import catalog, inventory, directions, expose
 
 
 def geometry(game,name,module):
@@ -137,56 +109,6 @@ def crossings(xyz,labels):
     return len(result)
 
 
-def directions(n):
-    for i in range(n):
-        t=i*np.pi*(3-np.sqrt(5))
-        y=1-(2*i+1)/n
-        yield np.array([np.cos(t)*np.sqrt(1-y*y),y,np.sin(t)*np.sqrt(1-y*y)])
-
-def expose(xyz,points,ids,n):
-    # Bin points by projection, then test exact barycentric depth on candidate triangles
-    unseen=np.ones(len(points),bool)
-    for v in directions(n):
-        right=np.cross(v,[0,1,0])
-        right/=np.linalg.norm(right)
-        frame=np.stack([right,np.cross(v,right),v],1)
-        b=xyz@frame
-        lo=b.min((0,1))
-        span=np.ptp(b,axis=(0,1)).max()/64
-        b=(b-lo)/span
-        idx=np.flatnonzero(unseen)
-        if not len(idx):break
-        pt=(points[idx]@frame-lo)/span
-        key=pt[:,0].astype(int)*66+pt[:,1].astype(int)
-        order=np.argsort(key)
-        buckets=np.searchsorted(key[order],np.arange(66*66+1))
-        blocked=np.zeros(len(idx),bool)
-        low=b[:,:,:2].min(1).astype(int)
-        hi=b[:,:,:2].max(1).astype(int)
-        for j in range(len(b)):
-            x,y=low[j]
-            X,Y=hi[j]
-            bins=np.arange(x,X+1)*66
-            starts=buckets[bins+y]
-            ends=buckets[bins+Y+1]
-            which=ends>starts
-            if not which.any():continue
-            ii=order[np.concatenate([np.arange(k,end) for k,end in zip(starts[which],ends[which])])]
-            ii=ii[(~blocked[ii])&(ids[idx[ii]]!=j)]
-            if not len(ii):continue
-            a,d,e=b[j]
-            dx,dy,dz=d-a
-            ex,ey,ez=e-a
-            det=dx*ey-ex*dy
-            if abs(det)<1e-12:continue
-            u,w,z=(pt[ii]-a).T
-            s=(u*ey-w*ex)/det
-            t=(w*dx-u*dy)/det
-            blocked[ii[(s>=0)&(t>=0)&(s+t<=1)&(dz*s+ez*t>z+1e-7)]]=True
-        unseen[idx[~blocked]]=False
-    return ~unseen
-
-
 def peak_mb():
     class Memory(ctypes.Structure):
         _fields_ = [('size',ctypes.c_uint32),('faults',ctypes.c_uint32),
@@ -207,18 +129,10 @@ def initialize(module_path,profile,art):
 
 
 def initialize_art(profile,art):
-    global options, footprint, masks
-    config = json.loads(profile)
-    options = SurfacePreparation(config).options
-    cfg = config['values']
-    feather = [cfg[key]/100 for key in ('damage_feather_start_percent','damage_feather_percent')]
-    footprint = q.load(art,*feather)
-    root = Path(json.loads(art.read_bytes())['root'])
-    layers = []
-    for name,_ in PAIRS:
-        with Image.open(root/name) as image:
-            layers.append(alpha(np.asarray(image.convert('RGB')),*feather)/255)
-    masks = np.stack(layers,-1)
+    import layout_inputs as inputs
+    global options,footprint,masks
+    inputs.initialize_art(profile,art)
+    options,footprint,masks=inputs.options,inputs.footprint,inputs.masks
 
 
 def scan(game,name):

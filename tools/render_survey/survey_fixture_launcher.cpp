@@ -33,7 +33,7 @@ int wmain(int argc,wchar_t** argv){
     const auto client=full(argv[2]),component=full(argv[3]);
     const auto slash=client.find_last_of(L"\\/");if(slash==std::wstring::npos)throw std::runtime_error("launcher directory");const auto directory=client.substr(0,slash);
     if(fixture){if(client.substr(slash+1)!=L"d3d11_return_fixture.exe"||client.find(L"\\artifacts\\remix-runtime\\runs\\")==std::wstring::npos)throw std::runtime_error("not an owned fixture");}
-    else if(CompareStringOrdinal(client.c_str(),-1,L"C:\\Project\\SFC-Remix-Return-Test\\StarFleetOP.exe",-1,TRUE)!=CSTR_EQUAL)throw std::runtime_error("not the approved copied client");
+    else if(CompareStringOrdinal(client.c_str(),-1,L"C:\\Project\\SFC Modernization\\SFC-Remix-Return-Test\\StarFleetOP.exe",-1,TRUE)!=CSTR_EQUAL)throw std::runtime_error("not the approved copied client");
     const auto expectedClient=ascii(argv[4]),expectedComponent=ascii(argv[5]);
     if(expectedClient.size()!=64||expectedComponent.size()!=64||sha256(client)!=expectedClient||sha256(component)!=expectedComponent)throw std::runtime_error("launcher SHA mismatch");
     auto command=L"\""+client+L"\"";const auto dll=ascii(component.c_str());STARTUPINFOW startup{};startup.cb=sizeof(startup);

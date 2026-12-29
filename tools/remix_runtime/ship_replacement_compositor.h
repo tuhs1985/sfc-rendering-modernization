@@ -3,6 +3,7 @@
 #pragma once
 #include "ship_triplet_compositor.h"
 #include "device_identity.h"
+#include "ship_triangle_coverage.h"
 namespace ship_replacement {
 using Microsoft::WRL::ComPtr;
 enum class ImageLayout {CameraSurface,NativeTarget};
@@ -10,7 +11,7 @@ class DepthCompositor {
  GraphicsDeviceIdentity identity;
  ComPtr<ID3D11Device> ownerDevice;
  ComPtr<ID3D11DeviceContext> immediate,deferred;
- ComPtr<ID3D11VertexShader> vertex;ComPtr<ID3D11PixelShader> pixel;
+ ComPtr<ID3D11VertexShader> vertex;ComPtr<ID3D11PixelShader> pixel,spatial;
  ComPtr<ID3D11DepthStencilState> depthState;ComPtr<ID3D11RasterizerState> raster;
  ComPtr<ID3D11BlendState> blend;ComPtr<ID3D11Buffer> parameters;
  struct Parameters{uint32_t owner,width,height,pad;float viewportMap[4];};
@@ -56,7 +57,7 @@ class DepthCompositor {
 public:
  uint64_t targetValidations()const{return targetChecks;}
  uint64_t inputValidations()const{return inputChecks;}
- explicit DepthCompositor(ID3D11Device* device):ownerDevice(device){
+ explicit DepthCompositor(ID3D11Device* device,bool supportSpatial=false):ownerDevice(device){
   identity.initialize(device);
   using ship_triplet::checked;
   if(device->GetFeatureLevel()<D3D_FEATURE_LEVEL_10_1)throw std::runtime_error("replacement feature level");
@@ -67,8 +68,18 @@ Texture2D<float4> color:register(t0);Texture2D<float> depth:register(t1);
 Texture2D<float> picking:register(t2);
 cbuffer Params:register(b0){uint owner;uint width;uint height;uint pad;float4 viewportMap;};
 struct Output{float4 color:SV_Target;float depth:SV_Depth;};
+#ifdef SPATIAL
+Output main(float4 p:SV_Position,uint sampleID:SV_SampleIndex){
+ // Map sample centres in sixteenths. A rounded float scale can pick the
+ // previous texel at an exact boundary on odd-sized viewports.
+ uint2 origin=uint2(viewportMap.xy),size=uint2(viewportMap.zw);
+ uint2 local=(uint2(p.xy)-origin)*16+uint2(8+16*GetRenderTargetSamplePosition(sampleID));
+ int2 q=int2(origin*pad/100+local*((size*pad+99)/100)/(16*size));
+#else
 Output main(float4 p:SV_Position){
- int2 q=int2(floor((p.xy-viewportMap.xy)*viewportMap.zw));if(any(q<0)||q.x>=int(width)||q.y>=int(height))discard;
+ int2 q=int2(floor((p.xy-viewportMap.xy)*viewportMap.zw));
+#endif
+ if(any(q<0)||q.x>=int(width)||q.y>=int(height))discard;
  if(asuint(picking.Load(int3(q,0)))!=owner)discard;
  float z=depth.Load(int3(q,0));float4 c=color.Load(int3(q,0));
  if(!isfinite(z)||z<0||z>1||!all(isfinite(c)))discard;
@@ -79,6 +90,13 @@ Output main(float4 p:SV_Position){
   checked(D3DCompile(ps,strlen(ps),nullptr,nullptr,nullptr,"main","ps_4_1",D3DCOMPILE_ENABLE_STRICTNESS,0,&p,nullptr),"replacement PS compile");
   checked(device->CreateVertexShader(v->GetBufferPointer(),v->GetBufferSize(),nullptr,&vertex),"replacement VS");
   checked(device->CreatePixelShader(p->GetBufferPointer(),p->GetBufferSize(),nullptr,&pixel),"replacement PS");
+  if(supportSpatial){
+   // The game opens FL 10.1 even on modern GPUs. Sample-frequency shading works on SM 4.1.
+   const D3D_SHADER_MACRO defs[]={{"SPATIAL","1"},{nullptr,nullptr}};
+   ComPtr<ID3DBlob> code;
+   checked(D3DCompile(ps,strlen(ps),nullptr,defs,nullptr,"main","ps_4_1",D3DCOMPILE_ENABLE_STRICTNESS,0,&code,nullptr),"spatial PS compile");
+   checked(device->CreatePixelShader(code->GetBufferPointer(),code->GetBufferSize(),nullptr,&spatial),"spatial PS");
+  }
   D3D11_DEPTH_STENCIL_DESC z{};z.DepthEnable=TRUE;z.DepthWriteMask=D3D11_DEPTH_WRITE_MASK_ALL;z.DepthFunc=D3D11_COMPARISON_LESS_EQUAL;
   checked(device->CreateDepthStencilState(&z,&depthState),"replacement depth state");
   D3D11_RASTERIZER_DESC r{};r.FillMode=D3D11_FILL_SOLID;r.CullMode=D3D11_CULL_NONE;r.DepthClipEnable=TRUE;r.MultisampleEnable=TRUE;
@@ -89,28 +107,45 @@ Output main(float4 p:SV_Position){
   checked(device->CreateBuffer(&cb,nullptr,&parameters),"replacement parameters");
  }
  bool draw(ID3D11RenderTargetView* target,ID3D11DepthStencilView* nativeDepth,
-           ID3D11ShaderResourceView* const (&views)[3],const ship_triplet::Key& key,ImageLayout layout=ImageLayout::CameraSurface){
-  // Full-resolution 1:1 inputs only. No nearest-rescale/misregistered depth.
+           ID3D11ShaderResourceView* const (&views)[3],const ship_triplet::Key& key,ImageLayout layout=ImageLayout::CameraSurface,UINT scale=100,
+           const ship_triangle::Pass* triangles=nullptr,ID3D11CommandList* filter=nullptr,
+           ID3D11ShaderResourceView* adaptiveSource=nullptr){
+  if(scale!=100&&(!spatial||layout!=ImageLayout::NativeTarget||(scale!=125&&scale!=150&&scale!=200)))return false;
   if((layout!=ImageLayout::CameraSurface&&layout!=ImageLayout::NativeTarget)||!target||!nativeDepth||!views[0]||!views[1]||!views[2]||!ship_triplet::validKey(key)||key.diagnosticMode)return false;
   if(!qualifyTarget(target,nativeDepth))return false;
   if(targetCache.width!=key.width||targetCache.height!=key.height||
      uint64_t(key.viewport[0])+key.viewport[2]>targetCache.width||uint64_t(key.viewport[1])+key.viewport[3]>targetCache.height)return false;
-  const auto* inputs=qualifyInputs(views,key);if(!inputs)return false;
+  auto extent=key;
+  extent.width=(key.width*scale+99)/100;extent.height=(key.height*scale+99)/100;
+  const auto* inputs=qualifyInputs(views,extent);if(!inputs)return false;
   // Aliasing depends on the active targets,not just the immutable input views.
   for(const auto& r:inputs->resources)if(r.Get()==targetCache.colorResource.Get()||r.Get()==targetCache.depthResource.Get())return false;
-  Parameters p{key.objectId,key.width,key.height,0,{0,0,1,1}};
+  Parameters p{key.objectId,extent.width,extent.height,scale,{0,0,1,1}};
+  if(layout!=ImageLayout::NativeTarget||(triangles&&!triangles->matches(key,scale)))triangles=nullptr;
+  if(scale!=100||triangles){
+   for(unsigned i=0;i<2;++i){
+    p.viewportMap[i]=float(key.viewport[i]);
+    p.viewportMap[i+2]=float(key.viewport[i+2]);
+   }
+  }
   if(layout==ImageLayout::CameraSurface){
    p.viewportMap[0]=static_cast<float>(key.viewport[0]);p.viewportMap[1]=static_cast<float>(key.viewport[1]);
    p.viewportMap[2]=static_cast<float>(key.width)/key.viewport[2];p.viewportMap[3]=static_cast<float>(key.height)/key.viewport[3];
   }
   deferred->ClearState();
   deferred->UpdateSubresource(parameters.Get(),0,nullptr,&p,0,0);auto* cb=parameters.Get();deferred->PSSetConstantBuffers(0,1,&cb);
-  deferred->VSSetShader(vertex.Get(),nullptr,0);deferred->PSSetShader(pixel.Get(),nullptr,0);deferred->PSSetShaderResources(0,3,views);
+  deferred->VSSetShader(vertex.Get(),nullptr,0);deferred->PSSetShader(scale==100?pixel.Get():spatial.Get(),nullptr,0);deferred->PSSetShaderResources(0,3,views);
+  if(triangles){
+   triangles->bind(deferred.Get());
+   if(scale==200&&adaptiveSource)deferred->PSSetShaderResources(5,1,&adaptiveSource);
+  }
   deferred->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);deferred->RSSetState(raster.Get());
   const D3D11_VIEWPORT vp{static_cast<float>(key.viewport[0]),static_cast<float>(key.viewport[1]),static_cast<float>(key.viewport[2]),static_cast<float>(key.viewport[3]),0,1};
   deferred->RSSetViewports(1,&vp);deferred->OMSetRenderTargets(1,&target,nativeDepth);
   deferred->OMSetDepthStencilState(depthState.Get(),0);deferred->OMSetBlendState(blend.Get(),nullptr,0xffffffff);deferred->Draw(3,0);
   ComPtr<ID3D11CommandList> commands;if(FAILED(deferred->FinishCommandList(FALSE,&commands)))return false;
+  // Submit only after both lists are complete. Failed validation never reads the lease.
+  if(filter)immediate->ExecuteCommandList(filter,TRUE);
   immediate->ExecuteCommandList(commands.Get(),TRUE);return true;
  }
 };

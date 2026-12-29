@@ -113,7 +113,7 @@ def diversify(samples,marks,tile,layout=0):
             cost = prior+error.mean()+.25*delta.mean()
             if cost>=best:
                 continue
-            from check_damage_exterior import seams
+            from layout_candidates import seams
             if seams(skin,uv,region,b.rc.masks)>.08:
                 continue
             best = cost

@@ -161,6 +161,24 @@ bool FSFCSurfaceMetadataTest::RunTest(const FString&){
     TestTrue(TEXT("mixed regions cannot become a map"),Data.SurfaceLayoutKey.IsEmpty()&&Data.SurfaceUV.IsEmpty());
     IFileManager::Get().Delete(*Name);return true;
 }
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSFCDeferredSurfaceTest,"SFC.Preparation.DeferredSurface",
+    EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FSFCDeferredSurfaceTest::RunTest(const FString&){
+    FSFCAssetPreparation Queue;
+    FSFCAssetPreparation::FResult Result;
+    Result.Descriptor=Descriptor(1);Result.SurfaceUpdate=true;
+    Result.Data.BreakPreloads.Add(TEXT("piece"));
+    Queue.DeferSurface(MoveTemp(Result));
+    Queue.CancelOwner(2);
+    auto Batch=Queue.Collect();
+    if(!TestEqual(TEXT("One continuation"),Batch.Num(),1))return false;
+    TestEqual(TEXT("Break metadata survives"),Batch[0].Data.BreakPreloads.Num(),1);
+    TestEqual(TEXT("No duplicate worker accounting"),Queue.Completed,0u);
+    Queue.DeferSurface(MoveTemp(Batch[0]));
+    Queue.CancelOwner(1);
+    TestTrue(TEXT("Retired surface discarded"),Queue.Collect().IsEmpty());
+    return true;
+}
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSFCPreparationImageTest,"SFC.Preparation.RetainedImageReads",
     EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
 bool FSFCPreparationImageTest::RunTest(const FString&){

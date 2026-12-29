@@ -29,17 +29,21 @@ struct alignas(8) Packet {
     uint64_t resource_epoch{},slot_epoch{},images[3]{};
     uint64_t ready_fence{},ack_fence{},ready_value{},ack_value{};
     double p22{},p23{};
-    uint32_t slot{},reserved{};
+    uint32_t slot{};
+    float comparisonViewX{}; // Frame-bound offset in source camera units.
     Membership members{};
     uint64_t checksum{};
 };
 static_assert(sizeof(Packet)==320&&offsetof(Packet,checksum)==312);
 inline void seal(Packet& p){p.checksum=sfc_ue_output::hash(&p,offsetof(Packet,checksum));}
+inline bool valid_shift(const Packet& p){
+    return (p.flags&Comparison)?(std::isfinite(p.comparisonViewX)&&p.comparisonViewX<0):p.comparisonViewX==0;
+}
 inline bool valid(const Packet& p,const Identity& expected,uint32_t producer,uint32_t consumer,uint64_t luid,bool diagnostic=false){
     using namespace sfc_ue_output;
     const auto& i=p.identity;
     bool asset=false;for(auto b:i.asset)asset|=b!=0;
-    return p.magic==Magic&&p.version==Version&&p.bytes==sizeof(Packet)&&!p.reserved&&
+    return p.magic==Magic&&p.version==Version&&p.bytes==sizeof(Packet)&&valid_shift(p)&&
         !(p.flags&~(Replay|SourceFrame|SourceSequence|Cohort|Comparison))&&(!(p.flags&Replay)||diagnostic)&&
         ((p.flags&Cohort)?(membership_valid(p.members,sfc_source_view::Owners)&&p.images[2]!=0):
                             (!any_members(p.members)&&p.images[2]==0))&&

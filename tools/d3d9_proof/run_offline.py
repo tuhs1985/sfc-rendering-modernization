@@ -21,7 +21,7 @@ from scene_bundle import prepare,read_replay
 
 EXE=CONTEXT.artifact('d3d9-proof/bin/d3d9_replay.exe')
 CAPTURE=CONTEXT.artifact('m1/runs/20261016-223535-enabled')
-GAME=Path(r'C:\Project\SFC-Remix-Return-Test')
+GAME=(Path(__file__).resolve().parents[3]/'SFC-Remix-Return-Test')
 SOURCES=('tools/scene_bridge/scene_bundle.py','tools/d3d9_proof/d3d9_replay.cpp',
     'tools/d3d9_proof/build.ps1','tools/d3d9_proof/run_offline.py','tools/d3d9_proof/synthetic.py',
     'tools/d3d9_proof/startup.py','tools/d3d9_proof/d3d9_startup_probe.cpp',

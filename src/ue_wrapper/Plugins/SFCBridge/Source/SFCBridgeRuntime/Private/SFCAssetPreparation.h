@@ -30,7 +30,14 @@ public:
     void Preload(const sfc_source_view::Asset& Parent,const TArray<FString>& Contents){
         for(const auto& Hash:Contents)WarmQueue.Add({Parent,false,false,Hash});
     }
+    // Keep the worker's validated bytes in the single surface flight. Base
+    // requests can still dispatch while the game thread uploads the planes.
+    void DeferSurface(FResult&& Result){
+        check(Result.SurfaceUpdate&&!DeferredSurface.IsSet()&&!Stopped);
+        DeferredSurface.Emplace(MoveTemp(Result));
+    }
     void CancelOwner(uint32 Owner){
+        if(DeferredSurface&&DeferredSurface->Descriptor.owner==Owner)DeferredSurface.Reset();
         WarmQueue.RemoveAll([&](const auto& Request){return Request.Descriptor.owner==Owner;});
         Pending.RemoveAll([&](const auto& Request){return Request.Descriptor.owner==Owner;});
         for(auto& Job:Active)if(Job.Descriptor.owner==Owner)Job.Cancel->store(true);
@@ -48,7 +55,7 @@ public:
         // Bind all available bases first. Only uncached geometry needs a
         // single flight per content. Metadata belongs to an owner/revision.
         for(bool Surface:{false,true}){
-            if(Surface&&Active.ContainsByPredicate([](const auto& Job){return Job.SurfaceUpdate;}))break;
+            if(Surface&&(DeferredSurface.IsSet()||Active.ContainsByPredicate([](const auto& Job){return Job.SurfaceUpdate;})))break;
             for(int32 Index=0;Index<Pending.Num()&&Active.Num()<4;){
                 const auto Request=Pending[Index];const auto A=Request.Descriptor;
                 if(Request.SurfaceUpdate!=Surface){++Index;continue;}
@@ -85,10 +92,14 @@ public:
             if(!Job.Cancel->load())Results.Add(MoveTemp(Result));
             Active.RemoveAtSwap(Index,1,EAllowShrinking::No);
         }
+        if(DeferredSurface){
+            Results.Add(MoveTemp(DeferredSurface.GetValue()));
+            DeferredSurface.Reset();
+        }
         return Results;
     }
     void Stop(){
-        if(Stopped)return;Stopped=true;Pending.Empty();
+        if(Stopped)return;Stopped=true;Pending.Empty();DeferredSurface.Reset();WarmQueue.Empty();
         for(auto& Job:Active)Job.Cancel->store(true);
         // Teardown only: drain owned work before module/resource lifetime ends.
         // Cancellation cannot interrupt an already running synchronous file read.
@@ -108,6 +119,7 @@ private:
     };
     FLoader Loader;
     struct FRequest {sfc_source_view::Asset Descriptor{};bool SurfaceUpdate=false,ForcePixels=false;FString Warm{};};
+    TOptional<FResult> DeferredSurface;
     TArray<FRequest> WarmQueue;
     TArray<FRequest> Pending;
     TArray<FJob> Active;

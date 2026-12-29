@@ -20,7 +20,12 @@ void USFCSessionSubsystem::AdmitDamageLibrary(const FSFCDamageLibrary& Library){
         const bool OK=sfc_ue_texture::upload_rows(I.Pixels.GetData(),I.Pixels.Num(),I.Width,I.Height,Dest,size_t(I.Width)*I.Height*4,size_t(I.Width)*4);
         Mip.BulkData.Unlock();if(!OK)return nullptr;T->UpdateResource();Textures.Add(Key,T);++ImageBuilds;RetainedBytes+=I.Pixels.Num();return T;
     };
+    PreparedDamageChannels=Library.Prepared;GeneratedDamageChannels=Library.Generated;
+    DamageHashes.Reset();
     for(const auto& Pair:Library.Pairs)if(Pair.Index>=0&&Pair.Index<9){
+        DamageHashes.Add(Pair.Primary.DecodedHash);
+        DamageHashes.Add(Pair.Companion.DecodedHash);
+        DamageHashes.Add(Pair.Roughness.DecodedHash);
         DamageRoughness[Pair.Index]=Upload(Pair.Roughness,true);
         DamagePrimary[Pair.Index]=Upload(Pair.Primary);if(DamagePrimary[Pair.Index])DamageCompanion[Pair.Index]=Upload(Pair.Companion);
     }

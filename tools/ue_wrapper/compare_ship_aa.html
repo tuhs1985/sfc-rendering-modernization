@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FCA • Ship edge comparison</title>
+<style>
+:root{color-scheme:dark;--ice:#99ded9;--ink:#08111e;--text:#e5edf7;--dim:#a1b4c9}
+*{box-sizing:border-box}body{background:var(--ink);color:var(--text);margin:0;padding:2.4vw;font:15px/1.5 system-ui,sans-serif}
+header,.controls,.readout{display:flex;gap:12px;align-items:center;flex-wrap:wrap}header{justify-content:space-between}
+h1{font-size:clamp(22px,2.4vw,38px);margin:2px 0 8px;letter-spacing:-.04em}
+small{color:var(--ice);text-transform:uppercase;letter-spacing:.15em;font-weight:700;font-size:11px}
+p{color:var(--dim);margin:6px 0 16px;max-width:94ch}button,select,a{font:inherit;color:var(--text);text-decoration:none}
+button,select{background:#14243a;border:1px solid #38516b;border-radius:5px;padding:7px 13px;cursor:pointer}
+button:hover,select:hover,button.active{background:var(--ice);color:var(--ink)}a{color:var(--ice)}
+.controls{margin:12px 0}label{display:flex;align-items:center;gap:8px;color:var(--dim)}
+#cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:20px}
+article{border:1px solid #263951;background:#101f32;border-radius:9px;overflow:hidden}
+article>div{padding:10px 14px}article select{width:100%;font-weight:600;padding:5px}
+canvas{display:block;width:100%;background:#15213d}canvas.overview{cursor:crosshair;aspect-ratio:16/9}
+canvas.detail{image-rendering:pixelated;aspect-ratio:1.25}
+.readout{justify-content:space-between}b{font-size:19px;color:white}#frame{font-variant-numeric:tabular-nums}
+input{accent-color:var(--ice)}.line{height:1px;background:#30435c;padding:0}footer{margin:18px 0}
+@media(min-width:1051px){
+ body{padding:1.3vw 2vw}h1{font-size:clamp(24px,2vw,34px);margin:0}
+ p{margin:5px 0 10px;max-width:112ch}.controls{margin:8px 0}#cards{margin-top:12px}
+ article>div{padding:7px 10px}article .readout{font-size:14px}article .readout br{display:none}
+ article b{padding-left:8px;font-size:17px}
+}
+@media(max-width:1050px){#cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){#cards{grid-template-columns:1fr}}
+</style>
+<header><div><small>Tus Staryards &nbsp; / &nbsp; SFC Modernize &nbsp; / &nbsp; Offline</small>
+<h1>FCA · Ship edge comparison</h1></div><small>UE 5.8 &nbsp; / &nbsp; 1920 × 1080</small></header>
+<p>Click a ship in any overview to move all four crops together. Each column uses the same camera and lighting. The magnified crops show the actual resolved pixels.</p>
+<div class="controls"><label>Scene <select id="scene"><option value="64">FCA · pan</option><option value="69">Six ships · pan</option><option value="74">Distant fleet</option><option value="68">FCA · pullback</option><option value="76">Fleet · zoom</option></select></label>
+<button id="play">Play pan</button><label>Frame <input id="scrub" type="range" min="0" max="3" value="0"></label><span id="frame"></span>
+<label>Crop <select id="zoom"><option value="240">240 px</option><option selected value="120">120 px</option><option value="60">60 px</option></select></label></div>
+<div class="controls" id="areas"></div><main id="cards"></main>
+<footer><p id="status" role="status"></p><p>Lower outline error is better. Each score measures coverage against a 16 × 16 grid within each edge pixel for this frame. The triangle pass uses the native eight sample positions. SMAA filters colour within surfaces. Select a different method above any column to compare both together.</p>
+<small>Captured FCA model · WZ &nbsp; / &nbsp; No SFC UI or game effects in this replay</small></footer>
+<script>
+const metrics=__MEASUREMENTS__;
+const methods=['150% · Off','150% · SMAA','200% · Off','150% · Triangles','150% · Triangles + SMAA','150% · Depth-checked triangles'];
+const presets=[
+ [['Saucer rim',1250,656],['Nacelle',585,748],['Strut',659,857],['Hull markings',969,926],['Bridge',1111,668]],
+ [['Top left',341,393],['Centre',962,432],['Lower right',1563,853]],
+ [['Top left',364,377],['Centre',955,373],['Lower right',1545,810]],
+ [['Nacelle',710,682],['Saucer',1050,736],['Hull markings',980,790]],
+ [['Top left',363,406],['Centre',955,398],['Lower right',1545,855]]];
+const $=id=>document.getElementById(id);
+let centre=[585,748],timer=null,seq=0;
+const cache=new Map();
+function load(key){
+ if(!cache.has(key)){const im=new Image();im.src=key;cache.set(key,im.decode().then(()=>im));}
+ return cache.get(key);
+}
+for(let i=0;i<4;i++){
+ const el=document.createElement('article');
+ el.innerHTML='<div><select aria-label="Column '+(i+1)+'">'+methods.map((v,j)=>'<option value="'+j+'" '+([0,1,2,5][i]===j?'selected':'')+'>'+v+'</option>').join('')+'</select></div><canvas class="overview" width="960" height="540"></canvas><div class="line"></div><canvas class="detail"></canvas><div class="readout"><span>Outline error<br><b></b></span><a target="_blank" rel="noopener">Full PNG ↗</a></div>';
+ el.querySelector('select').onchange=render;
+ el.querySelector('canvas').onclick=e=>{const r=e.target.getBoundingClientRect();centre=[1920*(e.clientX-r.left)/r.width,1080*(e.clientY-r.top)/r.height];render()};
+ $('cards').append(el);
+}
+async function render(){
+ const n=++seq, t=Number($('scene').value)+Number($('scrub').value), w=Number($('zoom').value),h=w*.8;
+ const x=Math.max(0,Math.min(1920-w,Math.round(centre[0]-w/2))),y=Math.max(0,Math.min(1080-h,Math.round(centre[1]-h/2)));
+ const cards=Array.from(document.querySelectorAll('article'));
+ try{
+ const jobs=await Promise.all(cards.map(async el=>{const i=Number(el.querySelector('select').value),url=t+'-'+metrics.methods[i]+'.png';return {el,i,url,im:await load(url)}}));
+ if(n!==seq)return;
+ for(const {el,i,url,im} of jobs){
+ const [a,b]=el.querySelectorAll('canvas');const ctx=a.getContext('2d');ctx.drawImage(im,0,0,960,540);
+ ctx.strokeStyle='#99ded9';ctx.lineWidth=3;ctx.strokeRect(x/2,y/2,w/2,h/2);
+ b.width=w;b.height=h;b.getContext('2d').drawImage(im,x,y,w,h,0,0,w,h);
+ el.querySelector('b').textContent=metrics.frames[t].rms[i].toFixed(2)+'%';el.querySelector('a').href=url;
+ }
+ $('frame').textContent=(Number($('scrub').value)+1)+' / '+(Number($('scrub').max)+1);
+ $('status').textContent='Capture '+t+' · crop '+w+' × '+h+' px · position '+x+', '+y;
+ }catch(e){$('status').textContent='Missing local evidence. Check the PNG files beside this viewer.';stop()}
+}
+function stop(){clearInterval(timer);timer=null;$('play').textContent=$('scene').value==='76'?'Play zoom':'Play pan'}
+function configure(){
+ stop();$('areas').replaceChildren();const i=$('scene').selectedIndex;
+ $('scrub').value=0;$('scrub').max=[3,4,1,0,3][i];$('play').disabled=$('scrub').disabled=i===3;
+ $('play').textContent=i===4?'Play zoom':'Play pan';
+ for(const [name,x,y] of presets[i]){const button=document.createElement('button');button.textContent=name;button.onclick=()=>{centre=[x,y];render()};$('areas').append(button)}
+ $('areas').children[i?0:1].click();
+}
+$('scene').onchange=configure;$('zoom').onchange=render;
+$('scrub').oninput=()=>{stop();render()};
+$('play').onclick=()=>{if(timer)return stop();$('play').textContent='Pause';timer=setInterval(()=>{$('scrub').value=(Number($('scrub').value)+1)%(Number($('scrub').max)+1);render()},350)};
+configure();
+</script></html>

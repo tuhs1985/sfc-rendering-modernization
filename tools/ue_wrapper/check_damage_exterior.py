@@ -34,30 +34,7 @@ def artwork(game):
     return np.concatenate(channels,axis=2)
 
 
-def contributions(samples):
-    """72-channel replay includes unmasked roughness. Weight after filtering."""
-    result = samples.copy()
-    result[...,63:] *= result[...,:9]
-    return result
-
-
-def seams(s,uv,region,atlas,raw=None):
-    peak = np.zeros(atlas.shape[2])
-    lines = []
-    for i in uv:
-        for j,left,right,_ in s.graph[i]:
-            if j>i and j in uv:
-                lines.append([left@uv[i].astype(np.float32),right@uv[j].astype(np.float32)])
-    for start in range(0,len(lines),32):
-        batch = np.array(lines[start:start+32])
-        coords = np.linspace(batch[:,:,0],batch[:,:,1],129,axis=2)
-        ink = b.rc.q.sample(atlas,coords,region)
-        if ink.shape[-1] == 72:
-            if raw is not None:
-                raw.append(float(abs(ink[:,0,:,63:]-ink[:,1,:,63:]).max()))
-            ink = contributions(ink)
-        peak = np.maximum(peak,abs(ink[:,0]-ink[:,1]).max((0,1)))
-    return float(peak.max())
+from layout_candidates import contributions, seams
 
 
 def coverage(s,charts,view,width):

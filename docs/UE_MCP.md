@@ -10,7 +10,7 @@ This does not replace packaged GPU/transport tests or live SFC qualification.
 From the normal repository, with SFC and other GPU qualification runs closed:
 
 ```cmd
-cmd.exe /d /c call "C:\Project\SFC-Modernize Engine\tools\ue_wrapper\start_development_mcp.cmd"
+cmd.exe /d /c call "C:\Project\SFC Modernization\SFC-Modernize Engine\tools\ue_wrapper\start_development_mcp.cmd"
 ```
 
 This opens the existing project/map with command-line plugin overrides:

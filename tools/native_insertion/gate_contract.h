@@ -32,7 +32,7 @@ static_assert(sizeof(Recovery)==96);
 struct alignas(64) Header {
  DWORD magic=0,version=0,bytes=0,pid=0,session[4]{},policy=0,generation=0;
  volatile LONG stop=0,error=0,frame=0,thread=0,written=0,read=0,dropped=0,requests=0,commits=0,misses=0,stale=0,invalid=0,stopWakes=0,active=0,maxActive=0,partial=0;
- DWORD pad[2]{};uint64_t frameStart=0,frequency=0;Stamp ready[2]{};Recovery recovery{};
+ DWORD adaptive=0,deliveryUs=0;uint64_t frameStart=0,frequency=0;Stamp ready[2]{};Recovery recovery{};
 };
 struct Store {Header header{};Record current{};Record records[Capacity]{};};
 static_assert(sizeof(Header)==256&&sizeof(Record)==128&&sizeof(Store)==8576);
@@ -47,6 +47,9 @@ inline Policy policy(){wchar_t f[32]{};GetEnvironmentVariableW(L"SFC_NATIVE_INSE
 inline void initialize(Store& s,const DWORD* session,DWORD pid,Policy p){memset(&s,0,sizeof(s));s.header.version=Version;s.header.bytes=sizeof(s);s.header.pid=pid;
  memcpy(s.header.session,session,16);s.header.policy=static_cast<DWORD>(p);s.header.generation=1;LARGE_INTEGER f{};QueryPerformanceFrequency(&f);s.header.frequency=f.QuadPart;
  s.header.recovery.version=1;
+ wchar_t adaptive[2]{};
+ if(p==Policy::ExtraFrame&&!additive()&&GetEnvironmentVariableW(L"SFC_NATIVE_UE_ADAPTIVE",adaptive,2)==1&&adaptive[0]==L'1')
+  s.header.adaptive=1;
  MemoryBarrier();InterlockedExchange(reinterpret_cast<volatile LONG*>(&s.header.magic),Magic);}
 // Callback-only counters;no file access,allocation,waiting,or session disable.
 inline void retry(Store& s,RetryReason reason,DWORD owner){auto& r=s.header.recovery;
@@ -57,13 +60,41 @@ inline void terminal(Store& s,TerminalReason reason,DWORD owner){auto& r=s.heade
  if(InterlockedCompareExchange(&r.terminalReason,-1,0)==0){r.terminalFrame=s.header.frame;r.terminalOwner=static_cast<LONG>(owner);
   MemoryBarrier();InterlockedExchange(&r.terminalReason,static_cast<LONG>(reason));}
  InterlockedExchange(&s.header.partial,1);InterlockedExchange(&s.header.stop,1);}
-inline uint64_t deadline(const Header& h,uint64_t start){return start+(h.frequency*h.policy+59)/60;}
+// Only the owner thread updates this estimate, once before issuing any tickets
+// for the next frame. No wakeup, retry, or second owner renews a deadline.
+inline void observeDelivery(Header& h,const Record& r){
+ if(!h.adaptive||h.policy!=DWORD(Policy::ExtraFrame))return;
+ // No ready timestamp on a genuine timeout means the delivery time is
+ // unknown. Keep the prior estimate for the next consecutive frame only.
+ // Never move a live ticket's deadline or count a timeout as a fast frame.
+ if(r.frame&&r.generation==h.generation&&r.start&&h.frequency&&
+    r.outcome==DWORD(Result::Timeout)&&!r.ready)return;
+ if(!r.frame||r.generation!=h.generation||!r.start||r.ready<=r.start||
+    (r.outcome!=DWORD(Result::Inserted)&&r.outcome!=DWORD(Result::Timeout))||!h.frequency){
+  h.deliveryUs=0;return;
+ }
+ const auto ticks=(std::min)(r.ready-r.start,h.frequency/25);
+ const DWORD sample=DWORD(ticks*1000000/h.frequency);
+ h.deliveryUs=(7*h.deliveryUs+sample+4)/8;
+}
+inline uint64_t deadline(const Header& h,uint64_t start){
+ const auto normal=(h.frequency*h.policy+59)/60;
+ if(!h.adaptive||h.policy!=DWORD(Policy::ExtraFrame))return start+normal;
+ // Allow 60% burst headroom over recent delivery, never more than 40 ms.
+ const auto us=(std::min)(uint64_t(40000),uint64_t(h.deliveryUs)*8/5);
+ return start+(std::max)(normal,h.frequency*us/1000000);
+}
 inline bool valid(const Ticket& t,const Header& h){return t.bytes==sizeof(t)&&t.version==Version&&!memcmp(t.session,h.session,16)&&t.pid==h.pid&&t.thread&&
  t.frame&&t.owner&&t.revision&&t.model&&t.source&&t.manager&&t.count&&t.count<=UINT32_MAX/120&&t.primary&&t.generation==h.generation&&
  t.sequence&&t.hash&&t.offered&&t.frameStart&&t.deadline==deadline(h,t.frameStart)&&t.offered>=t.frameStart;}
 inline void begin(Store& s,DWORD frame,DWORD thread){auto& h=s.header;if(h.stop){InterlockedExchange(&h.frame,static_cast<LONG>(frame));return;}
  const LONG prior=InterlockedCompareExchange(&h.thread,static_cast<LONG>(thread),0);if(prior&&prior!=static_cast<LONG>(thread)){InterlockedIncrement(&h.invalid);return;}
- h.frame=frame;h.frameStart=now();s.current={};s.current.frame=frame;s.current.start=h.frameStart;s.current.policy=h.policy;s.current.generation=h.generation;}
+ if(h.adaptive){
+  if(s.current.frame+1==frame)observeDelivery(h,s.current);
+  else h.deliveryUs=0;
+ }
+ h.frame=frame;h.frameStart=now();s.current={};s.current.frame=frame;s.current.start=h.frameStart;s.current.policy=h.policy;s.current.generation=h.generation;
+ if(h.adaptive&&h.frequency)s.current.flags|=DWORD((deadline(h,0)*1000000/h.frequency)<<16);}
 inline void append(Store& s){auto& h=s.header;const auto w=DWORD(h.written),r=DWORD(InterlockedCompareExchange(&h.read,0,0));
  if(w-r>=Capacity){InterlockedIncrement(&h.dropped);return;}s.records[w%Capacity]=s.current;MemoryBarrier();InterlockedExchange(&h.written,static_cast<LONG>(w+1));}
 inline bool same(const Ticket& a,const Ticket& b){return !memcmp(&a,&b,sizeof(a));}

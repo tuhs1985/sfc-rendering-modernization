@@ -31,7 +31,8 @@ struct GameOutputWriter {
  ~GameOutputWriter(){if(pool){InterlockedExchange(&pool->header.stopped,1);InterlockedExchange(&pool->header.ready,0);}source.close();}
  void start(){wchar_t mode[2]{};enabled=GetEnvironmentVariableW(L"SFC_D3D9_GAME_OUTPUT",mode,2)==1&&mode[0]==L'1';replacementMode=replacement::requested();
   retainReady=GetEnvironmentVariableW(L"SFC_D3D9_SYNC_BUFFER",mode,2)==1&&mode[0]==L'1';}
- void prepare(ID3D11Device* device,const output_wire::Packet& input){
+ void prepare(ID3D11Device* device,const output_wire::Packet& input,unsigned scale=100){
+  check(scale==100||(nativePixels&&(scale==125||scale==150||scale==200)),"Unsupported native output scale");
   if(!enabled||prepared)return;
   check((source.mailbox||source.prepare())&&source.requested,"game pool explicit semantic mapping");
   auto* base=reinterpret_cast<BYTE*>(source.mailbox)-sfc_calibration::Offset;
@@ -46,7 +47,7 @@ struct GameOutputWriter {
   pool=reinterpret_cast<game_output::Pool*>(base+game_output::Offset);
   check(pool->header.magic==0||(output_target::requested()&&game_output::valid(pool->header,source.session,game)&&pool->header.stopped&&!pool->header.error),"game pool fresh or fully retired generation required");
   for(unsigned slot=0;slot<2;++slot)for(unsigned i=0;i<3;++i){
-   D3D11_TEXTURE2D_DESC d{};d.Width=input.width;d.Height=input.height;d.MipLevels=d.ArraySize=d.SampleDesc.Count=1;
+   D3D11_TEXTURE2D_DESC d{};d.Width=(input.width*scale+99)/100;d.Height=(input.height*scale+99)/100;d.MipLevels=d.ArraySize=d.SampleDesc.Count=1;
    d.Format=i?DXGI_FORMAT_R32_FLOAT:DXGI_FORMAT_B8G8R8A8_UNORM;d.BindFlags=D3D11_BIND_RENDER_TARGET|D3D11_BIND_SHADER_RESOURCE;d.MiscFlags=D3D11_RESOURCE_MISC_SHARED;
    hr(device->CreateTexture2D(&d,nullptr,&textures[slot][i]),"game pool GPU texture");
    Microsoft::WRL::ComPtr<IDXGIResource> r;hr(textures[slot][i].As(&r),"game pool shared interface");HANDLE handle=nullptr;hr(r->GetSharedHandle(&handle),"game pool handle");handles[slot][i]=reinterpret_cast<uintptr_t>(handle);

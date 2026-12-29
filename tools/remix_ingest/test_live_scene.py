@@ -117,7 +117,7 @@ class SceneTests(unittest.TestCase):
             finally:channel.close()
     def test_empty_preview_preparation_no_old_job(self):
         from run_mesh_preview import prepare
-        with tempfile.TemporaryDirectory(prefix='sfcFresh',dir='C:/Project/RemixJobs') as tmp:
+        with tempfile.TemporaryDirectory(prefix='sfcFresh',dir='C:/Project/SFC Modernization/Legacy/RemixJobs') as tmp:
             work,source,command=prepare(Path(tmp)/'absent','C:/Project/RTXRemix',tmp,textures=True,fresh=True)
             config=json.loads((work/'preview-config.json').read_text())
             self.assertEqual(config['expected_triangles'],0);self.assertTrue(config['fresh_scene'])

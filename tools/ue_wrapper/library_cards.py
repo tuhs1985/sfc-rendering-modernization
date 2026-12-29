@@ -66,8 +66,12 @@ class Pack:
             raise ValueError('Invalid progressive material planes')
         return sha
 
-    def store(self,directory):
-        raw=struct.pack('<I',len(self.header))+self.header+b''.join(self.parts)
+    def store(self,directory,*,planes=None):
+        if planes:
+            from damage_lookup import INDEX_MAGIC
+            raw=INDEX_MAGIC+bytes.fromhex(lib.checked(planes))+self.header
+        else:
+            raw=struct.pack('<I',len(self.header))+self.header+b''.join(self.parts)
         key=lib.digest(raw)
         path=lib.safe(directory/(key+'.pack'))
         if not path.is_file() or path.stat().st_size!=len(raw) or path.read_bytes()!=raw:
@@ -119,7 +123,7 @@ def rasterize(mapped,xyz,pack,family,normals=None):
             p=(coords[inside]-.5)*[stamp.width_m,stamp.height_m]
             # A late hit cannot reserve texels for stages it will never display.
             age=mapped['charts'][index]['age']
-            strength[inside]=np.maximum.reduce([stamp.sample(p,t)[:,3] for t in range(3-age)])-.5
+            strength[inside]=stamp.alpha_at(p)[:,:3-age].max(1)-.5
         return strength
     from damage_continuation import extend, cut_length
     sizes=[np.array([pack.stamps[k].width_m,pack.stamps[k].height_m]) for k in keys]
@@ -128,7 +132,8 @@ def rasterize(mapped,xyz,pack,family,normals=None):
     frame=damage_relief.orientations(xyz,normals) if pack.relief else None
 
     def build(charts):
-        return atlas.build(xyz,charts,density,support,by_chart=True,fit=True,frame=frame)
+        from damage_acceleration import rasterize
+        return rasterize(pack,normals,xyz,charts,density,support,frame,atlas.build)
 
     # Compare the actual packed lookup. A continuation can move an abrupt
     # cutoff to a longer edge on the far side of a narrow panel.

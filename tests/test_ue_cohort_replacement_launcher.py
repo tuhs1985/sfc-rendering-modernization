@@ -15,6 +15,18 @@ import qualify_native_gate as qualification
 
 
 class CohortReplacementLauncherTests(unittest.TestCase):
+    def test_window_opt_in_is_scoped_to_one_export_checkout(self):
+        import run_export_watch as watch
+        with patch.object(watch.WatchSession,'run',autospec=True) as run:
+            watch.main(['--execute','--ue-window'])
+            first=run.call_args.args[0]
+            self.assertTrue(first.diagnostic_window)
+            self.assertEqual(first.argv,['--execute'])
+            watch.main([])
+            second=run.call_args.args[0]
+            self.assertFalse(second.diagnostic_window)
+            self.assertEqual(second.argv,[])
+
     def test_preflight_requires_separate_cohort_replacement_receipt(self):
         session = CohortReplacementSession.__new__(CohortReplacementSession)
         session.q = {'ue_additive': True}

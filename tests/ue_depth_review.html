@@ -1,0 +1,48 @@
+<!doctype html><meta charset="utf-8"><title>FCA · Internal edge comparison</title>
+<style>
+body{background:#0b121d;color:#e2edf3;font:16px system-ui;max-width:1020px;margin:3vh auto;padding:0 16px}
+b{color:#84dfcf}canvas{image-rendering:pixelated;display:block;width:min(100%,1000px);margin:8px 0 18px}
+button{border:1px solid #47576a;border-radius:5px;background:#172a3e;color:white;padding:10px;cursor:pointer}
+button:hover,button[aria-pressed=true]{background:#94e1d7;color:#0b1c30}
+p{color:#bfd0dd}header{margin-bottom:18px}
+</style>
+<b>FCA &nbsp; / &nbsp; 200% render scale &nbsp; / &nbsp; Before sharpening</b>
+<h2>Saucer bevel above the windows</h2>
+<p>All three rows use the same UE frame and 200% downsampling. Watch the shallow curve above the windows. Hold Space to see the baseline in place of the proposed blend.</p>
+<header><button onclick="step(-1)">Previous</button> <button onclick="step(1)">Next</button>
+<button id="motion" onclick="play()">Play</button>
+<button id="light" aria-pressed="false" onclick="mode^=1;step(0)">Higher contrast</button>
+<button onclick="small=!small;step(0)">1× / 4×</button> &nbsp; <b id="status"></b></header>
+<b>Baseline</b> · Geometry AA off, Interior AA off<canvas width="250" height="43"></canvas>
+<b>Current</b> · 8× Geometry AA + Adaptive<canvas width="250" height="43"></canvas>
+<span id="candidate"><b>Proposed</b> · 8× Geometry AA + Adaptive + depth blend</span><canvas width="250" height="43"></canvas>
+<script>
+const frames=/*FRAMES*/;
+let f=0,mode=0,small=false,timer;
+let baseline=false;
+const label=document.querySelector('#candidate'),original=label.innerHTML;
+function compare(held){
+ baseline=held;
+ label.innerHTML=held?'<b>Baseline</b> · Release Space to restore depth blend':original;
+ step(0);
+}
+window.addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();if(!e.repeat)compare(true)}});
+window.addEventListener('keyup',e=>{if(e.code==='Space')compare(false)});
+window.addEventListener('blur',()=>{if(baseline)compare(false)});
+function play(){
+ if(timer){clearInterval(timer);timer=null}else timer=setInterval(()=>step(1),400);
+ document.querySelector('#motion').textContent=timer?'Pause':'Play';
+}
+function step(n){
+ f=(f+n+4)%4;
+ document.querySelector('#status').textContent='Frame '+(f+1)+' of 4';
+ document.querySelector('#light').setAttribute('aria-pressed',Boolean(mode));
+ document.querySelectorAll('canvas').forEach((canvas,k)=>{
+  const ctx=canvas.getContext('2d'),im=ctx.createImageData(250,43),b=atob(frames[mode][f][baseline&&k===2?0:k]);
+  if(b.length!==32250)throw Error('Invalid frame');
+  for(let i=0;i<b.length;i+=3)im.data.set([b.charCodeAt(i),b.charCodeAt(i+1),b.charCodeAt(i+2),255],i/3*4);
+  ctx.putImageData(im,0,0);canvas.style.width=small?'250px':'';
+ });
+}
+step(0);
+</script>

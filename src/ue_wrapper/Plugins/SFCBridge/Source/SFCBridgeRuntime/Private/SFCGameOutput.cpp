@@ -97,6 +97,7 @@ bool FSFCGameOutput::BeforeCapture(USFCWorldSubsystem* World,USFCSessionSubsyste
         if(!SFCSource::CameraLeftOffset(Snapshot.Camera.View,SFCAppearance().Number(TEXT("comparison_separation")),DisplayOffset)){
             Error=TEXT("Invalid comparison camera offset");return false;
         }
+        Packet.comparisonViewX=static_cast<float>(SFCSource::Apply(Snapshot.Camera.View,DisplayOffset)[0]);
         Packet.flags|=sfc_ue_export::Comparison;
     }
     if(CohortMode){

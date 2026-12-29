@@ -17,6 +17,9 @@ def qualification_files():
     files += [ROOT/path for path in (
         'src/rendering/ue/native_output_service.py','src/rendering/ue/source_service.py',
         'src/rendering/ue/background_preparation.py','src/rendering/ue/scene_definition.py','src/rendering/ue/roughness_preparation.py',
+        'src/rendering/ue/enhancement_store.py','src/rendering/ue/prepared_materials.py','src/rendering/ue/prepared_geometry.py',
+        'src/rendering/ue/prepared_damage.py','src/rendering/ue/triangle_geometry.py',
+        'src/assets/sfc_mod_materials.py','src/assets/break_scene.py','src/assets/damage_mapping.py',
         'src/rendering/ue/source_reader.py','src/rendering/ue/damage_projection.py',
         'src/rendering/ue/damage_projection_alignment.py','src/rendering/ue/damage_surface.py',
         'src/rendering/ue/damage_footprint.py','src/rendering/ue/curved_layout.py',
@@ -27,13 +30,18 @@ def qualification_files():
         'src/transport/source_scene_channel.h','src/transport/source_effect_light_view.h','src/transport/effect_light_source.py','src/transport/light_transport.py',
         'tools/d3d9_proof/game_output_wire.h','tools/d3d9_proof/game_output_writer.h',
         'tools/native_insertion/gate_contract.h','tools/native_insertion/gate_wait.h','tools/native_insertion/gate_diagnostics.h',
+        'tools/native_insertion/cohort_contract.h','tools/native_insertion/gate_fixture.h',
         'tools/remix_runtime/d3d9_game_receiver.h','tools/remix_runtime/ship_replacement_compositor.h',
+        'tools/remix_runtime/ship_triangle_geometry.h','tools/remix_runtime/ship_triangle_shader.h',
+        'tools/remix_runtime/ship_triangle_coverage.h','tools/remix_runtime/ship_crease_cpu.h',
+        'tools/remix_runtime/ship_interior_aa.h','tools/remix_runtime/ship_interior_aa.hlsl',
+        'tools/ue_wrapper/build_interior_aa.py','tools/ue_wrapper/check_smaa.py',
         'tools/remix_runtime/return_addon.cpp','tools/m1_component/m1_component.cpp',
         'tools/m1_component/m1_live_scene.h','tools/m1_component/m1_break_scene_methods.h',
         'tools/m1_component/m1_budget_mesh.h','tools/scene_bridge/asset_stream.h',
         'src/transport/asset_stream.py','src/transport/live_scene.py','src/transport/scene_receiver.py',
         'src/assets/mesh_decode.py','src/assets/asset_budget.py',
-        'tools/remix_runtime/source_timing_fixture.h','tests/ue_native_gate_fixture.cpp',
+        'tools/remix_runtime/source_timing_fixture.h','tests/ue_native_gate_fixture.cpp','tests/ue_triangle_reference.h',
         'artifacts/ue-foundation/gpu-exchange/ue_native_gate_fixture.exe',
         'artifacts/ue-foundation/gpu-exchange/ue_output_receiver.exe',
         'artifacts/remix-runtime/return-bin/SFCRemixReturn.dll',
@@ -152,7 +160,9 @@ class FixtureFeed:
             if release:self.release=release
 
 
-def run(exe,scene,consumer,fixture,output,*,replacement=False,disconnect=False,lifetimes=False,cohort=False,missing_member=False,owners=2,secondary_scene=None,late_member=False,oracle=False,resize=False,cohort_lifetimes=False,trace_mode='off',passive_ms=0,pipeline_timing=False,ue_latency='default',compact_viewer=False,no_main_view=False,readiness_probe=False,main_view_baseline=False,admission_probe=False,native_admission_probe=False,viewport=False,unavailable_member=False,appearance_profile=None,appearance_live_check=False,comparison_check=False,damage_check=False,break_models=False,mapped_fixture=False):
+def run(exe,scene,consumer,fixture,output,*,replacement=False,disconnect=False,lifetimes=False,cohort=False,missing_member=False,owners=2,secondary_scene=None,late_member=False,oracle=False,resize=False,cohort_lifetimes=False,trace_mode='off',passive_ms=0,pipeline_timing=False,ue_latency='default',compact_viewer=False,no_main_view=False,readiness_probe=False,main_view_baseline=False,admission_probe=False,native_admission_probe=False,viewport=False,unavailable_member=False,appearance_profile=None,appearance_live_check=False,comparison_check=False,damage_check=False,break_models=False,mapped_fixture=False,simulation=None):
+    if simulation is not None and not (mapped_fixture and no_main_view and appearance_profile):
+        raise ValueError('Simulator requires isolated profiled offscreen streaming')
     if mapped_fixture and not (break_models and cohort and replacement and appearance_profile):
         raise ValueError('Mapped loading fixture needs profiled streaming replacement cohort')
     if comparison_check and (not cohort or not replacement or not appearance_profile):raise ValueError("Comparison fixture requires profiled replacement cohort")
@@ -232,6 +242,8 @@ def run(exe,scene,consumer,fixture,output,*,replacement=False,disconnect=False,l
         # First native wrapper is deliberately not part of the completed image.
         # No geometry/catalogue is supplied for this owner.
         row_data.insert(0,unknown)
+    if simulation is not None:
+        simulation.prepare(output,row_data)
     rows=output/'rows.bin';rows.write_bytes(b''.join(struct.pack('<96I',*r) for r in row_data))
     from asset_budget import DEFAULT_BUDGET
     # Debris fixtures must negotiate the same source stream as normal play,
@@ -273,15 +285,23 @@ def run(exe,scene,consumer,fixture,output,*,replacement=False,disconnect=False,l
             from check_progressive_gpu import FirstApplied
             feed.wait_for_layout=FirstApplied(output, row_data[0][1])
         env={k:v for k,v in os.environ.items() if not k.startswith('SFC_')};env=(replacement_environment if replacement else additive_environment)(env)
+        if CONTEXT.release and CONTEXT.package_root.name=='SFCUE':
+            env['SFC_UE_PLAYER']='1'
         if appearance_profile:
             from appearance_profile import load as load_appearance
             load_appearance(appearance_profile)
+            if cohort and replacement and not resize:env['SFC_UE_EDGE_SNAPSHOT']=str(output/'edge.rgba')
             env['SFC_UE_APPEARANCE_PROFILE']=str(appearance_profile.resolve())
         if appearance_live_check or comparison_check:
             if not appearance_profile:raise ValueError('Live fixture requires its explicit appearance profile')
             from qualify_live_appearance import Channel
             live_control=Channel();live_profile=load_appearance(appearance_profile);live_control.publish(live_profile)
             env['SFC_UE_APPEARANCE_LIVE']=live_control.name
+            if cohort and replacement and os.environ.get('SFC_TEST_AA_CYCLE')=='1':
+                env['SFC_TEST_AA_CHANNEL']=live_control.name
+            cycle_comparison=comparison_check and 'SFC_TEST_AA_CHANNEL' in env
+            comparison_steps=(5,25,50) if cycle_comparison else (20,30,40)
+            separations=(4,6) if cycle_comparison else (16,24)
             if comparison_check:env['SFC_UE_COMPARISON']='1'
             comparison_stage=0
         if cohort:
@@ -289,6 +309,9 @@ def run(exe,scene,consumer,fixture,output,*,replacement=False,disconnect=False,l
             if os.environ.get('SFC_UE_OWNER_DIAG'):env['SFC_UE_OWNER_DIAG']=os.environ['SFC_UE_OWNER_DIAG']
         if break_models:env['SFC_DAMAGE_TEXTURES']='1'
         if damage_check:env.update(SFC_DAMAGE_TEXTURES='1',SFC_UE_DAMAGE_FIXTURE='1')
+        if pipeline_timing:
+            env['SFC_UE_STAGE_TRACE']=str(output.resolve())
+            if os.environ.get('SFC_UE_FIXTURE_ZOOM')=='1':env['SFC_UE_FIXTURE_ZOOM']='1'
         if viewport:env['SFC_UE_VIEWPORT_FIXTURE']='1'
         if native_admission_probe:env['SFC_NATIVE_GATE_DIAGNOSTICS']='1'
         env.update(SFC_REMIX_CALIBRATION_SCENE=receiver.name,SFC_D3D9_MULTISCENE='1',SFC_D3D9_SOURCE_TIMING='1',SFC_D3D9_LIVE_TIMING='1',
@@ -313,6 +336,8 @@ def run(exe,scene,consumer,fixture,output,*,replacement=False,disconnect=False,l
             if late_member and damage_check:
                 from layout_trace import LayoutTrace
                 layout_trace=LayoutTrace(service)
+            if simulation is not None:
+                service.pace_offscreen=True
             args=service.arguments()+['-SFCDiagnostics',f'-SFCOutput={output}']
             if damage_check or break_models:args.append('-SFCDamageTelemetry')
             if ue_latency!='default':
@@ -342,8 +367,8 @@ def run(exe,scene,consumer,fixture,output,*,replacement=False,disconnect=False,l
                     if comparison_check and live_control.word(36)>=1 and service.reader.assets:
                         import native_gate as gate_wire
                         count=gate_wire.header(receiver.channel.read(gate_wire.OFFSET,256))['commits']
-                        if comparison_stage<3 and count>=(20,30,40)[comparison_stage]*owners:
-                            changed=json.loads(json.dumps(live_profile));changed['values'].update(comparison_enabled=comparison_stage<2,comparison_separation=24 if comparison_stage==1 else 16)
+                        if comparison_stage<3 and count>=comparison_steps[comparison_stage]*owners:
+                            changed=json.loads(json.dumps(live_profile));changed['values'].update(comparison_enabled=comparison_stage<2,comparison_separation=separations[comparison_stage%2])
                             live_control.publish(changed);comparison_stage+=1
                     if appearance_live_check and live_control and not live_updated and live_control.word(36)==1 and service.reader.assets:
                         changed=json.loads(json.dumps(live_profile));changed['values'].update(exposure=1.5,metallic=.25,sky_enabled=True,sky_intensity=.2,filter='Nearest')
@@ -362,15 +387,46 @@ def run(exe,scene,consumer,fixture,output,*,replacement=False,disconnect=False,l
         if native.returncode:raise RuntimeError((output/'native.log').read_text())
         report=json.loads((output/'native/result.json').read_text())
         report.update(scope='Standalone actual d3d9_game::Receiver Acquire/Commit; no SFC hook or gameplay',service=service.summary())
+        if cohort:
+            from native_cohort import snapshot
+            stats=snapshot(receiver.channel)
+            report.update({k:v for k,v in stats.items() if k.startswith(('triangle_','interior_'))})
+            interior=int(env.get('SFC_UE_INTERIOR_AA','0'))
+            if report['interior_mode']!=interior:
+                raise ValueError('Wrong requested interior AA mode')
+            cycling='SFC_TEST_AA_CHANNEL' in env
+            if (interior or cycling) and not disconnect:
+                if not report['interior_applied'] or report['interior_bypassed']:
+                    raise ValueError('Interior AA was bypassed')
+            elif not interior and report['interior_applied']:
+                raise ValueError('Unexpected interior AA')
+            if (env.get('SFC_UE_TRIANGLE_COVERAGE')=='1' or cycling) and not disconnect:
+                if not report.get('triangle_draws') or report.get('triangle_init_errors') or not report['service'].get('triangle_meshes'):
+                    raise ValueError('Triangle coverage requested but the indexed pass failed or never drew')
+                if 'TRIANGLE_CHECK samples=' not in (output/'native.log').read_text():
+                    raise ValueError('Triangle coverage requires an independently verified sample frame')
+            elif env.get('SFC_UE_TRIANGLE_COVERAGE')!='1' and report.get('triangle_draws'):
+                raise ValueError('Triangle coverage ran while disabled')
+        if simulation is not None:
+            if report['seen_owners']!=owners or report['service']['ue_presentation']!='offscreen':
+                raise ValueError('Incomplete simulator admission or wrong presentation')
+            # Diagnostic trials never update player qualification receipts.
+            return simulation.finish(output,report)
         if layout_trace:
             report['layout_trace']=layout_trace.save(service.folder)
         if damage_check:
             applied=output/'applied-damage.jsonl'
             events=[json.loads(line) for line in applied.read_text(encoding='utf-8-sig').splitlines()]
             tiers={event['applied_tier'] for event in events}
-            if not {-1,0,1,2}.issubset(tiers):raise ValueError('Damage source progression not applied to UE')
+            # source_timing_fixture advances only row zero. An intentionally
+            # omitted row zero must never donate its damage to a valid owner.
+            if missing_member:
+                if tiers!={-1} or any(e['owner']==unknown[1] for e in events):
+                    raise ValueError('Missing member damage leaked into the valid cohort')
+            elif not {-1,0,1,2}.issubset(tiers):
+                raise ValueError('Damage source progression not applied to UE')
             report['damage_check']=dict(events=len(events),applied_tiers=sorted(tiers),telemetry_bytes=applied.stat().st_size,
-                source_scope='Synthetic native progression and explicit bounds. See applied layout keys for artwork.',
+                source_scope='Missing row zero, remaining owners undamaged' if missing_member else 'Synthetic native progression and explicit bounds. See applied layout keys for artwork.',
                 applied_layouts=sorted({e.get('surface_layout_key') for e in events if e.get('surface_bound') and e.get('surface_layout_key')}))
 
         if report.get('first_commit_frame'):
@@ -399,6 +455,10 @@ def run(exe,scene,consumer,fixture,output,*,replacement=False,disconnect=False,l
             report['retired_owners']=list(service.reader.retired_epochs)
         if pipeline_timing:
             if not report.get('pipeline_ms'):raise ValueError('No independently joined source-to-output timing samples')
+            from stage_timing import report as stages
+            report['receiver_timing_ms']=stages(output)
+            if not report['receiver_timing_ms']['source_to_pool']['samples']:
+                raise ValueError('Missing matched receiver stage timestamps')
             import numpy as np
             report['source_to_pool_ready_ms']=dict(zip(('median','p95','p99','maximum'),map(float,np.quantile(report['pipeline_ms'],[.5,.95,.99,1]))))
         report['appearance_profile']=str(appearance_profile) if appearance_profile else None
@@ -407,7 +467,11 @@ def run(exe,scene,consumer,fixture,output,*,replacement=False,disconnect=False,l
         if comparison_check:
             if comparison_stage!=3 or report.get('comparison_draws',0)<=0 or report.get('suppressed',0)<=0:raise ValueError('Comparison switching failed to exercise both dispositions')
             report['comparison_switching']=True
-            report['comparison_separation_change']=[16,24]
+            report['comparison_separation_change']=list(separations)
+            if cycle_comparison:
+                modes={int(line.split('=')[1]) for line in (output/'native.log').read_text().splitlines() if line.startswith('COMPARISON_AA mode=')}
+                if modes!=set(range(6)):raise ValueError(f'Missing comparison AA modes, saw {modes}')
+                report['comparison_aa_modes']=sorted(modes)
         report['explicit_pipeline_timing']=pipeline_timing
         report['passive_publication_ms']=passive_ms
         report['readiness_probe']=readiness_probe
@@ -442,6 +506,10 @@ def run(exe,scene,consumer,fixture,output,*,replacement=False,disconnect=False,l
             report['fixture_oracle_bytes']=sum(p.stat().st_size for p in (output/'oracle').iterdir() if p.is_file())
         report['files']=qualification_files()
         report['appearance_contract']=appearance_contract()
+        if 'SFC_TEST_AA_CHANNEL' in env:
+            if live_control.word(56)!=0x41410000 or live_control.word(60)!=63:
+                raise ValueError('Not all six live AA combinations were applied')
+            report['live_aa_checks']=6
         if appearance_live_check:
             if not live_updated or live_control.word(36)!=2 or live_control.word(40)!=1:raise ValueError('Native live appearance update was not applied')
             report['live_appearance']=dict(applied_revision=2,accepted=True,publication_during_admission=True)

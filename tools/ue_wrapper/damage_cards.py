@@ -61,13 +61,24 @@ class Stamp:
             return first
         return first+(level-low)*(self._bilinear(xy,chain[low+1])-first)
 
+    @cached_property
+    def alpha_planes(self):
+        if len({t.shape[:2] for t in self.tiers})==1:
+            return np.stack([t[...,3] for t in self.tiers],axis=-1)
+
+    def alpha_at(self,xy):
+        """Same bilinear interpolation, fetching only the three coverage values."""
+        if self.alpha_planes is None:
+            return np.stack([self._bilinear(xy,t)[:,3] for t in self.tiers],axis=-1)
+        return self._bilinear(xy,self.alpha_planes)
+
     def _bilinear(self,xy,pixels):
         height,width = pixels.shape[:2]
         p = np.asarray(xy)*[width/self.width_m,height/self.height_m]+[width/2-.5,height/2-.5]
         inside = ((p>=-.5)&(p<[width-.5,height-.5])).all(-1)
         x,y = np.floor(p).astype(int).T
         u,v = (p-np.floor(p)).T
-        result = np.zeros((len(p),8))
+        result = np.zeros((len(p),pixels.shape[-1]))
         for i,j in ((0,0),(0,1),(1,0),(1,1)):
             ok = inside&(x+i>=0)&(x+i<width)&(y+j>=0)&(y+j<height)
             weight = (u if i else 1-u)*(v if j else 1-v)

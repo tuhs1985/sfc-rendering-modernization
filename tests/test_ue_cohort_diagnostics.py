@@ -16,7 +16,7 @@ from cohort_diagnostics import snapshot, STORE_BYTES, OWNER_OFFSET
 class CohortDiagnosticsTests(unittest.TestCase):
     def fixture(self):
         raw = bytearray(STORE_BYTES)
-        struct.pack_into('<16I', raw, 0, 0x31434e53, 2, STORE_BYTES, 123,
+        struct.pack_into('<16I', raw, 0, 0x31434e53, 3, STORE_BYTES, 123,
                          1, 2, 3, 4, 12, 24, 2, 0, 0, 0, 0, 0)
         struct.pack_into('<8I', raw, OWNER_OFFSET, 10, 17, 44, 55, 12, 24, 2, 100)
         self.raw = raw
@@ -41,6 +41,9 @@ class CohortDiagnosticsTests(unittest.TestCase):
         self.assertEqual(len(self.calls), 2)
 
     def test_wrong_session_pid_and_layout_do_not_become_evidence(self):
+        receiver, reader = self.fixture()
+        struct.pack_into('<I', self.raw, 4, 2)
+        self.assertEqual(snapshot(receiver, reader)['status'], 'identity_mismatch')
         for offset in (4, 8, 12, 16):
             receiver, reader = self.fixture()
             struct.pack_into('<I', self.raw, offset, 999)

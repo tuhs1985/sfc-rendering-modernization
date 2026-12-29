@@ -1,5 +1,11 @@
 # UE wrapper foundation qualification
 
+See [the private player guide](../../docs/UE_PLAYER.md) for the compiled
+launcher, shared preparation worker, deployment checks and recovery. The
+[measurement tools](../../docs/runs/2026-12-19-enhancement-preparation.md)
+run separately from untimed play. Replays check the shared evidence allowance
+before each case and retain the summary of completed cases.
+
 Appearance calibration: [configure-and-launch window](../../docs/UE_APPEARANCE.md)
 uses the current copied-game cohort launcher and frozen UE-only profiles. No-profile
 checks preserve the proven reference path. User visual calibration is a separate
@@ -35,8 +41,15 @@ Build logs record the exact compiler revision; the November 22 GPU checkpoint
 uses MSVC 14.44.35230.
 
 Build with `tools/ue_wrapper/build.ps1 -Configuration Development` or
-`-Configuration Shipping`. The default installed engine path is development
-configuration only. `-Engine` can select an identically pinned installation.
+`-Configuration Shipping`. Development tools read the exact `UE_5.8` entry
+from `%ProgramData%\Epic\UnrealEngineLauncher\LauncherInstalled.dat` and
+check the build above. A newer engine or add-on cannot substitute for it.
+Run `tools/ue_wrapper/resolve_engine.ps1` to print the selected root.
+`-Engine` can select an identically pinned installation. Inspector builds
+and editor previews accept `SFC_INSPECT_ENGINE` pointing to that root.
+Include `tools/ue_wrapper/engine_location.py` with standalone inspector tools.
+The offline surface probe's explicit `--engine` still takes the inner
+`Engine` directory. Packaged gameplay does not require the discovery files.
 `-SkipEditor` is for an already-current editor/content build. Full repeated
 content generation is supported. A build receipt records exact source hashes,
 engine, configuration and local parent; source changes during a build fail
@@ -100,7 +113,7 @@ After `run_source_session.py` passes read-only preflight, use an Administrator
 CMD window:
 
 ```cmd
-cmd.exe /d /c call "C:\Project\SFC-Modernize Engine\tools\ue_wrapper\start_source_session.cmd"
+cmd.exe /d /c call "C:\Project\SFC Modernization\SFC-Modernize Engine\tools\ue_wrapper\start_source_session.cmd"
 ```
 
 This development command uses the existing verified copy and transactional
@@ -123,7 +136,7 @@ After run_additive_session.py passes preflight without --execute, use the
 existing Administrator CMD window:
 
 ```cmd
-cmd.exe /d /c call "C:\Project\SFC-Modernize Engine\tools\ue_wrapper\start_additive_session.cmd"
+cmd.exe /d /c call "C:\Project\SFC Modernization\SFC-Modernize Engine\tools\ue_wrapper\start_additive_session.cmd"
 ```
 
 Use the usual unique F-CA skirmish. The original stays visible, and UE inserts
@@ -155,7 +168,7 @@ Read-only preflight: python tools/ue_wrapper/run_replacement_session.py.
 Gameplay command from Administrator CMD:
 
 ```cmd
-cmd.exe /d /c call "C:\Project\SFC-Modernize Engine\tools\ue_wrapper\start_replacement_session.cmd"
+cmd.exe /d /c call "C:\Project\SFC Modernization\SFC-Modernize Engine\tools\ue_wrapper\start_replacement_session.cmd"
 ```
 
 Use the usual unique F-CA. One player stays at its original position; other
@@ -221,7 +234,7 @@ Read-only preflight: `python tools/ue_wrapper/run_cohort_replacement_session.py`
 Gameplay command:
 
 ```cmd
-cmd.exe /d /c call "C:\Project\SFC-Modernize Engine\tools\ue_wrapper\start_cohort_replacement_session.cmd"
+cmd.exe /d /c call "C:\Project\SFC Modernization\SFC-Modernize Engine\tools\ue_wrapper\start_cohort_replacement_session.cmd"
 ```
 
 Uses zero offset, exact completed cohort membership and commit-qualified original
@@ -243,7 +256,7 @@ automation tools are available over loopback; normal gameplay/packages unchanged
 ## UE break-model checkout (December10)
 
 ```cmd
-cmd.exe /d /c call "C:\Project\SFC-Modernize Engine\tools\ue_wrapper\start_break_session.cmd"
+cmd.exe /d /c call "C:\Project\SFC Modernization\SFC-Modernize Engine\tools\ue_wrapper\start_break_session.cmd"
 ```
 
 Use two friendly F-CAs plus an opponent; destroy each F-CA, watch moving pieces,
@@ -259,7 +272,7 @@ no screenshots; unavailable pieces keep native drawing. See
 ## Large-fleet performance checkout
 
 ```cmd
-cmd.exe /d /c call "C:\Project\SFC-Modernize Engine\tools\ue_wrapper\start_performance_session.cmd"
+cmd.exe /d /c call "C:\Project\SFC Modernization\SFC-Modernize Engine\tools\ue_wrapper\start_performance_session.cmd"
 ```
 
 Opt-in90s tactical checkout using current saved calibration and supported ship
@@ -269,3 +282,7 @@ fallback records; no screenshots. Logs in this run's performance folder, at most
 8MiB sensor samples plus small summary; failures/limits stop only the monitor.
 Whole-GPU readings include background apps. Normal untimed calibration unchanged.
 [Metrics, limits and interpretation](../../docs/DIAGNOSTICS.md#large-fleet-performance-checkout--opt-in-december11).
+
+### Closing out Unreal experiments
+
+The temporal AA audit and vendor upscaler probe automatically clean their shared precompiled headers after the capture command exits. For other standalone experiments, run the cleanup after saving results and closing the experimental editor. From the repository root, run `tools/ue_wrapper/clear_experiment_pch.ps1 -ExperimentProject <path-to-experiment-uproject>` to preview the cleanup. Add `-Apply` to the same invocation in the experiment's teardown step once the evidence and packaged build are retained. The command removes shared precompiled headers from the selected project's build intermediates. Run it only when there are no builds in progress. The next build of that experiment will regenerate the headers.

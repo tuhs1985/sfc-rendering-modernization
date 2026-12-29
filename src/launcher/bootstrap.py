@@ -22,15 +22,7 @@ from release_manifest import verified_role,digest,setup_enabled
 from session_recording import finish
 
 
-def check_native_launcher(context,manifest):
-    launcher=verified_role(context,manifest,'return_launcher')
-    addon=verified_role(context,manifest,'return_addon')
-    command=[str(launcher),'--check-game',str(context.game_root/'StarFleetOP.exe'),str(addon),
-             manifest['client_sha256'],digest(addon).upper()]
-    result=subprocess.run(command,cwd=context.game_root,env={**os.environ,**context.child_environment()},
-                          capture_output=True,text=True,timeout=30,creationflags=subprocess.CREATE_NO_WINDOW)
-    if result.returncode or 'LAUNCH_PREFLIGHT_PASS no_process_created=1' not in result.stdout:
-        raise ValueError('Native launcher preflight failed: '+(result.stdout+result.stderr).strip())
+from release_manifest import check_native_launcher
 
 
 def prepare(context, manifest):

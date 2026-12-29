@@ -11,12 +11,18 @@ constexpr DWORD wait_limit(bool fixture,bool idleExperiment,bool lightTuning,boo
 inline bool same(const fs::path& a,const fs::path& b){const auto x=a.lexically_normal().make_preferred(),y=b.lexically_normal().make_preferred();return CompareStringOrdinal(x.c_str(),-1,y.c_str(),-1,TRUE)==CSTR_EQUAL;}
 inline void validate(const fs::path& client,const fs::path& component,const fs::path& launcher,const fs::path& releaseRoot,bool fixture){
  const auto c=fs::canonical(client),dll=fs::canonical(component);
+#ifdef SFC_UE_PLAYER_ONLY
+ constexpr auto packageName=L"SFCUE";
+ if(fixture||releaseRoot.empty())throw std::runtime_error("installed UE launcher requires a package");
+#else
+ constexpr auto packageName=L"SFCRemix";
  if(fixture){if(c.filename()!=L"d3d11_return_fixture.exe"||c.native().find(L"\\artifacts\\remix-runtime\\runs\\")==std::wstring::npos)throw std::runtime_error("not an owned fixture");return;}
  if(releaseRoot.empty()){
-  if(!same(c,fs::path(L"C:\\Project\\SFC-Remix-Return-Test\\StarFleetOP.exe")))throw std::runtime_error("not the approved copied client");return;
+  if(!same(c,fs::path(L"C:\\Project\\SFC Modernization\\SFC-Remix-Return-Test\\StarFleetOP.exe")))throw std::runtime_error("not the approved copied client");return;
  }
+#endif
  const auto root=fs::canonical(releaseRoot);
- if(!same(root.filename(),L"SFCRemix")||!same(fs::canonical(launcher),root/L"runtime/remix-runtime/return-bin/return_launcher.exe")||
+ if(!same(root.filename(),packageName)||!same(fs::canonical(launcher),root/L"runtime/remix-runtime/return-bin/return_launcher.exe")||
     !same(c,root.parent_path()/L"StarFleetOP.exe"))throw std::runtime_error("launcher/package/game path mismatch");
  const auto immutable=root/L"runtime/remix-runtime/return-bin/SFCRemixReturn.dll";
  const auto folder=dll.parent_path().filename().wstring();

@@ -10,21 +10,7 @@ import damage_repack as pack
 import damage_benchmark as b
 
 
-def validate(skin,old,updated,added,view):
-    n = len(old)
-    totals = np.zeros((3,9))
-    gross = np.zeros_like(totals)
-    size = 0
-    for ids,bary in b.samples(skin.xyz,view):
-        size += len(ids)
-        layers = list(ce.spacing.layers_for_view(ids,bary,old+updated+added))
-        for i,group in enumerate([layers[:n],layers[n:2*n],layers[n:]]):
-            totals[i] += pack.coverage(group,len(ids))*len(ids)
-            for _,alpha in group:
-                gross[i] += alpha.sum(0,dtype=float)*100
-    delta = (totals[2]-totals[0])/size
-    return dict(view=view,before=totals[0]/size,retry=totals[1]/size,final=totals[2]/size,
-                delta=delta,overlap=(gross-totals)/size,within=bool(max(abs(delta))<=1.))
+from layout_candidates import validate
 
 
 def run(args):

@@ -23,6 +23,13 @@ def tiny_footprint(extra=()):
 
 
 class FootprintTests(unittest.TestCase):
+    def test_dense_rows_keep_pixel_support_and_wrap(self):
+        from damage_footprint import support_runs
+        mask=np.zeros((256,256),dtype=bool)
+        mask[0,:]=True
+        mask[1,[0,1,5,255]]=True
+        self.assertEqual(list(support_runs(mask)),[(0,0,255),(1,0,1),(1,5,5),(1,255,255)])
+
     def test_native_alpha_fixture_and_hard_threshold_match(self):
         # Expected bytes from the actual ue_damage_alpha_tests.cpp fixture.
         rgb=np.arange(14,dtype=np.uint8)[:,None]*np.ones((1,3),dtype=np.uint8)

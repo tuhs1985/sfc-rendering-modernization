@@ -1,8 +1,7 @@
 """First-run graphics setup for the user's separate game copy."""
-from contextlib import contextmanager
+from release_manifest import launch_lock
 from hashlib import sha256
 import json
-import msvcrt
 import os
 import re
 
@@ -13,19 +12,6 @@ from game_profile import prepare_wrapper, sfc_profile
 TARGETS = {'DDraw.dll': 'setup_ddraw', 'D3DImm.dll': 'setup_d3dimm',
            'dxgi.dll': 'reshade_baseline_proxy'}
 JOURNAL_FILES = {*TARGETS, 'ReShade.ini', 'dgVoodoo.conf'}  # Older setup journals can still be undone.
-
-
-@contextmanager
-def launch_lock(context):
-    path = contained(context.package_root, 'data/graphics-setup.lock')
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open('a+b') as lock:
-        lock.seek(0)
-        try:
-            msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
-        except OSError as exc:
-            raise ValueError('This copy already has an active SFCRemix launcher.') from exc
-        yield
 
 
 def setup_root(context):

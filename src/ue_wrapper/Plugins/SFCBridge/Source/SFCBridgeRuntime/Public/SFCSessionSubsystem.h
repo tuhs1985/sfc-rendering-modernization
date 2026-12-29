@@ -32,7 +32,9 @@ public:
     bool Load(const FString& Filename,bool Diagnostics,FString& Error);
     bool Admit(FSFCSceneData Candidate,bool Diagnostics,FString& Error,bool* RetryImages=nullptr,bool WarmOnly=false);
     FSFCTextureSnapshot TextureSnapshot()const{return TextureDescriptors;}
-    bool AdmitSurface(const FSFCSceneData& Candidate,bool Diagnostics,FString& Error);
+    // Live updates supply Deferred to allow one uncached lookup/art plane
+    // per call. False with Deferred set means retry, never a rejection.
+    bool AdmitSurface(const FSFCSceneData& Candidate,bool Diagnostics,FString& Error,bool* Deferred=nullptr);
     class UTexture2D* SurfaceMap(const FString& LayoutKey)const;
     class UTexture2D* DamageLookup(const FString& Key,int32 Plane=-1)const;
     void ApplyLiveAppearance(uint32 Changes);
@@ -41,6 +43,8 @@ public:
     class UTexture2D* DamageRoughnessTexture(int32 Index)const;
     uint32 DamageGeneration=0;
     double DamagePreparationSeconds=0;
+    int32 PreparedDamageChannels=0,GeneratedDamageChannels=0;
+    TArray<FString> DamageHashes;
     const FSFCAssetBinding* Binding(int64 Owner,int64 Revision,int64 Model,int64 Source)const;
     const FSFCRetainedAsset* Asset(const FString& Content)const{return Assets.Find(Content);}
     void Retire(int64 Owner);

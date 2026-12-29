@@ -73,7 +73,7 @@ def execute(folder,*,legacy_startup_warmup=False,piece_index=None,snapshots=1,ba
         struct.pack_into('<I',payload,20,snapshots)
         (root/'scene.bin').write_bytes(payload)
         if not base_materials:
-            bind(root,Path(r'C:\Project\SFC-Remix-Return-Test'),
+            bind(root,(Path(__file__).resolve().parents[3]/'SFC-Remix-Return-Test'),
                  config=(ROOT/'tools/remix_runtime/config/rendering.toml').read_bytes(),
                  evidence_mode='performance')
         profile=(ROOT/'tools/remix_runtime/config/rendering.toml').read_bytes()

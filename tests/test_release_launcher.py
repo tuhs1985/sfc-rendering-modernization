@@ -9,7 +9,7 @@ import unittest
 
 ROOT=Path(__file__).resolve().parents[1]
 BIN=ROOT/'artifacts/remix-runtime/return-bin'
-CLIENT=Path('C:/Project/SFC-Remix-Return-Test/StarFleetOP.exe')
+CLIENT=Path('C:/Project/SFC Modernization/SFC-Remix-Return-Test/StarFleetOP.exe')
 
 
 @unittest.skipUnless(os.name=='nt' and (BIN/'return_launcher.exe').exists() and CLIENT.exists(),'Built native launcher and qualified local fixture required')

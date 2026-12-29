@@ -851,11 +851,56 @@
     },
     {
       "section": "Quality",
+      "key": "quality_scale",
+      "label": "Render Scale",
+      "type": "choice",
+      "default": "100%",
+      "optional": true,
+      "help": "Higher scales smooth ship edges. 200% draws four times the pixels. Applies next launch.",
+      "options": ["100%", "125%", "150%", "200%"],
+      "page": "Rendering"
+    },
+    {
+      "section": "Quality",
+      "key": "quality_aa",
+      "label": "8× Geometry AA",
+      "type": "choice",
+      "default": "Off",
+      "optional": true,
+      "help": "Smooths the ship’s outline against the background. Switch live to compare. Uses extra GPU memory.",
+      "options": ["Off", "Triangle coverage"],
+      "option_labels": {"Triangle coverage": "On"},
+      "page": "Rendering"
+    },
+    {
+      "section": "Quality",
+      "key": "quality_interior_aa",
+      "label": "SMAA",
+      "type": "choice",
+      "default": "Off",
+      "optional": true,
+      "help": "Adaptive smooths hull detail and raised edges. Bends only keeps flat markings sharper. Switch live to compare.",
+      "options": ["Off", "Adaptive", "Bends only"],
+      "page": "Rendering"
+    },
+    {
+      "section": "Quality",
+      "key": "quality_sampling",
+      "label": "Texture Filtering",
+      "type": "choice",
+      "default": "Original",
+      "optional": true,
+      "help": "Mipmaps reduce distant shimmer. Anisotropic filtering keeps angled hull markings clear. Applies next launch.",
+      "options": ["Original", "Trilinear", "Anisotropic 4x", "Anisotropic 8x", "Anisotropic 16x"],
+      "page": "Rendering"
+    },
+    {
+      "section": "Quality",
       "key": "filter",
       "label": "Texture Filter",
       "type": "choice",
       "default": "Bilinear",
-      "help": "Nearest preserves hard texel edges; Bilinear blends neighbours. This pass has no generated mip chain.",
+      "help": "Nearest preserves hard texel edges; Bilinear blends neighbours. Applies to original sampling and fallback textures.",
       "options": [
         "Nearest",
         "Bilinear"

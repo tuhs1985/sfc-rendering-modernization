@@ -8,9 +8,12 @@ and start_development_mcp.cmd. No normal-play import or permanent plugin enable;
 UE appearance controls: application metadata/profile validation live in
 `src/rendering/ue/appearance-controls.json` and `appearance_profile.py`; native
 material/light/capture application lives in the UE plugin's SFCAppearance.*.
-The calibration frontend and qualification commands are development tools under
-`tools/ue_wrapper/`. Saved profiles are user settings, not disposable evidence.
-[Launch/settings guide](UE_APPEARANCE.md).
+The shared launcher form and preparation commands live under `tools/ue_wrapper/`.
+The player uses the compiled form, `src/launcher/ue_player.py` and
+`src/session/ue_play.py`. The [player allowlist](../tools/release/ue_modules.json)
+selects preparation dependencies. Staging and qualification stay on the
+development machine. Preserve saved profiles during cleanup.
+[Launch/settings guide](UE_APPEARANCE.md) · [Private player](UE_PLAYER.md).
 
 Budgeted source preparation: `src/assets/asset_budget.py` owns immutable settings
 and Python decoder scratch reservations; `src/transport/asset_stream.py` owns

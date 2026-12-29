@@ -24,7 +24,7 @@ class ReturnLauncherTests(unittest.TestCase):
 
     def test_wrong_hash_refused_before_child(self):
         output = self.rejected('--game',
-            r'C:\Project\SFC-Remix-Return-Test\StarFleetOP.exe',
+            r'C:\Project\SFC Modernization\SFC-Remix-Return-Test\StarFleetOP.exe',
             str(BIN / 'SFCRemixReturn.dll'), '0' * 64, '0' * 64)
         self.assertIn('launcher SHA mismatch', output)
 

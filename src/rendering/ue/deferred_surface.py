@@ -38,7 +38,9 @@ class DeferredSurface:
         self.publisher=publisher
         self.session=session
         from deferred_library import DeferredLibrary
-        self.library=DeferredLibrary(publisher.surface.profile,publisher.folder)
+        enhanced=getattr(publisher,'enhancements',None)
+        self.library=DeferredLibrary(publisher.surface.profile,publisher.folder,
+                                     enhanced.snapshot if enhanced else None)
         self.ordinary={}
         self.upgrades=deque()
         self.jobs=PreparationPool(1)
@@ -70,12 +72,22 @@ class DeferredSurface:
                 and reader.origins[rev]['packet_sha256']==meta['source_packet_sha256'])
 
     def _start(self,reader):
-        while (self.queue or self.upgrades) and not self.jobs.pending:
+        # A prepared model can display its base immediately. Give its optional
+        # atlas the first chance instead of generating a competing layout. A
+        # lookup for one owner never stalls another ship or the main channel.
+        for _ in range(len(self.queue)+len(self.upgrades)):
+            if self.jobs.pending:break
             meta,atlas=(self.queue.popleft(),None) if self.queue else self.upgrades.popleft()
             if not self._current(reader,meta):continue
             revision=meta['asset']['revision']
             if revision in getattr(self.publisher,"initial_surfaces",()):continue
+            if not atlas and self.library.prefer_atlas(revision):
+                self.queue.append(meta)
+                continue
             inputs=capture(reader,revision)
+            if not atlas and not self.library.checking.isdisjoint(inputs.revisions):
+                self.queue.append(meta)
+                continue
             if meta['fragment'] and len(inputs.revisions)==1:
                 self.waiting[revision]=meta
                 self.unqualified[revision]='Missing parent revision'

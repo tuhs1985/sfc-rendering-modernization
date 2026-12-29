@@ -14,6 +14,41 @@ def row(owner,revision):
     r=[0]*96;r[1]=owner;r[7]=revision;return r
 
 class OutputServiceTests(unittest.TestCase):
+    def test_native_output_is_offscreen_unless_explicit_diagnostic(self):
+        from native_output_service import CohortSourceService,ReplacementSourceService
+        for cls in (CohortSourceService,ReplacementSourceService,AdditiveSourceService):
+            service=cls.__new__(cls)
+            service.reader=NS(session='source',source_pid=42)
+            service.publisher=NS(folder=ROOT)
+            service.executable=ROOT/'ue.exe'
+            service.consumer=ROOT/'receiver.exe'
+            service.world_offset=(0.,0.,0.)
+            service.replacement=cls is not AdditiveSourceService
+            normal=service.arguments()
+            self.assertEqual(normal.count('-RenderOffscreen'),1)
+            service.diagnostic_window=True
+            self.assertEqual(service.arguments(),[a for a in normal if a!='-RenderOffscreen'])
+            self.assertIn('-windowed',service.arguments())
+
+    def test_pacing_requires_opted_in_offscreen_cohort_replacement(self):
+        from native_output_service import CohortSourceService
+        service=CohortSourceService.__new__(CohortSourceService)
+        service.reader=NS(session='source',source_pid=42)
+        service.publisher=NS(folder=ROOT)
+        service.executable=ROOT/'ue.exe'
+        service.consumer=ROOT/'receiver.exe'
+        service.world_offset=(0.,0.,0.)
+        service.replacement=True
+        normal=service.arguments()
+        self.assertNotIn('-SFCPaceOffscreen',normal)
+        service.pace_offscreen=True
+        self.assertEqual(service.arguments(),normal+['-SFCPaceOffscreen'])
+        service.diagnostic_window=True
+        self.assertNotIn('-SFCPaceOffscreen',service.arguments())
+        service.diagnostic_window=False
+        service.replacement=False
+        self.assertNotIn('-SFCPaceOffscreen',service.arguments())
+
     def test_replacement_is_explicit_single_player_and_zero_offset(self):
         from native_output_service import replacement_environment,ReplacementSourceService
         env=replacement_environment({'SFC_NATIVE_INSERTION_ADDITIVE':'1','SFC_NATIVE_INSERTION_ALL_SHIPS':'1'})

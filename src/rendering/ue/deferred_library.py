@@ -3,6 +3,7 @@ from collections import deque
 from dataclasses import dataclass
 from functools import partial
 import json
+import time
 from types import SimpleNamespace
 from threading import Lock
 
@@ -25,33 +26,10 @@ class Binding:
     relief: bool = False
 
 
-def _custom(directory,ref,row,faces,relief=False,placement=None):
-    import damage_library as lib
+def _custom(directory,ref,row,faces,relief=False,placement=None,planes=None):
     import damage_lookup as lookup
-    path=lib.safe(directory/(lib.checked(ref)+'.pack'))
-    with path.open('rb') as stream:
-        raw=stream.read(192*1024*1024+1)
-    if not 4<len(raw)<=192*1024*1024 or lib.digest(raw)!=ref:
-        raise ValueError('Invalid card cache')
-    size=int.from_bytes(raw[:4],'little')
-    if not 0<size<=lib.PAGE or 4+size>len(raw):
-        raise ValueError('Invalid card header')
-    header=raw[4:4+size]
-    stamps=set()
-    offset=4+size
-    for name,width,height,tiers in json.loads(header):
-        if not isinstance(name,str) or not name or name in stamps or len(tiers)!=3 or not (
-                0<width<float('inf') and 0<height<float('inf')):
-            raise ValueError('Invalid stamp')
-        stamps.add(name)
-        for h,w,alpha in tiers:
-            if type(h)!=int or type(w)!=int or min(h,w)<1:
-                raise ValueError('Invalid crop')
-            lib.checked(alpha)
-            offset+=h*w*32
-    if offset!=len(raw):
-        raise ValueError('Invalid payload length')
-    pack=SimpleNamespace(shape=lib.digest(header),stamps=stamps,relief=relief,placement=placement)
+    pack=lookup.card_index(directory,ref,planes,relief,placement)
+    stamps=pack.stamps
     info,_,_=lookup.read_binding(directory,row,pack,faces)
     ids=tuple(info['ids'])
     cells={name:i+1 for i,name in enumerate(sorted(stamps))}
@@ -94,23 +72,30 @@ class LayoutChoices:
                     del self.owners[key]
 
 
-def resolve(game,model,asset,family,profile,choose=None):
+def resolve(game,model,asset,family,profile,choose=None,*,selection=None,verified=None):
     """Return immutable references only. Keep atlas buffers out of the owner table."""
-    directory=directory_for_session()
-    if not (directory/'selected.json').is_file():
+    directory=selection.library.marker.parent if selection else directory_for_session()
+    if not selection and not (directory/'selected.json').is_file():
         return None
     import damage_library as lib
     import damage_lookup as lookup
     from damage_resources import PAIRS
     from damage_projection import METRES_PER_UNIT
     from sfc_mod_geometry import read,match,Geometry
-    doc=lookup.selected(directory)
+    doc=selection.damage if selection else lookup.selected(directory)
     name=lib.alias(model)
     if not name.startswith('assets/models/') or family not in (0,1):
         return None
     raw=lib.safe(game/name).read_bytes()
-    lod=match(read(raw),Geometry(asset.positions,asset.polygons,asset.corners))
     source=lib.digest(raw)
+    # Exact live packet and ordered material identity were already checked by
+    # prepared_geometry.live. A different revision must qualify on its own.
+    if selection and verified:
+        if verified[:2]!=(name,source):
+            return None
+        lod=verified[2]
+    else:
+        lod=match(read(raw),Geometry(asset.positions,asset.polygons,asset.corners))
     marker=doc['index']
     count=doc.get('variants',1) if family==0 and choose else 1
     if type(count)!=int or not 1<=count<=4:
@@ -138,7 +123,7 @@ def resolve(game,model,asset,family,profile,choose=None):
     pack,stamps,lookup_key,planes,cells='',(),row['layout'],'',()
     if family==0 and doc.get('pack'):
         try:
-            candidate=_custom(directory,doc['pack'],row,len(asset.polygons),doc.get('relief',False),doc.get('placement'))
+            candidate=_custom(directory,doc['pack'],row,len(asset.polygons),doc.get('relief',False),doc.get('placement'),doc.get('planes'))
             planes=lib.checked(doc['planes'])
             if lib.safe(directory/(planes+'.planes')).stat().st_size!=36*1024**2:
                 raise ValueError('Incomplete damage planes')
@@ -146,17 +131,17 @@ def resolve(game,model,asset,family,profile,choose=None):
             pack=doc['pack']
         except (OSError,ValueError,TypeError,IndexError,KeyError,OverflowError,RecursionError):
             pass  # Original atlas was verified independently.
-    if lookup.selected(directory)!=doc:
+    if not selection and lookup.selected(directory)!=doc:
         return None
     return Binding(name,lod,family,source,row['layout'],atlas,pack,stamps,lookup_key,planes,cells,bool(pack and doc.get("relief")))
 
 
-def stage(binding,faces,folder):
+def stage(binding,faces,folder,*,directory=None):
     """Validate again before transfer. No artwork conversion or layout fitting here."""
     import damage_library as lib
     import damage_lookup as lookup
     import numpy as np
-    directory=directory_for_session()
+    directory=directory or directory_for_session()
     tex,corners=lookup.read(directory,binding.lookup_key,faces,binding.atlas)
     folder.mkdir(parents=True,exist_ok=True)
     def store(raw,sha):
@@ -195,8 +180,12 @@ def stage(binding,faces,folder):
 
 class DeferredLibrary:
     """A separate bounded pool keeps slow reads away from base and ordinary damage."""
-    def __init__(self,profile,folder=None):
+    def __init__(self,profile,folder=None,selection=None):
         self.folder=folder
+        self.selection=selection
+        self.checking=set()
+        self.prefer_until={}
+        self.hits=self.misses=0
         self.maps={}
         self.shared={}
         self.awaiting={}
@@ -212,6 +201,11 @@ class DeferredLibrary:
         damage=instance.get('damage') or {}
         rev=meta['asset']['revision']
         if meta['fragment']:return
+        if (self.selection and self.selection.damage and reader.origins[rev].get('prepared_model')
+                and damage.get('family') in (None,0,1)):
+            self.checking.add(rev)
+        else:
+            self.checking.discard(rev)
         if (damage.get('qualified')!=1 or damage.get('family') not in (0,1)
                 or damage.get('owner_epoch')!=meta['owner_epoch'] or damage.get('revision')!=rev):
             self.awaiting[rev]=meta
@@ -219,7 +213,16 @@ class DeferredLibrary:
         self.awaiting.pop(rev,None)
         name=reader.origins[rev].get('model_filename')
         if name:
+            # A valid first family can select an atlas even on captured geometry.
+            # Only postpone speculative fitting, never publication of the ship.
+            if rev not in self.checking:
+                self.prefer_until[rev]=time.monotonic()+1.5
             self.queue.append((meta,name,damage['family']))
+        else:
+            self.checking.discard(rev)
+
+    def prefer_atlas(self,revision):
+        return time.monotonic()<self.prefer_until.get(revision,0)
 
     def observe(self,reader,instance,current):
         # The first pose may precede the first valid damage-family record.
@@ -227,15 +230,17 @@ class DeferredLibrary:
         if meta and current(reader,meta):
             self.enqueue(reader,meta,instance)
 
-    def _read(self,meta,game,name,asset,family,retired):
+    def _read(self,meta,game,name,asset,family,retired,verified=None):
         try:
             choose=partial(self.choices.choose,meta['session'],meta['owner_epoch'],retired=retired)
-            binding=resolve(game,name,asset,family,self.profile,choose)
+            options=dict(selection=self.selection,verified=verified) if self.selection else {}
+            binding=resolve(game,name,asset,family,self.profile,choose,**options)
             if isinstance(binding,Binding) and self.folder:
-                layout=stage(binding,len(asset.polygons),self.folder)
+                directory=self.selection.library.marker.parent if self.selection else directory_for_session()
+                layout=stage(binding,len(asset.polygons),self.folder,directory=directory)
                 try:
                     import prepared_break
-                    prepared_break.stage(directory_for_session(),game,binding,layout)
+                    prepared_break.stage(directory,game,binding,layout)
                 except Exception:
                     pass  # A missing or stale breakup cache cannot invalidate intact damage.
                 return meta,binding,layout
@@ -255,11 +260,17 @@ class DeferredLibrary:
             self.retired_count=len(reader.retired_epochs)
             self.choices.retire(reader.session,reader.retired_epochs)
             for rev,meta in list(self.awaiting.items()):
-                if not current(reader,meta):del self.awaiting[rev]
+                if not current(reader,meta):
+                    del self.awaiting[rev]
+                    self.checking.discard(rev)
             for rev,(meta,_) in list(self.ready.items()):
                 if not current(reader,meta):
                     del self.ready[rev]
         for rev,(meta,binding,layout) in self.jobs.ready():
+            self.prefer_until.pop(rev,None)
+            self.checking.discard(rev)
+            if layout is not None:self.hits+=1
+            else:self.misses+=1
             src=meta.get('source_binding')
             if (layout is not None and reader.session==meta['session'] and reader.source_pid==src['pid']
                     and reader.revisions.get(rev)==(meta['asset']['content'],meta['owner_epoch'],src['model'],src['source'])
@@ -278,18 +289,23 @@ class DeferredLibrary:
             meta,name,family=self.queue.popleft()
             rev=meta['asset']['revision']
             if not current(reader,meta):
+                self.prefer_until.pop(rev,None)
+                self.checking.discard(rev)
                 continue
             if rev not in catalogue:
                 self.queue.append((meta,name,family))
                 continue
             asset=reader.assets[meta['asset']['content']]
-            self.jobs.submit(rev,partial(self._read,meta,reader.game_root,name,asset,family,reader.retired_epochs))
+            verified=reader.origins[rev].get('prepared_model') if self.selection else None
+            self.jobs.submit(rev,partial(self._read,meta,reader.game_root,name,asset,family,reader.retired_epochs,verified))
 
     def close(self):
         self.queue.clear()
         self.jobs.close()
         self.ready.clear()
         self.maps.clear()
+        self.checking.clear()
+        self.prefer_until.clear()
         self.shared.clear()
         self.awaiting.clear()
         self.completed.clear()

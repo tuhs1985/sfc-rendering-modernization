@@ -15,55 +15,7 @@ SHIPS = ('lca','lcl','ldd','lff','ldn','lfa','zca','zcl','zdd','zff','zdn','zcv'
          'hca','rln','fbch','fcv')
 
 
-def initial(mesh,factor,layout=0,*,tile=None,density=2.):
-    """Use the pilot pool and spacing sweep from damage_policy, before contact fitting."""
-    tile = b.TILE*factor if tile is None else tile
-    xyz = b.xyz_m(mesh)
-    surface = b.Surface(mesh.positions,mesh.triangles,b.rc.w.METRES_PER_UNIT)
-    targets = b.rc.masks.sum((0,1))*16.45/b.rc.masks[...,2].sum()
-    targets[:3] = [3.92,7.8,16.45]
-    targets *= density/2.
-    def pool(n):
-        return policy.s.candidate_pool(mesh,xyz,surface,n,tile,layout)[0]
-    pilot = pool(128)
-    if not pilot:
-        return [],[]
-    layers,lengths = policy.batch(xyz,b.VIEWS[0],pilot)
-    gain = np.mean([a.sum(0,dtype=float) for _,a in layers],0)*100/sum(lengths)
-    estimates = [policy.s.budget(targets[i:i+3],gain[i:i+3]) for i in range(0,9,3)]
-    marks = pool(min(20000,max(192,3*max(x or 0 for x in estimates))))
-    layers,lengths = policy.batch(xyz,b.VIEWS[0],marks)
-    rows = []
-    for nominal in (38,30,24,21,18,15):
-        order = list(policy.dart_order(marks,nominal*factor))
-        chosen,training = policy.choose(layers,order,sum(lengths),targets)
-        rows.append((float(abs(training-targets).max()),chosen))
-        if rows[-1][0]<=.75:
-            break
-    base = [marks[i] for i in min(rows,key=lambda x:x[0])[1]]
-    rest = [m for m in marks if all(np.linalg.norm(m['point']-a['point'])>=15*factor for a in base)]
-    return base,rest
-
-
-def normal_distances(tri,faces,points):
-    """Nearest nonzero intersection in either normal direction. Open rays stay infinite."""
-    ab,ac = tri[:,1]-tri[:,0],tri[:,2]-tri[:,0]
-    normals = np.cross(ab,ac)
-    normals /= np.maximum(1e-12,np.linalg.norm(normals,axis=1,keepdims=True))
-    dual = np.linalg.pinv(np.stack([ab,ac],axis=-1))
-    result = np.full(len(points),np.inf)
-    for start in range(0,len(points),128):
-        sl = slice(start,start+128)
-        directions = normals[faces[sl]]
-        difference = points[sl,None,:]-tri[None,:,0]
-        den = directions@normals.T
-        distance = np.divide(-np.einsum('ijk,jk->ij',difference,normals),den,
-                             where=abs(den)>1e-9,out=np.zeros_like(den))
-        local = difference+directions[:,None]*distance[...,None]
-        a,beta = np.einsum('ijk,jlk->lij',local,dual)
-        hit = (a>=-1e-8)&(beta>=-1e-8)&(a+beta<=1+1e-8)&(abs(distance)>1e-5)
-        result[sl] = np.where(hit,abs(distance),np.inf).min(1)
-    return result
+from layout_candidates import initial, normal_distances
 
 
 def probe(skin,marks,tile):

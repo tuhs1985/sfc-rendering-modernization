@@ -26,6 +26,28 @@ class DefinitionScheduling(unittest.TestCase):
                 for exe in (package/'SFCUEWrapper.exe',direct):
                     self.assertEqual(supports_image_pack(exe),expected)
 
+    def test_moved_package_requires_matching_renderer(self):
+        import hashlib,json,tempfile
+        from source_service import supports_image_pack
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            windows=root/'package/Windows'
+            direct=windows/'SFCUEWrapper/Binaries/Win64/SFCUEWrapper-Win64-Shipping.exe'
+            direct.parent.mkdir(parents=True)
+            direct.write_bytes(b'qualified')
+            receipt=root/'build-receipt.json'
+            build=dict(package=str(root/'old/package/Windows'),image_pack_version=1,
+                       renderer_sha256=hashlib.sha256(direct.read_bytes()).hexdigest())
+            receipt.write_text(json.dumps(build))
+            self.assertTrue(supports_image_pack(direct))
+            self.assertTrue(supports_image_pack(windows/'SFCUEWrapper.exe'))
+            self.assertFalse(supports_image_pack(direct.with_name('other.exe')))
+            direct.write_bytes(b'unrelated')
+            self.assertFalse(supports_image_pack(direct))
+            build['package']=str(windows)
+            receipt.write_text(json.dumps(build))
+            self.assertFalse(supports_image_pack(direct))
+
     def fixture(self,anchor=8):
         service=SourceService.__new__(SourceService)
         instances=[dict(owner_epoch=r,revision=r,asset='a'*64) for r in (7,8,9)]

@@ -1,6 +1,6 @@
 """Offline, area-weighted retry experiment. No runtime layout writes."""
 import numpy as np
-import damage_benchmark as b
+import layout_metrics as b
 
 
 def score(stretch,mass):

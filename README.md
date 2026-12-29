@@ -1,5 +1,9 @@
 # SFC Rendering Modernization
 
+![Same game. New light. The Enterprise-A spans original SFC gameplay and a UE5 render with ray tracing, PBR, Lumen GI and progressive damage.](docs/images/sfc-rendering-modernization.png)
+
+*Enterprise-A model by WZ · Original SFC gameplay on the left, UE5 Model Inspector render with enhanced contrast on the right.*
+
 **Starfleet Command: Orion Pirates runs the game. Unreal Engine 5.8.4 renders the ships.**
 
 SFC still handles combat, movement, campaigns, controls and the tactical interface. A custom bridge lets Unreal draw supported ships inside the original game. Shields can pass in front of the hull, and the original pause text stays visible over it.
@@ -78,7 +82,7 @@ In an **already prepared and qualified development workspace**, open the current
 cmd.exe /d /c call "tools\ue_wrapper\start_appearance_session.cmd"
 ```
 
-You can also open `artifacts/ue-foundation/appearance-window/SFCUE-Configure.exe` directly. Neither entry point recompiles it. Choose the saved profile and use **Save & Launch**. Normal play is untimed with diagnostic recording off. Close SFC normally for owned-process cleanup and copied-file restoration. Do not bypass failed setup checks or copy experimental DLLs into the original installation.
+You can also open `artifacts/ue-foundation/appearance-window/SFCUE-Configure.exe` directly. Neither entry point recompiles it. Choose a profile and click **Launch SFC**. Use **Save** or **Save As** to retain edits. [Preparing enhancements and selecting mods](docs/UE_APPEARANCE.md#prepared-damage-library) is optional. Normal play is untimed with diagnostic recording off. Close SFC normally for owned-process cleanup and copied-file restoration. Do not bypass failed setup checks or copy experimental DLLs into the original installation.
 
 ## Important limitations
 

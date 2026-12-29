@@ -171,7 +171,7 @@ def build(client, disassembly, traces):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--client', type=Path, default=Path(r'C:\Project\SFC-Remix-Return-Test\StarFleetOP.exe'))
+    parser.add_argument('--client', type=Path, default=(Path(__file__).resolve().parents[3]/'SFC-Remix-Return-Test/StarFleetOP.exe'))
     parser.add_argument('--disassembly', type=Path, default=Path('artifacts/pre-m0/raw/StarFleetOP-2.5.6.4.dumpbin-disasm.txt'))
     parser.add_argument('--historical-trace', type=Path, action='append', default=[])
     parser.add_argument('--output', type=Path, required=True)

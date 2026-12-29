@@ -46,6 +46,19 @@ class LibraryTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 lib.scar_factor(span,1)
 
+    def test_aa_does_not_change_preparation(self):
+        import appearance_profile as appearance
+        import prepared_materials
+        p=appearance.defaults()
+        def keys():
+            rough=prepared_materials._roughness('assets/models/fca/fca.bmp',digest(31),digest(32),8,8,p['values'])
+            return self.key(p),rough
+        old=keys()
+        for scale in ('100%','125%','150%','200%'):
+            for aa in ('Off','Triangle coverage'):
+                p['values'].update(quality_aa=aa,quality_interior_aa="Adaptive" if aa=="Off" else "Bends only",quality_scale=scale,quality_sampling='Anisotropic 16x')
+                self.assertEqual(old,keys())
+
     def test_material_only_changes(self):
         p=copy.deepcopy(PROFILE)
         p['values'].update(light_intensity=18,damage_illumination_strength=7,

@@ -146,6 +146,14 @@ void init(reshade::api::effect_runtime* runtime){
     return_path::write(s.lastWidth,static_cast<LONG>(width));return_path::write(s.lastHeight,static_cast<LONG>(height));
     InterlockedIncrement(&s.epoch);return_path::write(s.ready,1);
 #endif
+  }catch(const std::exception& ex){
+    const char* reason=ex.what();
+    OutputDebugStringA(reason);
+    // Preserve the failure stage across the existing numeric status wire.
+    const LONG code=strcmp(reason,"spatial PS compile")==0?101:
+                    strcmp(reason,"spatial PS")==0?102:
+                    strcmp(reason,"replacement feature level")==0?103:1;
+    failure(code);releaseResources();
   }catch(...){failure(1);releaseResources();}
 }
 void destroy(reshade::api::effect_runtime* runtime){if(runtime==activeRuntime)releaseResources();}
@@ -254,7 +262,7 @@ static BOOL attach(HMODULE module){
       search.prepare(channel->state,channel->state->stop,channel->state->armed);
       searchFixture=wcsstr(actual,L"\\artifacts\\remix-runtime\\runs\\")!=nullptr;
       if(!searchFixture){
-        if(CompareStringOrdinal(actual,-1,L"C:\\Project\\SFC-Remix-Return-Test\\StarFleetOP.exe",-1,TRUE)!=CSTR_EQUAL||GetModuleHandleW(nullptr)!=reinterpret_cast<HMODULE>(0x00400000))return FALSE;
+        if(CompareStringOrdinal(actual,-1,L"C:\\Project\\SFC Modernization\\SFC-Remix-Return-Test\\StarFleetOP.exe",-1,TRUE)!=CSTR_EQUAL||GetModuleHandleW(nullptr)!=reinterpret_cast<HMODULE>(0x00400000))return FALSE;
         void* points[]={reinterpret_cast<void*>(0x0069E300),reinterpret_cast<void*>(0x0069E3D0),reinterpret_cast<void*>(0x0069E41B),reinterpret_cast<void*>(0x0069EB90)};
         // Before client entry: no game thread can yet execute these sites.
         search.install(points,false); // Failure leaves original bytes/control flow.

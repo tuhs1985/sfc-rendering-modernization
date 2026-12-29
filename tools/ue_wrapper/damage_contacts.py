@@ -1,7 +1,7 @@
 """Conservative offline contact graph. Only exposed, transverse segment crossings."""
 from collections import defaultdict
 import numpy as np
-import roster_census as rc
+import layout_inputs as rc
 
 
 def slice_triangle(corners,signed,axis):
@@ -287,7 +287,7 @@ def split_line(a,d):
 
 
 def subdivide(tri,xyz,ids,weights):
-    import damage_benchmark as b
+    import layout_metrics as b
     # Generate only shared midpoint indices. Preserve every detected cut,
     # including ones landing directly on subdivision boundaries.
     points = np.zeros((tri.max()+1,3))

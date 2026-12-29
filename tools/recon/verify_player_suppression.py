@@ -59,7 +59,7 @@ def extract(client, output):
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--client', type=Path, default=Path(r'C:\Project\SFC-Remix-Return-Test\StarFleetOP.exe'))
+    p.add_argument('--client', type=Path, default=(Path(__file__).resolve().parents[3]/'SFC-Remix-Return-Test/StarFleetOP.exe'))
     p.add_argument('--output', type=Path, required=True)
     a = p.parse_args()
     print(json.dumps(extract(a.client, a.output), indent=2))

@@ -6,6 +6,7 @@
 #include "ue_texture_origin.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
+#include "ImageCore.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "MeshDescription.h"
 #include "StaticMeshAttributes.h"
@@ -206,6 +207,8 @@ bool USFCSessionSubsystem::Admit(FSFCSceneData Candidate,bool Diagnostics,FStrin
         }
         Pending=FSFCRetainedAsset();
         TMap<FString,UTexture2D*> Images,Maps,EmissionImages,NewTextures;
+        const FString Sampling=SFCAppearance().Lit()?SFCAppearance().Choice(TEXT("quality_sampling")):TEXT("Original");
+        const int32 Anisotropy=Sampling==TEXT("Anisotropic 16x")?16:Sampling==TEXT("Anisotropic 8x")?8:Sampling==TEXT("Anisotropic 4x")?4:1;
         auto Upload=[&](const FSFCSceneData::FImage& I,bool Roughness)->UTexture2D*{
             const FString ImageKey=I.TextureIdentity(Roughness);
             if(auto* Cached=RetainedTexture(ImageKey))return Cached;
@@ -222,7 +225,36 @@ bool USFCSessionSubsystem::Admit(FSFCSceneData Candidate,bool Diagnostics,FStrin
                     Dest,size_t(I.Width)*I.Height*4,size_t(I.Width)*4);
                 Mip.BulkData.Unlock();
                 if(!Uploaded){Error=TEXT("Invalid UE texture upload extent");return nullptr;}
+                // Work on the oriented upload copy. Numeric lookup tables never enter this path.
+                const bool Filtered=Sampling!=TEXT("Original")&&(I.Width>1||I.Height>1);
+                if(Filtered){
+                    auto& Levels=T->GetPlatformData()->Mips;
+                    const auto Gamma=T->SRGB?EGammaSpace::sRGB:EGammaSpace::Linear;
+                    int32 W=I.Width,H=I.Height;
+                    while(W>1||H>1){
+                        const int32 NextW=FMath::Max(1,W/2),NextH=FMath::Max(1,H/2);
+                        auto& Prev=Levels.Last();
+                        auto* Next=new FTexture2DMipMap(NextW,NextH,1);
+                        Levels.Add(Next);
+                        void* From=Prev.BulkData.Lock(LOCK_READ_ONLY);
+                        Next->BulkData.Lock(LOCK_READ_WRITE);
+                        void* To=Next->BulkData.Realloc(int64(NextW)*NextH*4);
+                        FImageCore::ResizeImage(FImageView(From,W,H,1,ERawImageFormat::BGRA8,Gamma),
+                            FImageView(To,NextW,NextH,1,ERawImageFormat::BGRA8,Gamma));
+                        Next->BulkData.Unlock();Prev.BulkData.Unlock();
+                        W=NextW;H=NextH;
+                    }
+                    T->Filter=TF_Trilinear;
+                }
                 T->UpdateResource();
+                if(Filtered&&T->GetResource()){
+                    auto* Resource=T->GetResource();
+                    ENQUEUE_RENDER_COMMAND(SFCMipSampler)([Resource,Anisotropy](FRHICommandListImmediate&){
+                        const auto Mode=Anisotropy>1?SF_AnisotropicLinear:SF_Trilinear;
+                        Resource->SamplerStateRHI=RHICreateSamplerState(FSamplerStateInitializerRHI(Mode,AM_Wrap,AM_Wrap,AM_Wrap,0,Anisotropy));
+                        Resource->DeferredPassSamplerStateRHI=Resource->SamplerStateRHI;
+                    });
+                }
                 NewTextures.Add(ImageKey,T);
             }
             return T;
@@ -313,7 +345,8 @@ UTexture2D* USFCSessionSubsystem::DamageLookup(const FString& Key,int32 Plane)co
     return Texture?Texture->Get():nullptr;
 }
 
-bool USFCSessionSubsystem::AdmitSurface(const FSFCSceneData& Candidate,bool Diagnostics,FString& Error){
+bool USFCSessionSubsystem::AdmitSurface(const FSFCSceneData& Candidate,bool Diagnostics,FString& Error,bool* Deferred){
+    if(Deferred)*Deferred=false;
     auto Reject=[&](const TCHAR* Reason){Error=Reason;return false;};
     auto* Bound=Bindings.Find(FSFCRevisionKey{Candidate.OwnerEpoch,Candidate.Revision});
     const auto* Base=Bound?Assets.Find(Bound->Content):nullptr;
@@ -355,10 +388,12 @@ bool USFCSessionSubsystem::AdmitSurface(const FSFCSceneData& Candidate,bool Diag
         FSHA1::HashBuffer(Candidate.SurfaceRegions.GetData(),uint64(Count)*sizeof(int32)).ToString();
     if(!Candidate.LookupHash.IsEmpty()){
         // All file reads and SHA validation have completed on the worker.
+        bool Uploaded=false;
         auto Upload=[&](const FString& ID,int32 Plane,int32 W,int32 H,const TArray<uint8>& Blob){
             const FString CacheKey=ID+FString::FromInt(Plane);
             if(const auto* Cached=LookupTextures.Find(CacheKey))
                 return (*Cached)->GetSizeX()==W&&(*Cached)->GetSizeY()==H;
+            if(Deferred&&Uploaded){*Deferred=true;return false;}
             const bool Table=Plane<0;
             const int64 Bytes=int64(W)*H*(Table?8:4);
             const int64 Offset=Table?0:Bytes*Plane;
@@ -378,14 +413,16 @@ bool USFCSessionSubsystem::AdmitSurface(const FSFCSceneData& Candidate,bool Diag
             if(!Ptr)return false;
             Tex->UpdateResource();
             if(!Tex->GetResource())return false;
-            LookupTextures.Add(CacheKey,Tex);RetainedBytes+=Bytes;
+            LookupTextures.Add(CacheKey,Tex);RetainedBytes+=Bytes;Uploaded=true;
             return true;
         };
         if(!Upload(Candidate.LookupHash,-1,Candidate.LookupWidth,Candidate.LookupHeight,Candidate.LookupBytes))
             return Reject(TEXT("Damage lookup upload failed"));
         if(!Candidate.CardHash.IsEmpty())for(int32 Plane=0;Plane<9;++Plane)
-            if(!Upload(Candidate.CardHash,Plane,1024,1024,Candidate.CardBytes))
+            if(!Upload(Candidate.CardHash,Plane,1024,1024,Candidate.CardBytes)){
+                if(Deferred&&*Deferred)return false;
                 return Reject(TEXT("Damage artwork upload failed"));
+            }
     }
     if(SurfaceMap(Key)){
         if(SurfaceSignatures.FindRef(Key)!=Signature)return Reject(TEXT("Conflicting surface layout key"));
@@ -450,6 +487,7 @@ void USFCSessionSubsystem::Retire(int64 Owner){
 void USFCSessionSubsystem::Deinitialize(){
     SurfaceMaps.Empty();SurfaceSignatures.Empty();LookupTextures.Empty();LookupKeys.Empty();CardKeys.Empty();
     DamagePrimary.Empty();DamageCompanion.Empty();DamageRoughness.Empty();DamageGeneration=0;DamagePreparationSeconds=0;
+    PreparedDamageChannels=GeneratedDamageChannels=0;DamageHashes.Empty();
     LiveReader.Reset();Bindings.Empty();Retired.Empty();Assets.Empty();Geometry.Empty();GeometryGroups.Empty();TextureDescriptors.Reset();Textures.Empty();Pending=FSFCRetainedAsset();
     Session.Empty();PrimaryContent.Empty();RetainedBytes=0;ArraysChecked=false;Super::Deinitialize();
 }
@@ -463,6 +501,7 @@ void USFCSessionSubsystem::ApplyLiveAppearance(uint32 Changes){
     if(Changes&8){
         const bool Bilinear=A.Choice(TEXT("filter"))==TEXT("Bilinear");
         for(auto& Pair:Textures){auto* T=Pair.Value.Get();if(!T)continue;
+            if(T->GetPlatformData()&&T->GetPlatformData()->Mips.Num()>1)continue;
             T->Filter=Bilinear?TF_Bilinear:TF_Nearest;
             if(auto* Resource=T->GetResource()){
                 // UE's RefreshSamplerStates reuses its construction-time filter.

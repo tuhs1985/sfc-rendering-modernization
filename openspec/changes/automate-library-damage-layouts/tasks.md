@@ -82,15 +82,41 @@ Complete 3.9 and 3.10 before starting 3A.2. Keep the same accepted placements fo
 - [x] 5.2 Connect the verified atlas and card bindings to UE material delivery. Verify stable per-owner variant assignment across camera changes and repair, matched parent and fragment mapping, ambiguous pieces, repeated geometry, late arrivals and mission restart. Compare base-model readiness and frame timing with preparation disabled. [Accepted live preload check](../../../docs/runs/2026-12-17-layout-arrivals.md#live-preload-check) confirmed all 12 first bindings with a small residual swap. [Delayed admission, timing and mission checkout](../../../docs/runs/2026-12-17-layout-arrivals.md). [Two-layout evidence](../../../docs/runs/2026-12-16-layout-variants.md).
 - [x] 5.3a [Inventory remaining live preparation and review launcher usability](../../../docs/runs/2026-12-17-enhancement-readiness.md). Distinguish reusable data from session work.
 - [x] 5.3b Build, test and publish the launcher separately from player startup. Verify a precompiled launch, repeat use and failed update without profile changes.
-- [ ] 5.3c Define the add-on manifest, asset dependencies, mod ordering and exact runtime identity. Test invalidation, missing inputs and rollback with the inspector and gameplay consumers.
-- [ ] 5.3d Build a shared headless and launcher preparation path. Generate reusable model, material, texture, damage and BRK assets incrementally. Verify cancellation, measured progress, disk estimates and per-asset results.
-- [ ] 5.3e Make validated prepared assets the normal path. Prove zero redundant generation on hits, selective fallback on a changed model, clean native fallback and comparable initial readiness under fleet load.
-- [ ] 5.3f Complete the player UI pass on all sections. Test first run, mod selection, updates, errors, recovery, tuning, keyboard navigation and DPI. Retain every saved setting and development calibration feature.
-- [ ] 5.3g Stage portable dependencies, notices and installed checks. Remove Codex, compiler, development paths, qualification receipts and source dependencies from the player entry point.
-- [ ] 5.3 Standalone GPU replay and clean packaged checkout without developer paths or captured inputs. Check wrapper-only writes, rollback and unchanged game and profile hashes.
-- [ ] 5.4 Sponsor checkout after offline and standalone acceptance. Inspect mixed hulls, struts and nacelles, progression, repair, destruction and fallback with a replaced mod. Record pending observations separately.
-- [ ] 5.5 Update the owning appearance and interface contracts, dependency review, evidence record, handoff, repository status and Obsidian tracker. Reconcile outstanding proof tasks without declaring untested models supported.
+- [x] 5.3c Define the add-on manifest, asset dependencies, mod ordering and exact runtime identity. Test invalidation, missing inputs and rollback with the inspector and gameplay consumers. [Contract](../../../docs/contracts/UE_ENHANCEMENTS.md) and [offline proof](../../../docs/runs/2026-12-19-enhancement-preparation.md#53c-shared-identity-and-selection).
+- [x] 5.3d Build a shared headless and launcher preparation path. Generate reusable model, material, texture, damage and BRK assets incrementally. Verify cancellation, measured progress, disk estimates and per-asset results. [Evidence](../../../docs/runs/2026-12-19-enhancement-preparation.md#53d-shared-builder).
+- [x] 5.3e Make validated prepared assets the normal path. Prove zero redundant generation on hits, selective fallback on a changed model, clean native fallback and comparable initial readiness under fleet load. [Evidence](../../../docs/runs/2026-12-19-enhancement-preparation.md#53e-prepared-consumption).
+- [x] 5.3f Complete the player UI pass on all sections. Test first run, mod selection, updates, errors, recovery, tuning, keyboard navigation and DPI. Retain every saved setting and development calibration feature. [Evidence](../../../docs/runs/2026-12-19-enhancement-preparation.md#53f-launcher-checks).
+- [x] 5.3g Stage portable dependencies, notices and installed checks. Remove Codex, compiler, development paths, qualification receipts and source dependencies from the player entry point. [Dependency review](../../../docs/UE_PLAYER.md#dependency-review) and [isolated stage](../../../docs/runs/2026-12-19-enhancement-preparation.md#53g-portable-player).
+- [x] 5.3 Standalone GPU replay and clean packaged checkout without developer paths or captured inputs. Check wrapper-only writes, rollback and unchanged game and profile hashes. [Installed checks and staged GPU evidence](../../../docs/runs/2026-12-19-enhancement-preparation.md#53-standalone-and-installed-checks).
+- [x] 5.3h Correct the storage estimate for shared data, measured layouts and stations.
+- [x] 5.3i Replace redundant player artwork with a versioned index, preserving legacy reads and inspector compatibility.
+- [x] 5.3j Store eligible roughness in R8 and compare FCA and LPFT image bytes and offline load time. [5.3h–j evidence](../../../docs/runs/2026-12-21-compact-storage.md)
+The earlier staged checkout is baseline evidence only. Final standalone checkout follows 5P and 5Q below.
 
+
+## 5P. Explicit roster preparation performance
+
+- [x] 5P.1 Benchmark cold FCA and Lyran PF layout and atlas workers serially and in parallel in isolated scratch. Compare elapsed time, memory and validated output hashes. [Pilot results](../../../docs/runs/2026-12-22-roster-worker-pilot.md)
+- [x] 5P.2 Profile mixed hulls and variants, assess geometry reuse and choose a memory-aware CPU worker limit. Verify deterministic checkpoints, cancellation, resume and rollback before launcher adoption. [Core placement and reuse pilot](../../../docs/runs/2026-12-22-roster-cpu-placement.md). FCA and LPFT passed layout parity. [Launcher checks](../../../docs/runs/2026-12-22-roster-cpu-placement.md#5p2--launcher-backend-verification).
+- [x] 5P.3 Evaluate optional GPU acceleration against the best CPU baseline for measured hotspots. Include transfer cost, parity and CPU fallback. Record a go or defer decision. [GPU comparison](../../../docs/runs/2026-12-22-roster-gpu.md). Pursue hybrid raster trials. Defer launcher adoption and GPU fitting.
+- [x] 5P.4 Integrate batched CPU visibility and optional worker-only OpenCL visibility and hybrid rasterization. Verify detection, CPU fallback and reference outputs in isolated preparation. [Worker results](../../../docs/runs/2026-12-22-roster-gpu.md#worker-integration).
+
+## 5Q. Bundled roster layouts before release
+
+Start after [ship image quality](../improve-ue-ship-image-quality/tasks.md#4-controls-and-delivery) including 4.3. Keep quality-only test staging independent. The [5P handoff](../../../docs/runs/2026-12-22-roster-handoff.md) qualifies development preparation only.
+
+- [ ] 5Q.1 Review redistribution rights, inventory, variant counts, format, integrity and storage budget. Define portable identities and a release allowlist excluding original models, personal settings, captures and machine paths. Record unsupported cases.
+- [ ] 5Q.2 Produce a versioned layout pack offline. Verify FCA and Lyran PF against explicit preparation, then measure the eligible roster including stations, LODs and variants. Report supported, reused, omitted and failed entries, time, memory, compressed, installed and peak update bytes.
+- [ ] 5Q.3 Resolve the pack in a clean add-on and the inspector. Prove zero layout jobs on first use, repeat launch and shading-only changes. Check variant agreement, override priority, startup time, stock fallback and unchanged game and profile hashes.
+- [ ] 5Q.4 Exercise one modified hull, one added hull, extra variants and changed placement inputs. Verify targeted explicit rebuilds, CPU and accelerated parity, unchanged unaffected entries, missing or corrupt data, unsafe paths, cancellation, pack upgrade and rollback.
+- [ ] 5Q.5 Requalify and separately stage the combined compiled launcher, quality controls, layout pack and 5P workers. Test without development dependencies or OpenCL, then with acceleration. Verify stock fallback, notices, add-on-only writes and recovery before sponsor checkout.
+
+## First standalone release review
+
+Require 5Q.1–5Q.5, 5.4 and 5.5 before distributing any standalone release. Internal test builds remain available. Publishing requires separate authorization.
+
+- [ ] 5.4 Sponsor checkout of the combined 5Q.5 build after offline and standalone acceptance. Inspect mixed hulls, struts and nacelles, progression, repair, destruction and fallback with a replaced mod. Record pending observations separately. [Next checkout](../../../docs/runs/2026-12-19-enhancement-preparation.md#sponsor-checkout-pending).
+- [ ] 5.5 Update the owning appearance and interface contracts, dependency review, evidence record, handoff, repository status and Obsidian tracker. Reconcile outstanding proof tasks without declaring untested models supported.
 
 ## 6. Deferred follow-up after 5.4 — accumulated hull scuffs
 

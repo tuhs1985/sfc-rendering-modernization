@@ -13,6 +13,31 @@ from source_reader import SourceReader
 
 
 class SourceServiceTests(unittest.TestCase):
+    def test_busy_owner_retries_once_without_reusing_stale_state(self):
+        import multi_scene as wire
+        header=struct.pack('<16I',wire.MAGIC,3,wire.STORE_BYTES,42,*([0xaaaaaaaa]*4),*([0]*8))
+        channel=NS(read=lambda offset,size:header,owner_indices=lambda:[0])
+        reader=SourceReader(NS(retain_assets=False,name='Local\\SFCBridge_'+'a'*32,channel=channel),ROOT,42)
+        def state(owner,frame,status=1):
+            row=[0]*96
+            row[1],row[2],row[4],row[7]=owner,frame,status,owner
+            return row
+        def observe(*values):
+            samples=iter(values)
+            channel.sample_owner=lambda index:next(samples)
+            result=reader.observe_owners()
+            self.assertEqual(list(samples),[])
+            return result
+        self.assertEqual(observe(None),[])
+        self.assertEqual(observe(state(1,10)),[state(1,10)])
+        self.assertEqual(observe(None,state(1,11)),[state(1,11)])
+        self.assertEqual(observe(None,None),[])
+        self.assertEqual(observe(None,state(2,12)),[state(2,12)])
+        self.assertEqual(reader.retired_epochs,{1:12})
+        self.assertEqual(observe(None,state(2,13,2)),[state(2,13,2)])
+        self.assertEqual(reader.retired_epochs,{1:12,2:13})
+        self.assertEqual(observe(None),[])
+
     def test_source_light_bootstrap_is_backend_neutral_and_output_only(self):
         from test_source_effect_lights import Channel
         from light_transport import initialize_native,RAW_OFFSET,RAW_BYTES

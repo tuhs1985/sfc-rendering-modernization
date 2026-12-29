@@ -84,6 +84,56 @@ class DeferredTests(unittest.TestCase):
             time.sleep(.001)
         self.assertTrue(predicate())
 
+    def enable_prepared(self):
+        self.instance['damage']=dict(owner_epoch=3,revision=7,qualified=1,family=0)
+        self.reader.game_root=self.folder
+        self.reader.origins[7].update(model_filename='assets/models/test/test.mod',
+                                      prepared_model=('assets/models/test/test.mod','f'*64,0))
+        self.worker.library.selection=NS(library=NS(marker=self.folder/'selected.json'),damage={'index':{}})
+        self.gate.set()
+
+    def test_first_valid_family_prefers_library_even_without_prepared_geometry(self):
+        from deferred_library import Binding
+        self.enable_prepared()
+        self.worker.library.selection=None
+        del self.reader.origins[7]['prepared_model']
+        fake=NS(uv=[[.1,.2]]*3,regions=[0]*3,stats={'accepted':1},payload={'lookup':'a'*64})
+        with patch('deferred_library.resolve',return_value=Binding('test',0,0,'source','layout','atlas')), \
+                patch('deferred_library.stage',return_value=fake):
+            self.until(lambda:self.channel.guard()>=4)
+            self.assertFalse(self.started.is_set())
+            self.assertEqual(self.worker.notified,1)
+            self.assertIn(7,self.worker.library.maps)
+
+    def test_prepared_hit_publishes_base_without_racing_the_ordinary_fitter(self):
+        from deferred_library import Binding
+        self.enable_prepared()
+        release=threading.Event()
+        self.addCleanup(release.set)
+        active=threading.Event()
+        def lookup(*args,**kw):
+            active.set()
+            release.wait(4)
+            return Binding('test',0,0,'source','layout','atlas')
+        fake=NS(uv=[[.1,.2]]*3,regions=[0]*3,stats={'accepted':1},payload={'lookup':'a'*64})
+        with patch('deferred_library.resolve',side_effect=lookup),patch('deferred_library.stage',return_value=fake):
+            self.until(active.is_set)
+            self.assertIn(7,self.service.published)
+            for _ in range(10):self.service.poll()
+            release.set()
+            self.until(lambda:self.worker.prepared_binding(self.reader,7) is not None)
+            self.until(lambda:self.channel.guard()>=4)
+            self.assertFalse(self.started.is_set())
+            self.assertEqual(1,self.worker.notified)
+            self.assertEqual(1,self.worker.library.hits)
+
+    def test_prepared_miss_releases_ordinary_fitter(self):
+        self.enable_prepared()
+        with patch('deferred_library.resolve',return_value=None):
+            self.until(lambda:self.channel.guard()==4)
+        self.assertTrue(self.started.is_set())
+        self.assertEqual(1,self.worker.library.misses)
+
     def test_blocked_library_does_not_block_ordinary_surface_or_retirement(self):
         self.instance['damage']=dict(owner_epoch=3,revision=7,qualified=1,family=0)
         self.reader.game_root=self.folder

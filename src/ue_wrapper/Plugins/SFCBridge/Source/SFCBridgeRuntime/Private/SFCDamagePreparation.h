@@ -12,6 +12,7 @@ struct FSFCDamagePair {
 struct FSFCDamageLibrary {
     TArray<FSFCDamagePair> Pairs;
     TArray<FString> Unavailable;
+    int32 Prepared=0,Generated=0;
     double Seconds=0;
 };
 class FSFCDamagePreparation {

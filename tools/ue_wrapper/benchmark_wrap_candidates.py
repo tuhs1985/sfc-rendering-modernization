@@ -41,6 +41,31 @@ class ExtendedLimits(ctypes.Structure):
                 ('PeakProcessMemoryUsed', ctypes.c_size_t), ('PeakJobMemoryUsed', ctypes.c_size_t)]
 
 
+class JobAccounting(ctypes.Structure):
+    _fields_ = [(name, ctypes.c_int64) for name in ('user', 'kernel', 'period_user', 'period_kernel')]
+    _fields_ += [(name, wintypes.DWORD) for name in ('faults', 'total', 'active', 'terminated')]
+
+
+def drain_children(kernel, job):
+    # KILL_ON_JOB_CLOSE initiates exit but may leave the inherited log handle
+    # open after the last job handle closes. Keep the job queryable until empty.
+    info = JobAccounting()
+    deadline = time.monotonic() + 5
+    stopping = False
+    while True:
+        if not kernel.QueryInformationJobObject(job, 1, ctypes.byref(info), ctypes.sizeof(info), None):
+            raise ctypes.WinError(ctypes.get_last_error())
+        if not info.active:
+            return
+        if not stopping:
+            if not kernel.TerminateJobObject(job, 98):
+                raise ctypes.WinError(ctypes.get_last_error())
+            stopping = True
+        if time.monotonic() >= deadline:
+            raise TimeoutError('Experiment descendants still hold the job')
+        time.sleep(.01)
+
+
 def windows_api():
     kernel = ctypes.WinDLL('kernel32', use_last_error=True)
     psapi = ctypes.WinDLL('psapi', use_last_error=True)
@@ -48,6 +73,7 @@ def windows_api():
     kernel.CreateJobObjectW.restype = wintypes.HANDLE
     kernel.SetInformationJobObject.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
     kernel.AssignProcessToJobObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
+    kernel.QueryInformationJobObject.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD, ctypes.c_void_p]
     kernel.TerminateJobObject.argtypes = [wintypes.HANDLE, wintypes.UINT]
     kernel.CloseHandle.argtypes = [wintypes.HANDLE]
     kernel.CreateToolhelp32Snapshot.argtypes = [wintypes.DWORD, wintypes.DWORD]
@@ -226,6 +252,7 @@ def run_case(command, log_path, *, timeout=60., extra_private=1024**3,
             result['peak_working_set_bytes'] = peak_working
             result['peak_private_above_baseline'] = None if baseline is None else max(0, peak_private-baseline)
             result['new_output_bytes'] = final_growth
+            drain_children(kernel, job)
             result['peak_note'] = 'Process lifetime peaks include startup; baseline subtraction is not exact stage allocation.'
     finally:
         kernel.CloseHandle(job)  # Stops any descendants even after root normal exit.

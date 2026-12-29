@@ -15,6 +15,7 @@ struct SourceTimingFixture {
  sfc_calibration::Reader source;bool enabled=false;
  bool liveEnabled=false,rebindFixture=false,lateAssetFixture=false;live_owner::Source live;multi_scene::Source cohort;std::vector<live_owner::Row> rows;
  DWORD ueViewportPhase=0;bool ueViewportFixture=false;
+ DWORD ueZoomStep=0;
  DWORD ueCohortPhase=0; // Standalone fixture-owned progress; never an injected-game cadence.
  bool effectFixture=false,damageFixture=false;
  SourceTimingFixture(){
@@ -89,6 +90,14 @@ struct SourceTimingFixture {
       wchar_t ueFixture[2]{};const bool phased=GetEnvironmentVariableW(L"SFC_UE_NATIVE_FIXTURE_PHASES",ueFixture,2)==1&&ueFixture[0]==L'1';
       const auto delivered=phased?static_cast<DWORD>(InterlockedCompareExchange(&reinterpret_cast<native_gate::Store*>(base+native_gate::Offset)->header.commits,0,0)):0;
       auto turn=sfc_scene::identity();const float angle=phased?(delivered<20?0.f:float(delivered-20)*.025f):float(frame%600)*.002f;turn[0]=turn[10]=cosf(angle);turn[2]=sinf(angle);turn[8]=-sinf(angle);
+      wchar_t zoom[2]{};
+      if(phased&&GetEnvironmentVariableW(L"SFC_UE_FIXTURE_ZOOM",zoom,2)==1&&zoom[0]==L'1'){
+       // Vary camera distance as one rigid rig. Use the same anchor for all owners.
+       sfc_scene::Matrix anchorWorld{};memcpy(anchorWorld.data(),rows[0].data()+8,64);
+       const auto camera=sfc_scene::multiply(view,anchorWorld);
+       const float amount=.22f*(1.f-cosf(float(ueZoomStep)*.105f));
+       view[11]-=camera[11]*amount;memcpy(row.data()+49,view.data(),64);
+      }
       world=sfc_scene::multiply(world,turn);world[3]+=sinf(angle)*.1f;memcpy(row.data()+8,world.data(),64);
       if(phased&&delivered>=40){view[3]+=.25f*sinf(float(delivered-40)*.1f);memcpy(row.data()+49,view.data(),64);}
       auto screen=sfc_scene::identity();float viewport[6]{};memcpy(viewport,row.data()+83,24);screen[0]=viewport[4];screen[5]=-viewport[5];screen[3]=viewport[0]+viewport[4];screen[7]=viewport[1]+viewport[5];

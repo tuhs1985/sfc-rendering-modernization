@@ -1,5 +1,6 @@
 """Explicit read-only UE backend service; no Remix preparation or game output."""
 import ctypes as C
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -18,6 +19,7 @@ from owner_rebind import fnv
 def source_environment(inherited,session,source,game):
     prefixes=('SFC_REMIX_','SFC_D3D9_','SFC_NATIVE_','SFC_LIGHT_','SFC_REPLACEMENT_','SFC_DAMAGE_','SFC_BREAK_','SFC_PERSISTENT_','SFC_LIFECYCLE_')
     env={key:value for key,value in inherited.items() if not key.startswith(prefixes)}
+    env.pop('SFC_UE_STAGE_TRACE',None)  # Only an explicit checkout may opt in.
     env.update(SFC_REMIX_RETURN_SESSION=session,SFC_REMIX_EXPECTED_IMAGE=str(game),SFC_REMIX_PRELOAD_REQUIRED='1',
         SFC_REMIX_CALIBRATION_SCENE=source,SFC_PLAY_SESSION='1',SFC_PIPELINE_MODE='performance',
         SFC_D3D9_SOURCE_TIMING='1',SFC_D3D9_LIVE_TIMING='1',SFC_PERSISTENT_SCENE='1',SFC_D3D9_MULTISCENE='1',
@@ -27,32 +29,53 @@ def source_environment(inherited,session,source,game):
 
 
 def supports_image_pack(executable):
+    from runtime_context import CONTEXT
+    if CONTEXT.release and CONTEXT.package_root.name=='SFCUE':
+        from release_manifest import load, verified_role
+        manifest=load(CONTEXT.package_root)
+        return Path(executable).resolve()==verified_role(CONTEXT,manifest,'renderer')
     windows=Path(executable).resolve().parent
     if windows.parts[-3:]==('SFCUEWrapper','Binaries','Win64'):
         windows=windows.parents[2]
     receipt=windows.parent.parent/'build-receipt.json'
     try:
         build=json.loads(receipt.read_text(encoding='utf-8-sig'))
-        return (isinstance(build,dict) and build.get('image_pack_version')==1
-                and isinstance(build.get('package'),str) and Path(build['package']).resolve()==windows)
+        if not isinstance(build,dict) or build.get('image_pack_version')!=1:
+            return False
+        if 'renderer_sha256' not in build:
+            # Older development receipts are valid only at their original location.
+            return isinstance(build.get('package'),str) and Path(build['package']).resolve()==windows
+        if windows.parts[-2:]!=('package','Windows'):
+            return False
+        binary=windows/'SFCUEWrapper/Binaries/Win64'
+        name='SFCUEWrapper-Win64-Shipping.exe' if build.get('configuration','Shipping')=='Shipping' else 'SFCUEWrapper.exe'
+        direct=binary/name
+        if Path(executable).resolve() not in (windows/'SFCUEWrapper.exe',direct):
+            return False
+        with direct.open('rb') as stream:
+            return hashlib.file_digest(stream,'sha256').hexdigest()==build['renderer_sha256']
     except (OSError,ValueError):
         return False
 
 
 class SourceService:
     surfaces=None
+    triangles=None
 
     def __init__(self,receiver,game,pid,folder,executable,*,environment=None):
         from appearance_profile import snapshot_from_environment
         self.appearance_snapshot=snapshot_from_environment(environment if environment is not None else os.environ,folder)
-        self.receiver=receiver;self.reader=SourceReader(receiver,game,pid)
+        from curved_layout import root as layout_root
+        from prepared_materials import open_selected
+        enhancements=open_selected(layout_root().parents[1])
+        self.receiver=receiver;self.reader=SourceReader(receiver,game,pid,enhancements=enhancements)
         self.reader.enable_background()
         self.reader.enable_native_checksums()
         self.folder=Path(folder);self.folder.mkdir(exist_ok=True)
         from appearance_profile import load as load_appearance
-        self.publisher=DefinitionPublisher(self.folder/'definitions',deferred_surface=True,
-            packed_images=supports_image_pack(executable),
-            appearance=load_appearance(self.appearance_snapshot) if self.appearance_snapshot else None)
+        appearance=load_appearance(self.appearance_snapshot) if self.appearance_snapshot else None
+        self.publisher=DefinitionPublisher(self.folder/'definitions',deferred_surface=True,enhancements=enhancements,
+            packed_images=supports_image_pack(executable),appearance=appearance)
         if self.publisher.deferred_surface:
             self.surfaces=DeferredSurface(self.publisher,self.reader.session)
         self.process=None;self.executable=Path(executable);self.published=set();self.last=None
@@ -60,13 +83,18 @@ class SourceService:
         self.damage_manifest=None
         if (environment or {}).get('SFC_DAMAGE_TEXTURES')=='1':
             from damage_resources import manifest
-            self.damage_manifest=manifest(game,self.folder)
+            from prepared_damage import references
+            refs=references(enhancements.snapshot,appearance['values']) if enhancements and appearance else None
+            self.damage_manifest=manifest(game,self.folder,prepared=refs)
         if self.damage_manifest and self.publisher.surface:
             # Names only at startup. The optional surface worker derives the
             # artwork footprint lazily; base definitions never wait for it.
             self.publisher.surface.set_manifest(self.damage_manifest)
         self.definition_jobs=PreparationPool(1);self.discarded_definitions=set()
         self.definition_queue={}
+        if any((environment or {}).get(k)=='1' for k in ('SFC_UE_TRIANGLE_COVERAGE','SFC_UE_LIVE_AA')):
+            from triangle_geometry import GeometryPool
+            self.triangles=GeometryPool(self.reader.session,self.reader.source_pid)
 
     def arguments(self):
         args=[str(self.executable),'-windowed','-ResX=1280','-ResY=800','-nosound','-nolog',
@@ -81,6 +109,8 @@ class SourceService:
         if channel:
             if not getattr(self,'appearance_snapshot',None):raise ValueError('Live appearance requires a launch profile')
             args.append(f'-SFCAppearanceLive={channel}')
+        if getattr(self,'environment',None) and self.environment.get('SFC_UE_PLAYER')=='1':
+            args.extend([f'-UserDir={self.folder / "user"}','-unattended','-nosplash','-NoCrashDialog'])
         return args+[f'-SFCAsset_{key}={value}' for key,value in asdict(getattr(self.reader,'asset_budget',DEFAULT_BUDGET)).items()]
     def start(self):
         self.process=subprocess.Popen(self.arguments(),env=self.environment,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
@@ -179,6 +209,7 @@ class SourceService:
         wire.publish(self.receiver.channel,revision,packet)
         if self.surfaces:self.surfaces.catalogue[revision]=packet
         self.published.add(revision)
+        if self.triangles:self.triangles.submit(content,asset)
 
     def stop(self):
         self.receiver.channel.write(wire.OFFSET+32,struct.pack('<I',1))
@@ -186,13 +217,20 @@ class SourceService:
         # Stop jobs before receiver mapping/resource teardown. No worker owns IPC.
         self.definition_jobs.close()
         if self.surfaces:self.surfaces.close()
+        if self.triangles:self.triangles.close()
         self.reader.close()
         if self.process is not None and self.process.poll() is None:
             try:self.process.wait(timeout=10)
             except subprocess.TimeoutExpired:self.process.terminate();self.process.wait(timeout=5)
 
     def summary(self):
+        selected=getattr(self.reader,'enhancements',None)
         return dict(appearance_profile=str(self.appearance_snapshot) if self.appearance_snapshot else None,
+            packed_images=self.publisher.packed_images,
+            triangle_meshes=self.triangles.ready if self.triangles else 0,
+            triangle_failures=self.triangles.failed if self.triangles else 0,
+            enhancement_generation=selected.snapshot.key if selected else None,
+            enhancement_counts=dict(selected.counts) if selected else {},
                     source_frames=self.frames,definitions=len(self.published),assets=len(self.reader.assets),
             asset_budget=asdict(self.reader.asset_budget),
             original_images=len(self.reader.images),image_bytes=self.reader.image_bytes,asset_bytes=self.reader.asset_bytes,
@@ -206,6 +244,8 @@ class SourceService:
             definition_total_seconds=self.definition_jobs.total_seconds,
             definition_max_seconds=self.definition_jobs.maximum_seconds,
             surface_notifications=self.surfaces.notified if self.surfaces else 0,
+            atlas_hits=self.surfaces.library.hits if self.surfaces else 0,
+            atlas_misses=self.surfaces.library.misses if self.surfaces else 0,
             preload_errors=dict(getattr(self.surfaces,"preload_errors",{})),
             surface_failures=dict(self.surfaces.failures) if self.surfaces else {},
             surface_unqualified=dict(self.surfaces.unqualified) if self.surfaces else {},

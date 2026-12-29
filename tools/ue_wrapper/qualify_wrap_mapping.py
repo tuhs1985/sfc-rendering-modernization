@@ -71,16 +71,7 @@ def crossing():
                   tile_metres=tile,selection='forced diagnostic maximizing paint on both joined parts',min_component_painted_m2=best_score,painted_proxy_faces=len(patch),crossed_edges=len(crossed),corner_fit=corner['report'])
     (OUT/'mapping-check.json').write_text(json.dumps(report,indent=2));print(json.dumps({k:v for k,v in report.items() if k!='corner_fit'},indent=2));return 0
 
-def sample(atlas,uv,region):
-    pixel=uv*256-.5
-    selected=np.where(pixel[...,0]+pixel[...,1]<135,0,np.where(pixel[...,0]-pixel[...,1]<-13,1,2))
-    valid=(region>=0)&(selected==region)&(uv>=0).all(-1)&(uv<=1).all(-1)
-    low=np.floor(pixel).astype(int);frac=pixel-low
-    out=np.zeros((*uv.shape[:-1],atlas.shape[-1]))
-    for x,y in ((0,0),(0,1),(1,0),(1,1)):
-        w=(frac[...,0] if x else 1-frac[...,0])*(frac[...,1] if y else 1-frac[...,1])
-        out+=atlas[(low[...,1]+y)%256,(low[...,0]+x)%256]*w[...,None]
-    return out*valid[...,None]
+from layout_sampling import sample
 
 
 def textures():

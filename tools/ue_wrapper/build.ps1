@@ -1,10 +1,11 @@
 param(
-    [string]$Engine='C:/Project/Dependencies/UE_5.8',
+    [string]$Engine,
     [ValidateSet('Development','Shipping')][string]$Configuration='Development',
     [switch]$SkipEditor,
     [string]$OutputPath
 )
 $ErrorActionPreference='Stop'
+$Engine=& "$PSScriptRoot/resolve_engine.ps1" -Engine $Engine
 $root=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $project=Join-Path $root 'src/ue_wrapper/SFCUEWrapper.uproject'
 $projectRoot=Split-Path $project -Parent
@@ -46,6 +47,8 @@ if(!$SkipEditor) {
 Run (Join-Path $Engine 'Engine/Build/BatchFiles/RunUAT.bat') @('BuildCookRun',"-project=$project",'-noP4','-platform=Win64',"-clientconfig=$Configuration",'-build','-cook','-map=/Game/BridgeMap','-stage','-pak','-iostore','-archive',"-archivedirectory=$output/package",'-unattended','-utf8output','-nocompileeditor','-UbtArgs=-MaxParallelActions=1 -NoUBA',"-AdditionalCookerOptions=$shaderLimit") (Join-Path $output 'package.log')
 if(Select-String (Join-Path $output 'package.log') -Pattern 'Failed to compile Material' -Quiet) { throw 'Material cook failed.' }
 if(($sourceHashes | ConvertTo-Json -Compress) -cne ((Source-Hashes) | ConvertTo-Json -Compress)) { throw 'Source changed during build; re-run before qualification.' }
-$receipt=@{ image_pack_version=1; engine=$version; configuration=$Configuration; project=$project; package="$output/package/Windows"; source=(git -C $root rev-parse HEAD); source_hashes=$sourceHashes; local_changes=(git -C $root status --short) }
+$rendererName=if($Configuration -eq 'Shipping'){'SFCUEWrapper-Win64-Shipping.exe'}else{'SFCUEWrapper.exe'}
+$rendererHash=(Get-FileHash -LiteralPath "$output/package/Windows/SFCUEWrapper/Binaries/Win64/$rendererName" -Algorithm SHA256).Hash.ToLowerInvariant()
+$receipt=@{ renderer_sha256=$rendererHash; image_pack_version=1; engine=$version; configuration=$Configuration; project=$project; package="$output/package/Windows"; source=(git -C $root rev-parse HEAD); source_hashes=$sourceHashes; local_changes=(git -C $root status --short) }
 $receipt | ConvertTo-Json -Depth 6 | Set-Content (Join-Path $output 'build-receipt.json') -Encoding utf8
 Write-Host "UE package: $output/package/Windows/SFCUEWrapper.exe"

@@ -29,6 +29,14 @@ int main(){try{
     auto admitted=[&](const sfc_ue_export::Packet& packet){return qualifies_cohort(packet,a,f,t,asset,owner,out);};
     need(admitted(p)&&out.count==1&&out.members[0].owner==4&&out.anchor==3,"Sparse subset with omitted anchor rejected");
     need(native_cohort::valid(out,a.session.data()),"Derived native proof invalid");
+    auto shifted=p;shifted.flags|=sfc_ue_export::Comparison;
+    need(!admitted(shifted),"Comparison without shift accepted");
+    shifted.comparisonViewX=-2.5f;
+    need(admitted(shifted)&&out.comparisonViewX==-2.5,"Lost comparison camera offset");
+    out.comparisonViewX=-5;
+    need(!native_cohort::valid(out,a.session.data()),"Tampered offset accepted");
+    shifted.flags=p.flags;
+    need(!admitted(shifted)&&admitted(p)&&out.comparisonViewX==0,"Comparison shift leaked into replacement");
     need(!qualifies(p,a,f,t),"Cohort packet broadened player-only admission");
     auto bad=p;sfc_ue_export::include(bad.members,2);need(!admitted(bad),"Missing member asset silently accepted");
     bad=p;sfc_ue_export::include(bad.members,3);need(!admitted(bad),"Out-of-frame member accepted");

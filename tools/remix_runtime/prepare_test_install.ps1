@@ -2,7 +2,7 @@
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $source='C:\Games\Taldren Software Inc\Starfleet Command Orion Pirates'
-$target='C:\Project\SFC-Remix-Return-Test'
+$target='C:\Project\SFC Modernization\SFC-Remix-Return-Test'
 $out=Join-Path $root 'artifacts/remix-runtime/test-install'
 $clientHash='4D65761D7DD69EF1504070261B81E9C200C0AF18105033E1C4D2222C62320C29'
 if((Get-FileHash (Join-Path $source 'StarFleetOP.exe')).Hash -ne $clientHash){throw 'Accepted client baseline mismatch'}

@@ -1,35 +1,65 @@
 # UE appearance window and calibration
 
+## Start with Play
+
+UE draws ships directly into the shared output for SFC. There is no separate
+UE gameplay window by default. The appearance controls and standalone inspector
+remain visible. For the optional [diagnostic window](DIAGNOSTICS.md#ue-gameplay-window),
+use the development timing checkout.
+
+The development launcher lives in the repository. The internal player build
+uses `SFCUE/SFCUE-Configure.exe` beside a separate supported game copy. See
+the [private staging and recovery guide](UE_PLAYER.md) for what was verified.
+
+Use Ctrl+1 through Ctrl+4 to switch between **Play**, **Enhancements**,
+**Mods** and **Advanced**. Play shows the installed copy, profile, active
+selection and pending mod changes. Advanced retains the calibration controls.
+**Launch SFC** uses current edits for that session. Only **Save** and **Save
+As** write a profile. First run can use defaults without building anything.
+
 ## Illumination → Breakup
 
 Enable **Power failure on breakup** to surge and flicker existing hull lights on UE fragments. Default off. Peak brightness multiplies calibrated ship emission (default 2.5×). Flicker rate sets irregular changes per second (6). Blackout deadline sets the latest shutdown (2.5 s). Different maps can go dark earlier. Damage heat stays independent. Master emission still controls both. The clock follows debris movement, so a stationary piece alone can hold its phase. Use the separate Progressive-01 breakup profile for checkout. Save explicitly to retain live changes.
 
 
-This is the development configure-and-launch tool for the UE wrapper, not a new
-Remix alpha release. It uses the existing verified SFC copy and replacement path.
-The starting Lit profile is adjustable, not a sponsor-approved SFC appearance match.
-
 ## Prepared damage library
 
-Select a saved profile using **Surface stamps** and open **Damage projection**. Under **Prepared damage**, choose **Progressive 01 (12 stamps)** and **FCA + Lyran PF**, then **Prepare & enable library**. Wait for the selected summary before launching. Preparation reads saved values. Save layout edits first. Preparation writes beneath `artifacts/ue-foundation/data/curved-layouts/v2-library`. The ordinary curved controls manage the separate v1 fallback. At startup the window selects the saved profile associated with the prepared library if it still exists. Disabling the library restores the usual default startup on the next launch.
+1. In **Advanced**, select **Surface stamps** for damage projection.
+   Choose a saved profile or use **Save As** for a new one. A build uses
+   saved settings. Unsaved edits remain available for this session.
+2. Optionally select material mods in **Mods**. Put higher priority entries
+   last. Review conflicts or choose **No mods**. Changes take effect on build.
+3. Open **Enhancements**. Choose the artwork, ships and one to four layouts.
+   The checked pilot used **Progressive 01 (12 stamps)**, **FCA + Lyran PF**
+   and two layouts. **Estimate size** runs without a profile.
+4. Choose **Build enhancements**. Follow model results and phase totals.
+   Cancel leaves the previous selection active. **Restore previous** verifies
+   and reselects the previous generation. **Disable** keeps the cache.
+5. Check the selection on **Play**. Start a new session for a changed library.
+   Repeating the build reuses valid assets. [Matching and fallback rules](contracts/UE_ENHANCEMENTS.md)
+   apply to ships, material tables, textures, surface layouts and fragments.
 
-**Original SFC** uses the original images. **Browse pack** accepts a custom pack.json. The UE sheet path supports up to 16 declared 256 x 256 cells with three tiers. Other sizes require conversion before UE delivery. With a registered relief.json, preparation includes DirectX normals, recessed shading from height and progressive scar ages. Each new location starts light. Scuffs remain separate. **Cancel** leaves the prior selection intact. **Disable library** clears the v2 selection and retains the cache. Restart a session to switch selections.
+At startup the launcher selects the profile associated with the prepared
+library when it still exists. The v1 curved proof controls in the development
+build remain separate. The pilot leaves the original artwork available.
+
+**Original SFC** uses the original images. **Browse pack** accepts a custom pack.json. The UE sheet path supports up to 16 declared 256 x 256 cells with three tiers. Other sizes require conversion before UE delivery. With a registered relief.json, preparation includes DirectX normals, recessed shading from height and progressive scar ages. Each new location starts light. Scuffs remain separate. **Cancel** leaves the prior selection intact. **Disable** clears the v2 selection and retains the cache. Restart a session to switch selections.
 
 **Entire roster** can take substantial time and several GB. The [offline roster check](runs/2026-12-15-codex-damage-roster.md) prepared 95 of 98 models with earlier artwork. Stations retain original artwork. Unsupported ships and ships awaiting a qualified layout can use ordinary damage. See the [release check](runs/2026-12-16-codex-progressive-release.md) for tested coverage.
 
 ## Optional curved damage
 
-In the appearance launcher, open **Damage → Damage projection**. Choose
+In the development launcher, open **Advanced → Damage → Damage projection**. Choose
 **Surface stamps** with the saved `surface-packing-proof-20261212.json`
 layout settings, then click **Prepare & enable**. The window shows progress
-and stays responsive. Wait for completion before **Save & Launch**. Use
+and stays responsive. Wait for completion before **Launch SFC**. Use
 **Disable** to return to ordinary stamps. Both actions apply to the next
 session and leave your saved profile alone. The selection is shared across
 profiles. Only matching geometry, layout settings and artwork use it.
 
 The buttons run [curved_damage.cmd](../tools/ue_wrapper/curved_damage.cmd)
 in the background. The command still accepts `prepare`, `disable` or `status`.
-Save & Launch never invokes preparation. Disabling keeps the files.
+Launch SFC never invokes preparation. Disabling keeps the files.
 
 This development proof uses retained FCA and FBCH packets, the verified cuts
 and the original damage atlas. It cannot generate arbitrary mod layouts yet.
@@ -44,11 +74,11 @@ data beside StarFleetOP.exe, in game assets or in saves.
 ## Open the window
 
 ```cmd
-cmd.exe /d /c call "C:\Project\SFC-Modernize Engine\tools\ue_wrapper\start_appearance_session.cmd"
+cmd.exe /d /c call "C:\Project\SFC Modernization\SFC-Modernize Engine\tools\ue_wrapper\start_appearance_session.cmd"
 ```
 
-The CMD builds/opens the small Windows Forms application using Windows .NET
-Framework. No Unreal Editor, browser UI or new GUI package is needed to use it.
+The CMD opens the published Windows Forms launcher. Developers rebuild it with
+`tools/ue_wrapper/publish_appearance_window.ps1` after a source change. No Unreal Editor, browser UI or new GUI package is needed to use it.
 The current development backend/Python and qualified UE package remain prerequisites.
 
 Choose a profile or edit the starting values. Sliders have practical spans and
@@ -56,7 +86,7 @@ numeric entries accept the full supported range; typed values are not silently
 clamped to the slider window. Irrelevant shape/position fields are disabled for
 the selected light type. Descriptions and native units accompany the controls.
 
-Save creates a named profile. Save & Launch freezes a unique validated copy,
+Save creates or updates a named profile. Launch SFC freezes a unique validated copy,
 requests UAC only if the launch needs elevation, then starts the familiar fleet
 replacement checkout. The selected profile is passed explicitly across elevation.
 Invalid settings fail before SFC starts. Cancelled elevation/failed launch removes
@@ -94,7 +124,7 @@ Existing timed diagnostic commands remain separately available.
 | Materials | Roughness, Specular, Metallic, Base Color RGB tint and adapter multiplier |
 | Roughness map | Generate Roughness Map, Map Strength, Black Level, White Level, Invert Map, Map Gamma |
 | Image | Fixed manual exposure with Exposure Compensation; Saturation, Contrast, Gamma, Gain, Offset |
-| Quality | Nearest or Bilinear source texture filtering |
+| Quality | Render Scale, 8× Geometry AA, SMAA, Texture Filtering and shadow settings |
 
 Directional intensity uses lux; Point/Spot/Rect use lumens. Positions and bearings
 use SFC world coordinates; geometry/light basis conversion is UE=(-SFC.Z,SFC.X,SFC.Y).
@@ -122,8 +152,8 @@ Launch without a profile also preserves that original path.
 
 Ambient occlusion, depth of field, lens flares, fringe, grain and vignette are
 explicitly disabled for calibration rather than inherited from UE defaults.
-Bloom, custom environment images, Lumen/GI/reflections, normal maps, mip filtering,
-AA, sharpening and supersampling remain unavailable. Ray-traced shadows and
+Bloom, custom environment images, temporal AA and sharpening remain outside this path.
+See the later lighting sections and ship quality controls for current options. Ray-traced shadows and
 original-map illumination were added after the first pass; see their sections.
 This is not proof of UE feature parity with Remix. Secondary activity requires
 captured flag0x20 and a resolved original image association; the explicit UE
@@ -194,7 +224,7 @@ CMD so its executable can rebuild; unsaved edits are not discarded by this updat
 
 ## Generated roughness maps
 
-In **Roughness map**, enable **Generate Roughness Map** and save/launch. It reuses
+In **Roughness map**, enable **Generate Roughness Map** and launch. It reuses
 the existing Remix-side worker function, not a new algorithm. Source diffuse images
 remain untouched; their encoded Rec709 luminance produces a separate linear data
 texture. UE applies its existing row/UV correction to that map too.
@@ -507,9 +537,8 @@ uses nine damage sample nodes; Hard-axis nine; Triplanar and Volumetric twenty-s
 graph counts, not a multiplier for total frame cost. Extra optional vertex UV
 data is 32 bytes per source corner before engine overhead (FCA: 611,520 bytes).
 
-Older profiles gain defaults in memory only. Opening the tool and live tuning do not auto-save. **Save & Launch explicitly
-saves the selected profile** before creating the working snapshot; use the separate
-comparison profile or Save As to retain an untouched calibration. This is an
+Older profiles gain defaults in memory only. Launch SFC freezes the current
+values in a temporary copy. Choose Save As to keep a separate calibration. This is an
 opt-in prototype awaiting visual acceptance, not a new default or universal BRK
 correspondence claim. [Implementation record](runs/2026-12-11-codex-damage-projection-implementation.md).
 
@@ -571,3 +600,17 @@ nothing. No new controls, altered density meaning or saved-profile migration.
 Current density1.5/size1.25 remains exactly unchanged; separate
 surface-packing-proof-20261212.json selects density2 only for visual comparison.
 [Measured coverage, cost and limits](runs/2026-12-12-codex-damage-packing.md).
+
+## Ship graphics quality
+
+**8× Geometry AA** smooths the ship’s outline against the background. Choose **On** to sample geometry at eight positions per pixel along the outline. Older builds call this **Triangle coverage**. Existing profiles keep their selection and profiles without the setting default to **Off**. Smoothing may take a few frames to appear while the mesh uploads. SFC effects, text and UI keep their original rendering.
+
+**SMAA** smooths detail inside the outline, including nacelles crossing the saucer. It defaults to **Off**. Try **Adaptive** for general smoothing or **Bends only** to keep lettering on flat hull panels sharper. Both AA controls work live in the development build. Keep the window open, change one setting at a time and wait for the applied message before comparing. Presets preserve both choices. See the [comparison and tests](runs/2026-12-22-internal-smaa.md).
+
+At **200% Render Scale** with **8× Geometry AA On** and **SMAA Adaptive**, the development renderer also smooths sharp folds such as the saucer bevel. It checks the depth on both sides of a fold and blends the original ship colours where the crossing is clear. This is automatic in replacement and side-by-side views. Changing either AA control live leaves this combination. There is no extra setting or ship preparation.
+
+To match the [offline comparison](runs/2026-12-22-ship-detail.md), open **Advanced → Rendering → Quality**. Choose **High**, then set **Texture Filtering** to **Anisotropic 16x** and **8× Geometry AA** to **On**. The preset changes to **Custom** and the scale stays at **150%**. Choose **Launch SFC** without saving. This uses a temporary snapshot and requires no ship preparation. For a direct comparison, switch only **8× Geometry AA** to **Off**.
+
+In Advanced → Rendering → Quality choose a preset before launch. Performance retains 100% and Original. Balanced uses 125% and 4× anisotropic, High uses 150% and 8×, Ultra uses 200% and 16×. Adjust either control for a custom combination, including trilinear. Presets leave all lighting, damage and shadow calibration values alone. Existing profiles default to Performance. Use Save As to keep a separate profile.
+
+Render scale applies to replacement ships, with spatial edge smoothing above 100%. It increases both axes. Ultra can quadruple the pixels across the capture and return chain. Hull filtering uses texture mip levels for lit ship colour, illumination and roughness. Original uses the existing texture filter. Numeric damage lookups never use filtered mip levels. Scale and filtering changes apply at the next launch and do not require ship preparation.

@@ -2,6 +2,12 @@
 
 These instructions apply to the entire repository.
 
+## Workspace placement
+
+- Keep new SFC Modernization projects, experiments, test copies and backups under `C:\Project\SFC Modernization`. Use the repository's ignored `artifacts` area for routine outputs and the workspace's Testing, Art, Archive, References and Legacy folders for separate local material. Do not scatter new sibling folders under `C:\Project`.
+- Leave other projects, including SFC2 decomp, its WSL and work directories, the Blender plugin and shared Blender MCP installation in their own locations. Discover installed applications in place. Keep private reference material outside the public repository.
+- Resolve development paths from the workspace where possible. Preserve strict copied-game checks and keep user settings independent of path migrations.
+
 ## Start here
 
 - Use [CONTRIBUTING.md](CONTRIBUTING.md) for Git/documentation conventions, [the repository map](docs/REPOSITORY_MAP.md) for current file ownership, and [the migration roadmap](docs/REPOSITORY_MIGRATION.md) for separately scoped future moves. Classification does not authorize relocation or deletion.

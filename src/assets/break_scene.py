@@ -5,9 +5,9 @@ from pathlib import Path
 from mesh_decode import _decode_mesh,STRIDE
 
 
-def decode_runtime_piece(packet,references,*,checksum=None):
+def decode_runtime_piece(packet,references,*,checksum=None,prepared=None):
     """Dedicated live admission. Native child/partition evidence is mandatory."""
-    data=_decode_mesh(packet,references,checksum=checksum,origin=0x0042EA92)
+    data=_decode_mesh(packet,references,checksum=checksum,origin=0x0042EA92,prepared=prepared)
     h=data['header'];meta=data['refs'].get('break_piece')
     required={'schema','owner_epoch','parent_owner_epoch','index','piece_count','first','count','total','primary_base'}
     if not isinstance(meta,dict) or set(meta)!=required or meta['schema']!='sfc.break.piece.v1':
@@ -36,13 +36,13 @@ def decode_runtime_piece(packet,references,*,checksum=None):
     return data
 
 
-def decode_runtime_mesh(packet,references,*,checksum=None,allow_break=False,max_bytes=STRIDE):
+def decode_runtime_mesh(packet,references,*,checksum=None,allow_break=False,max_bytes=STRIDE,prepared=None):
     from mesh_decode import decode_mesh
     if allow_break and len(packet)>=256 and struct.unpack_from('<I',packet,13*4)[0]==0x0042EA92:
-        return decode_runtime_piece(packet,references,checksum=checksum)
+        return decode_runtime_piece(packet,references,checksum=checksum,prepared=prepared)
     # Enabling indexed-piece observation must not reduce the negotiated budget
     # for intact models. Dedicated piece admission keeps its partition bounds.
-    return decode_mesh(packet,references,checksum=checksum,max_bytes=max_bytes)
+    return decode_mesh(packet,references,checksum=checksum,max_bytes=max_bytes,prepared=prepared)
 
 
 

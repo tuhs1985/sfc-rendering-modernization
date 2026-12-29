@@ -85,7 +85,7 @@ bool SFCAcceptLiveAppearance(const FString& Text){
             if(F.Type=='b')return A.Bool(Key)==B.Bool(Key);
             return A.Choice(Key)==B.Choice(Key);
         };
-        const bool Locked=Key.StartsWith(TEXT("damage_surface_"))||(Initial.Choice(TEXT("damage_projection_mode"))==TEXT("Surface stamps")&&Key.StartsWith(TEXT("damage_projection_")))||Key==TEXT("shading")||Key==TEXT("damage_projection_mode")||Key.StartsWith(TEXT("damage_feather_"))||Key.StartsWith(TEXT("damage_roughness_"))||Key.StartsWith(TEXT("roughness_map_"))||
+        const bool Locked=Key.StartsWith(TEXT("quality_"))||Key.StartsWith(TEXT("damage_surface_"))||(Initial.Choice(TEXT("damage_projection_mode"))==TEXT("Surface stamps")&&Key.StartsWith(TEXT("damage_projection_")))||Key==TEXT("shading")||Key==TEXT("damage_projection_mode")||Key.StartsWith(TEXT("damage_feather_"))||Key.StartsWith(TEXT("damage_roughness_"))||Key.StartsWith(TEXT("roughness_map_"))||
             (Key==TEXT("roughness")&&Initial.Bool(TEXT("roughness_map_enabled")));
         if(Locked&&!Equal(Candidate,Initial))return false;
         if(Equal(Candidate,SFCAppearance()))continue;

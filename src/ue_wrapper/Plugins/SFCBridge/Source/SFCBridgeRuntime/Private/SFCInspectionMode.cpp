@@ -81,6 +81,8 @@ void ASFCInspectionMode::Fail(const FString& Why) {
     }
     FPlatformMisc::RequestExitWithStatus(false,2);
 }
+namespace { constexpr float NativeProbeHz=360.f; }
+
 void ASFCInspectionMode::BeginPlay() {
     Super::BeginPlay(); Started=FPlatformTime::Seconds(); FString Input,Error;
     if(!SFCAssetBudget().Valid){Fail(TEXT("Invalid source preparation budget"));return;}
@@ -174,6 +176,20 @@ void ASFCInspectionMode::BeginPlay() {
                     DisabledWorldViewport=GEngine->GameViewport;
                     PreviousWorldRenderingDisabled=GEngine->GameViewport->bDisableWorldRendering;
                     GEngine->GameViewport->bDisableWorldRendering=true;
+                }
+                // Only the timed standalone bridge has this switch. Limit idle
+                // viewport work between source updates, never the native gate.
+                if(Diagnostics&&NativeCohort&&NativeReplacement&&GEngine&&
+                   FParse::Param(FCommandLine::Get(),TEXT("RenderOffscreen"))&&
+                   FParse::Param(FCommandLine::Get(),TEXT("SFCPaceOffscreen"))){
+                    const float Prior=GEngine->GetMaxFPS();
+                    if(Prior<=0.f||Prior>NativeProbeHz){
+                        PreviousOffscreenMaxFPS=Prior;
+                        GEngine->SetMaxFPS(NativeProbeHz);
+                    }
+                    IFileManager::Get().MakeDirectory(*OutputDirectory,true);
+                    FFileHelper::SaveStringToFile(FString::Printf(TEXT("previous=%g effective=%g"),Prior,GEngine->GetMaxFPS()),
+                        *(OutputDirectory/TEXT("offscreen-pacing.txt")));
                 }
             }
         }else if(!LiveSource->Start(SourceMap,Pid,SourceOwner,SourceRevision,Model,Source,Error)){Fail(Error);return;}
@@ -486,5 +502,8 @@ void ASFCInspectionMode::EndPlay(const EEndPlayReason::Type Reason) {
     if(SceneWorld) SceneWorld->Stop(); SceneWorld=nullptr;
     if(auto* Viewport=DisabledWorldViewport.Get())Viewport->bDisableWorldRendering=PreviousWorldRenderingDisabled;
     DisabledWorldViewport.Reset();
+    if(PreviousOffscreenMaxFPS.IsSet()&&GEngine&&GEngine->GetMaxFPS()==NativeProbeHz)
+        GEngine->SetMaxFPS(PreviousOffscreenMaxFPS.GetValue());
+    PreviousOffscreenMaxFPS.Reset();
     Super::EndPlay(Reason);
 }

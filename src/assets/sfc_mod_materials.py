@@ -29,13 +29,31 @@ def inspect(path,lod=0):
     if not 0<=lod<len(variants):
         raise ValueError('Unknown LOD')
     mesh=variants[lod]
-    mats,strings=tables(raw)
+    return describe(path, raw, mesh, lod, len(variants))
+
+
+def texture_files(path):
+    """Resolve texture names using this model's siblings only."""
     files=defaultdict(list)
     for file in path.parent.iterdir():
         if (file.suffix.lower() in ('.bmp','.png','.jpg','.jpeg','.tga','.dds') and
                 file.is_file() and file.resolve().parent==path.parent):
             for key in (file.name,file.stem):
                 files[key.casefold()].append(file)
+    return files
+
+
+def binding(files,name,offset,sibling=False):
+    hits=files[name.casefold()]
+    path=(hits[0].name if sibling else str(hits[0])) if len(hits)==1 else None
+    return dict(name=name,offset=offset,path=path,
+                status='resolved' if len(hits)==1 else 'ambiguous' if hits else 'missing')
+
+
+def describe(path, raw, mesh, lod, levels):
+    """Use an already checked model or a decoded, labelled BRK level."""
+    mats,strings=tables(raw)
+    files=texture_files(path)
 
     def texture(offset):
         idx=unpack_from('<I',mats,offset)[0]
@@ -45,9 +63,7 @@ def inspect(path,lod=0):
         name=strings[idx:end].decode('cp1252')
         if not name or name in ('.','..') or PureWindowsPath(name).name!=name or ':' in name:
             raise ValueError('Invalid local texture name')
-        hits=files[name.casefold()]
-        return dict(name=name,offset=idx,path=str(hits[0]) if len(hits)==1 else None,
-                    status='resolved' if len(hits)==1 else 'ambiguous' if hits else 'missing')
+        return binding(files,name,idx)
 
     counts=Counter(group for group,_ in mesh.polygons)
     rows=[]
@@ -65,5 +81,5 @@ def inspect(path,lod=0):
         pos+=size
     if not counts or max(counts)>=len(rows):
         raise ValueError('Missing polygon material')
-    return dict(model=str(path),lod=lod,levels=len(variants),materials=rows,
+    return dict(model=str(path),lod=lod,levels=levels,materials=rows,
                 points=mesh.points,corners=mesh.corners,polygons=mesh.polygons)

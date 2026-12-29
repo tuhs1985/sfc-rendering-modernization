@@ -1,6 +1,6 @@
 """Experimental offline size ceiling and local coverage repair for ship artwork."""
 import numpy as np
-import damage_benchmark as b
+import layout_metrics as b
 import damage_repack as pack
 import damage_spacing as spacing
 import damage_exterior as e

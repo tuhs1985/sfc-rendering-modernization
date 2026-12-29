@@ -5,9 +5,9 @@ from math import dist
 from time import perf_counter
 
 import numpy as np
-import damage_benchmark as b
+import layout_metrics as b
 import damage_spacing as s
-import roster_census as rc
+import layout_inputs as rc
 
 
 def coarsen(ids,weights):
@@ -85,8 +85,8 @@ def sparse(ids,bary,marks):
     return pairs
 
 
-def batch(xyz,view,marks,levels=0):
-    ids,weights = zip(*b.samples(xyz,view))
+def batch(xyz,view,marks,levels=0,*,project=b.samples):
+    ids,weights = zip(*project(xyz,view))
     lengths = list(map(len,ids))
     ids,weights = np.concatenate(ids),np.concatenate(weights)
     for _ in range(levels):

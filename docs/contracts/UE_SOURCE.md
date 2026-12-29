@@ -841,3 +841,12 @@ owners and a 3000 ms passive lead. First commit from fixture start was
 5281 ms loose and 4031 ms packed. Six owners sharing the packed FCA took
 4656 ms. Each trial produced 60 commits with no invalid, partial or post-first
 misses. Single trials with a fixed lead do not establish live load time.
+
+### Prepared asset selection — December 19
+
+The [enhancement reader](UE_ENHANCEMENTS.md) can supply verified arrays,
+materials, images and damage data before upload. Live packet validation and
+owner admission remain mandatory. The [local prepared damage descriptor](../D3D9_INTERFACE_CONTROL.md#optional-prepared-ue-inputs--december-19)
+is optional. An older consumer can still decode the original files.
+[Standalone comparisons](../runs/2026-12-19-enhancement-preparation.md#53e-prepared-consumption)
+separate reuse from measured readiness.

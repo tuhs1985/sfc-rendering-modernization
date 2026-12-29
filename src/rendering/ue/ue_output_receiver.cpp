@@ -1,3 +1,4 @@
+#include "ue_spatial.h"
 // UE backend receiver worker. No SFC hooks or CPU pixel transport.
 // Optional bounded staging files belong only to standalone qualification.
 #include "ue_export_channel.h"
@@ -39,6 +40,8 @@ struct Receiver {
     } slots[2];
     uint64_t readyHandle=0,ackHandle=0,luid=0,lastFence=0;
     unsigned diagnosticsWritten=0;
+    std::ofstream timing;
+    unsigned timingRows=0;
     std::filesystem::path diagnosticFolder;
     bool replay=false;
     std::wstring fixture;
@@ -56,6 +59,14 @@ struct Receiver {
         normalizer=std::make_unique<sfc_ue_output::Normalizer>(device.Get());
         if(gamePool)gameOutput=std::make_unique<sfc_ue_game::Writer>(allowReplay);
         if(!output.empty())std::filesystem::create_directories(output);
+        wchar_t folder[1024]{};
+        const DWORD count=GetEnvironmentVariableW(L"SFC_UE_STAGE_TRACE",folder,1024);
+        if(gamePool&&count&&count<1024){
+            timing.open(std::filesystem::path(folder)/L"receiver-timing.csv",std::ios::app);
+            LARGE_INTEGER freq{};QueryPerformanceFrequency(&freq);
+            if(timing.tellp()==std::streampos(0))timing<<freq.QuadPart<<'\n';
+            else timing.close();
+        }
     }
     void duplicate(uint64_t handle,wire::Handle& local){
         need(DuplicateHandle(parent.value,reinterpret_cast<HANDLE>(uintptr_t(handle)),GetCurrentProcess(),&local.value,0,FALSE,DUPLICATE_SAME_ACCESS),"Duplicate UE handle");
@@ -93,7 +104,7 @@ struct Receiver {
             hr(device->OpenSharedResource1(handle.value,IID_PPV_ARGS(&slot.sources[plane])),"Import UE raw plane");
         }
         slot.input=normalizer->bind_inputs(slot.sources[0].Get(),slot.sources[1].Get(),slot.sources[2].Get());
-        need(slot.input.width==p.width&&slot.input.height==p.height,"Imported raw extent differs");
+        need(slot.input.width==sfc_spatial::extent(p.width)&&slot.input.height==sfc_spatial::extent(p.height),"Imported raw extent differs");
         ID3D11Texture2D* images[3]{};
         for(unsigned plane=0;plane<3;++plane){
             D3D11_TEXTURE2D_DESC d{};d.Width=p.target_width;d.Height=p.target_height;
@@ -116,20 +127,35 @@ struct Receiver {
         if(fixture==L"slow-read")Sleep(50); // Explicit test worker only.
         if(fixture==L"crash-after-acquire")ExitProcess(7);
         need(!(p.flags&wire::Cohort)||gameOutput!=nullptr,"Cohort output requires independent native source qualification");
+        need(sfc_spatial::percent()==100||(gameOutput&&diagnosticFolder.empty()),"Spatial sampling requires game pool");
+        const bool trace=timing.is_open()&&timingRows<8192;
+        const auto received=trace?wire::now():0;
         admit(p);auto& slot=slots[p.slot];
+        // Observe the producer fence alongside the existing acknowledgement.
+        wire::Handle observed;
+        if(trace){
+            observed.value=CreateEventW(nullptr,FALSE,FALSE,nullptr);
+            if(observed.value&&FAILED(ready->SetEventOnCompletion(p.ready_value,observed.value)))observed.reset();
+        }
         hr(context->Wait(ready.Get(),p.ready_value),"GPU wait for paired UE capture");
         output_wire::Packet gamePacket{};game_output::Metadata gameMeta{};int gameSlot=-1;
         if(gameOutput&&gameOutput->admit(p,gamePacket,gameMeta))gameSlot=gameOutput->reserve(device.Get(),gamePacket,gameMeta,*normalizer);
         const bool rendered=!gameOutput||gameSlot>=0;
-        if(rendered)normalizer->draw(context.Get(),slot.input,gameOutput?gameOutput->target(unsigned(gameSlot)):slot.target,p.viewport_x,p.viewport_y,float(p.p22),float(sfc_ue_units::DepthNumerator(p.p23)),uint32_t(p.identity.owner_epoch),gameOutput?gameOutput->owner_table():nullptr);
+        if(rendered)normalizer->draw(context.Get(),slot.input,gameOutput?gameOutput->target(unsigned(gameSlot)):slot.target,sfc_spatial::origin(p.viewport_x),sfc_spatial::origin(p.viewport_y),float(p.p22),float(sfc_ue_units::DepthNumerator(p.p23)),uint32_t(p.identity.owner_epoch),gameOutput?gameOutput->owner_table():nullptr);
         if(fixture==L"hold-before-ack")Sleep(200);
         const bool selected=p.identity.output<=2||p.identity.output==lastOutput-1||p.identity.output==lastOutput;
         const bool dump=rendered&&!diagnosticFolder.empty()&&diagnosticsWritten<4&&selected;
         if(dump)for(unsigned plane=0;plane<3;++plane)context->CopyResource(staging[plane].Get(),gameOutput?gameOutput->image(unsigned(gameSlot),plane):slot.outputs[plane].Get());
         hr(context->Signal(ack.Get(),fixture==L"wrong-ack"?p.ack_value+100:p.ack_value),"GPU acknowledgement after normalization");context->Flush();
         hr(ack->SetEventOnCompletion(p.ack_value,event.value),"Arm receiver completion");
-        HANDLE waits[]{event.value,parent.value};
-        const DWORD completed=WaitForMultipleObjects(2,waits,FALSE,INFINITE);
+        HANDLE waits[]{event.value,parent.value,observed.value};
+        uint64_t renderReady=0;
+        DWORD completed=WaitForMultipleObjects(observed.value?3:2,waits,FALSE,INFINITE);
+        if(completed==WAIT_OBJECT_0+2){
+            renderReady=wire::now();
+            completed=WaitForMultipleObjects(2,waits,FALSE,INFINITE);
+        }
+        const auto acknowledged=trace?wire::now():0;
         if(completed==WAIT_OBJECT_0+1)return false;
         need(completed==WAIT_OBJECT_0&&ack->GetCompletedValue()!=UINT64_MAX&&ack->GetCompletedValue()>=p.ack_value,"Receiver GPU completion invalid");
 #if defined(SFC_OWNER_DIAGNOSTIC)
@@ -151,6 +177,13 @@ struct Receiver {
 #endif
         if(gameSlot>=0)gameOutput->publish(gameSlot,gamePacket,gameMeta);
         lastFence=p.ready_value;
+        if(trace&&gameSlot>=0){
+            const auto published=wire::now();
+            timing<<p.identity.frame<<','<<p.identity.sequence<<','<<p.identity.cohort<<','
+                  <<0<<','<<received<<','<<renderReady<<','<<acknowledged<<','
+                  <<published<<','<<p.identity.output<<'\n';
+            if(++timingRows%32==0)timing.flush();
+        }
         auto receipt=p;
         if(fixture==L"wrong-receipt"){receipt.identity.camera_pose++;wire::seal(receipt);}
         need(channel.complete(receipt),"Completed export receipt rejected");

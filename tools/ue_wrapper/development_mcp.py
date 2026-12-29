@@ -15,7 +15,7 @@ import socket
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[2]
-ENGINE = Path('C:/Project/Dependencies/UE_5.8')
+ENGINE = None  # Tests can supply an isolated editor.
 PORT = 18058
 URL = f'http://127.0.0.1:{PORT}/mcp'
 OUTPUT = ROOT / 'artifacts/ue-foundation/mcp-development'
@@ -29,10 +29,12 @@ class TargetError(ValueError):
 
 def editor_paths():
     project = ROOT / 'src/ue_wrapper/SFCUEWrapper.uproject'
-    editor = ENGINE / 'Engine/Binaries/Win64/UnrealEditor.exe'
+    from engine_location import engine_root
+    engine = ENGINE or engine_root()
+    editor = engine / 'Engine/Binaries/Win64/UnrealEditor.exe'
     if not project.is_file():
         raise TargetError(f'Missing SFC editor project: {project}')
-    version = json.loads((ENGINE / 'Engine/Build/Build.version').read_text())
+    version = json.loads((engine / 'Engine/Build/Build.version').read_text())
     if not editor.is_file() or tuple(version.get(k) for k in (
             'MajorVersion', 'MinorVersion', 'PatchVersion', 'Changelist')) != BUILD:
         raise TargetError('Use the qualified UE 5.8.4 editor, CL 58902052.')

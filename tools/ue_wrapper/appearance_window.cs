@@ -81,6 +81,7 @@ internal sealed class Field
     public bool optional;
     public decimal min, max, step;
     public string[] options;
+    public Dictionary<string,object> optionLabels;
 }
 
 internal sealed class ProfileModel
@@ -108,7 +109,10 @@ internal sealed class ProfileModel
             f.page=raw.ContainsKey("page")?(string)raw["page"]:f.section;
             if (Fields.Any(x => x.key == f.key)) throw new InvalidDataException("Duplicate metadata field.");
             if (f.type == "number") { f.min=Convert.ToDecimal(raw["min"]); f.max=Convert.ToDecimal(raw["max"]); f.step=Convert.ToDecimal(raw["step"]); }
-            else if (f.type == "choice") f.options=((IEnumerable)raw["options"]).Cast<string>().ToArray();
+            else if (f.type == "choice") {
+                f.options=((IEnumerable)raw["options"]).Cast<string>().ToArray();
+                if (raw.ContainsKey("option_labels")) f.optionLabels=(Dictionary<string,object>)raw["option_labels"];
+            }
             else if (f.type != "bool") throw new InvalidDataException("Unknown field type: " + f.type);
             Fields.Add(f);
         }
@@ -162,7 +166,7 @@ internal sealed class ProfileModel
     internal void Save(string path, Dictionary<string, object> values)
     {
         Validate(values);
-        string full=Path.GetFullPath(path), temp=full+"."+Guid.NewGuid().ToString("N")+".tmp";
+        string full=Path.GetFullPath(path), temp=Path.Combine(Path.GetDirectoryName(full),Guid.NewGuid().ToString("N")+".tmp");
         Directory.CreateDirectory(Path.GetDirectoryName(full));
         try
         {
@@ -174,6 +178,27 @@ internal sealed class ProfileModel
         }
         finally { if (File.Exists(temp)) File.Delete(temp); }
     }
+#if PLAYER
+    internal static ProcessStartInfo InstalledCommand(string folder,string action,bool elevate=false,bool capture=true)
+    {
+        string python=Path.Combine(folder,"python","python.exe");
+        string file=Path.Combine(folder,"code","src","launcher","ue_player.pyc");
+        if(!File.Exists(python) || !File.Exists(file))throw new FileNotFoundException("Missing player files. Extract the complete SFCUE folder again.");
+        var info=new ProcessStartInfo(python,"-I -B -X utf8 \""+file+"\" "+action){
+            WorkingDirectory=folder,UseShellExecute=elevate,CreateNoWindow=true,
+            RedirectStandardOutput=capture,RedirectStandardError=capture};
+        if(elevate)info.Verb="runas";
+        if(capture){info.StandardOutputEncoding=Encoding.UTF8;info.StandardErrorEncoding=Encoding.UTF8;}
+        return info;
+    }
+    internal static ProcessStartInfo LaunchInfo(string root,string profile,bool elevate=false,string liveChannel=null)
+    {
+        if(liveChannel!=null && !Regex.IsMatch(liveChannel,@"\ALocal\\SFCUEAppearance-[0-9a-f]{32}\z"))
+            throw new InvalidDataException("Invalid live channel.");
+        string args="play --profile \""+Path.GetFullPath(profile)+"\""+(liveChannel==null?"":" --live \""+liveChannel+"\"");
+        return InstalledCommand(root,args,elevate,false);
+    }
+#else
     internal static ProcessStartInfo LaunchInfo(string root, string profile, bool elevate=false,string liveChannel=null)
     {
         string launcher=Path.Combine(root,"tools","ue_wrapper","start_cohort_replacement_session.cmd");
@@ -191,14 +216,16 @@ internal sealed class ProfileModel
         else {info.EnvironmentVariables["SFC_UE_APPEARANCE_PROFILE"]=absoluteProfile;if(liveChannel!=null)info.EnvironmentVariables["SFC_UE_APPEARANCE_LIVE"]=liveChannel;}
         return info;
     }
+#endif
 }
 
 internal sealed class LaunchSnapshot : IDisposable
 {
     internal readonly string Path;
     internal LaunchSnapshot(ProfileModel model,string source,string directory)
+        : this(model,model.Load(source),directory) {}
+    internal LaunchSnapshot(ProfileModel model,Dictionary<string,object> values,string directory)
     {
-        var values=model.Load(source);
         Path=System.IO.Path.Combine(System.IO.Path.GetFullPath(directory),"launch-"+Guid.NewGuid().ToString("N")+".json");
         model.Save(Path,values);
     }
@@ -223,7 +250,7 @@ internal sealed partial class AppearanceForm : Form
     FeatherRangeBar featherRange;
     readonly Dictionary<string,TabPage> sectionPages=new Dictionary<string,TabPage>();
     readonly TextBox status=new TextBox { Dock=DockStyle.Bottom, Height=50, Multiline=true, ReadOnly=true, ScrollBars=ScrollBars.Vertical };
-    readonly Button launch=new Button { Text="Save && Launch", AutoSize=true };
+    readonly Button launch=new Button { Text="Launch SFC", AutoSize=true };
     string current;
     bool updating, dirty;
     Process child;
@@ -231,14 +258,28 @@ internal sealed partial class AppearanceForm : Form
     bool liveDirty;
     readonly Timer liveTimer=new Timer {Interval=100};
 
+#if !PLAYER
     const string PackingProfile="surface-packing-proof-20261212.json";
     readonly Button prepareCurved=new Button {Text="Prepare && enable",AutoSize=true};
     readonly Button disableCurved=new Button {Text="Disable",AutoSize=true};
     readonly Label curvedState=new Label {AutoSize=true,Margin=new Padding(0,7,12,0)};
-    readonly Label curvedHint=new Label {AutoSize=true,ForeColor=Color.DimGray};
+    readonly Label curvedHint=new Label {AutoSize=true,ForeColor=HelpColour};
     Dictionary<string,object> packingValues;
-    bool curvedBusy,curvedSelected;
+    bool curvedSelected;
+#endif
+#if !PLAYER
+    internal static bool SimulateHighContrast;
+    static bool HighContrast {get{return SimulateHighContrast || SystemInformation.HighContrast;}}
+#else
+    static bool HighContrast {get{return SystemInformation.HighContrast;}}
+#endif
+    static Color HelpColour {get{return HighContrast?SystemColors.ControlText:Color.DimGray;}}
+    bool curvedBusy;
 
+#if PLAYER
+    void RefreshCurved(){UpdateCurved();}
+    void UpdateCurved(){if(!updating)LibraryAvailability(!curvedBusy && live==null);}
+#else
     Control CurvedControls()
     {
         var panel=new TableLayoutPanel {Dock=DockStyle.Top,AutoSize=true,ColumnCount=1,Padding=new Padding(0,4,0,10)};
@@ -278,7 +319,7 @@ internal sealed partial class AppearanceForm : Form
         disableCurved.Enabled=idle && curvedSelected;
         if(curvedBusy)return;
         curvedState.Text="Legacy curved damage   "+(curvedSelected?"On":"Off");
-        curvedState.ForeColor=curvedSelected?Color.DarkGreen:SystemColors.ControlText;
+        curvedState.ForeColor=curvedSelected && !HighContrast?Color.DarkGreen:SystemColors.ControlText;
         string hint="FCA and FBCH only. Uses saved "+PackingProfile+" settings. ";
         if(packingValues==null)hint="Missing or invalid "+PackingProfile+". Preparation unavailable.";
         else if(Convert.ToString(((ComboBox)inputs["damage_projection_mode"]).SelectedItem)!="Surface stamps")
@@ -372,7 +413,7 @@ internal sealed partial class AppearanceForm : Form
             check(disableCurved.Enabled==(action=="prepare"),"selection state "+action);
             check(File.ReadAllText(profile)==original && !dirty,"preserve profile "+action);
         }
-        SelectSection("Profile");Application.DoEvents();
+        player.SelectedIndex=1;Application.DoEvents();
         VerifyLibrary(check,profile);
         SelectSection("Damage projection");
         check(File.ReadAllText(profile)==original && !dirty,"library preserved profile");
@@ -381,17 +422,25 @@ internal sealed partial class AppearanceForm : Form
         dirty=false;
     }
 
+#endif
     internal AppearanceForm(string repoRoot, ProfileModel metadata)
     {
-        root=repoRoot; model=metadata; profileDir=Path.Combine(root,"artifacts","ue-foundation","appearance","profiles");
-        Text=model.Title+" — Ship appearance"; Font=new Font("Segoe UI",9.5f);
+        root=repoRoot; model=metadata; profileDir=Path.Combine(Wrapper,"appearance","profiles");
+        Text="Tus Staryards  /  SFC UE Launcher"; Font=new Font("Segoe UI",9.5f);
         Rectangle working=Screen.FromPoint(Cursor.Position).WorkingArea;
         MinimumSize=new Size(Math.Min(850,working.Width),Math.Min(560,working.Height));
         StartPosition=FormStartPosition.Manual; Bounds=InitialBounds(working);
-        var header=new FlowLayoutPanel { Dock=DockStyle.Top, Height=48, Padding=new Padding(10), WrapContents=false };
-        header.Controls.Add(new Label { Text="Profile", AutoSize=true, Margin=new Padding(0,5,10,0) }); header.Controls.Add(profiles);
+        var header=new FlowLayoutPanel { Dock=DockStyle.Top, AutoSize=true, Padding=new Padding(12,10,12,10), BackColor=Bar };
+        header.Controls.Add(new Label {Text="TUS STARYARDS",ForeColor=Accent,AutoSize=true,Font=new Font("Agency FB",16,FontStyle.Bold),Margin=new Padding(0,1,24,0)});
+        profiles.AccessibleName="Appearance profile";
+        profiles.DropDownWidth=490;
+        header.Controls.Add(new Label { Text="Profile", ForeColor=Accent, AutoSize=true, Margin=new Padding(0,5,10,0) }); header.Controls.Add(profiles);
         AddButton(header,"Save",delegate { Guard(delegate { Save(false); }); });
         AddButton(header,"Save As…",delegate { Guard(delegate { Save(true); }); });
+        foreach(Button button in header.Controls.OfType<Button>()){
+            button.FlatStyle=FlatStyle.Flat;button.BackColor=SystemColors.Control;button.ForeColor=SystemColors.ControlText;
+            button.FlatAppearance.BorderColor=SystemColors.ControlDark;
+        }
         var footer=new Panel { Dock=DockStyle.Bottom, Height=52, Padding=new Padding(10,8,10,8) };
         var resets=new FlowLayoutPanel { Dock=DockStyle.Fill, WrapContents=false };
         AddButton(resets,"Reset section",delegate { Reset(SelectedSection()); });
@@ -400,7 +449,7 @@ internal sealed partial class AppearanceForm : Form
                 "Restore defaults",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)==DialogResult.Yes) Reset(null);
         });
         launch.Dock=DockStyle.Right; launch.Width=165; launch.AutoSize=false;
-        launch.BackColor=Color.FromArgb(14,73,104); launch.ForeColor=Color.White; launch.FlatStyle=FlatStyle.Flat;
+        launch.BackColor=HighContrast?SystemColors.Highlight:Color.FromArgb(14,73,104); launch.ForeColor=HighContrast?SystemColors.HighlightText:Color.White; launch.FlatStyle=FlatStyle.Flat;
         footer.Controls.Add(resets);
         launch.Click+=delegate { Guard(Launch); }; footer.Controls.Add(launch);
 
@@ -418,31 +467,30 @@ internal sealed partial class AppearanceForm : Form
                 var scroll=new Panel { Dock=DockStyle.Fill, AutoScroll=true, Padding=new Padding(12) };
                 var stack=new TableLayoutPanel { Dock=DockStyle.Top, AutoSize=true, ColumnCount=1, Padding=new Padding(0,0,20,0) };
                 stack.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
+                if(section=="Quality")stack.Controls.Add(QualityPresets());
                 foreach (var f in model.Fields.Where(f=>f.section==section && f.key!="damage_feather_start_percent"))
                 {
                     stack.Controls.Add(CreateRow(f));
+#if !PLAYER
                     if(f.key=="damage_projection_mode") stack.Controls.Add(CurvedControls());
-                    if(f.key=="shading") {
-                        stack.Controls.Add(LibraryControls());
-                        var mapping=new Button {Text="Damage mapping settings…",AutoSize=true};
-                        mapping.Click+=delegate { SelectSection("Damage projection"); };
-                        stack.Controls.Add(mapping);
-                    }
+#endif
                 }
                 if(section=="Damage roughness")stack.Controls.Add(CreateRoughnessPreview());
                 scroll.Controls.Add(stack); content.Controls.Add(scroll);
             }
         }
-        Controls.Add(tabs); Controls.Add(status); Controls.Add(footer); Controls.Add(header);
+        PlayerControls(resets);
+        status.AccessibleName="Launcher status";status.BorderStyle=BorderStyle.None;status.Height=44;
+        Controls.Add(player); Controls.Add(status); Controls.Add(footer); Controls.Add(header);
         profiles.SelectedIndexChanged+=delegate { if (!updating) SelectProfile(); };
         SetValues(model.Defaults()); RefreshProfiles(null); dirty=false;
-        status.Text="Untimed play with recording off. You can adjust lighting and materials while playing. Save to keep your changes.";
+        status.Text="Launch uses the settings in this window. Only Save and Save As change profiles.\r\nUse Ctrl+1 through Ctrl+4 to switch pages.";
         // Only select an existing local profile, once, before the user starts editing.
         if(!String.IsNullOrEmpty(preparedProfile)) {
             int match=profiles.FindStringExact(preparedProfile);
             if(match>0)profiles.SelectedIndex=match;
         }
-        RefreshCurved();
+        RefreshCurved();UpdatePlay();
         liveTimer.Tick+=delegate {
             if(live==null)return;
             try {if(liveDirty){live.Publish(Values());liveDirty=false;}status.Text=live.Status();}
@@ -451,7 +499,7 @@ internal sealed partial class AppearanceForm : Form
         FormClosed+=delegate {liveTimer.Dispose();};
         FormClosing+=delegate(object sender,FormClosingEventArgs e)
         {
-            if(curvedBusy){status.Text="Wait for curved damage preparation to finish before closing.";e.Cancel=true;return;}
+            if(curvedBusy){status.Text="Wait for preparation to finish or cancel the current build before closing.";e.Cancel=true;return;}
             if (child != null) { MessageBox.Show(this,"Close SFC and its launch session before closing this window.",Text); e.Cancel=true; }
             else if (dirty && MessageBox.Show(this,"Discard unsaved appearance changes?",Text,MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes) e.Cancel=true;
         };
@@ -465,6 +513,7 @@ internal sealed partial class AppearanceForm : Form
     }
     TabPage SelectSection(string section)
     {
+        player.SelectedIndex=3;
         var page=sectionPages[section];var parent=(TabControl)page.Parent;
         if(parent==tabs)tabs.SelectedTab=page;
         else {tabs.SelectedTab=(TabPage)parent.Parent;parent.SelectedTab=page;}
@@ -498,7 +547,7 @@ internal sealed partial class AppearanceForm : Form
         roughPreviewStatus=new Label {Text="Choose a damage texture. Preview only; original files are never changed.",AutoSize=true};panel.Controls.Add(roughPreviewStatus);
         browse.Click+=delegate {using(var dialog=new OpenFileDialog {Filter="Damage BMP|*.bmp",InitialDirectory=Path.GetDirectoryName(roughPreviewFile??root)})
             if(dialog.ShowDialog(this)==DialogResult.OK){roughPreviewFile=dialog.FileName;roughPreviewSignature=null;RefreshRoughnessPreview();}};
-        string initial=Path.Combine(Path.GetDirectoryName(root),"SFC-Remix-Return-Test","Assets","Textures","heavy damage.bmp");
+        string initial=Path.Combine(GameFolder,"Assets","Textures","heavy damage.bmp");
         if(File.Exists(initial))roughPreviewFile=initial;
         FormClosed+=delegate {if(roughSource.Image!=null)roughSource.Image.Dispose();if(roughOutput.Image!=null)roughOutput.Image.Dispose();};
         return panel;
@@ -530,7 +579,7 @@ internal sealed partial class AppearanceForm : Form
         if(f.key=="shading")help="Choose Lit for lighting and material effects, or Reference for the unlit model. Changes apply next launch.";
         if(f.key=="damage_projection_mode")help="Choose Surface stamps to use prepared damage. Build the library on Setup. Changing this mode requires a new launch.";
         if (String.IsNullOrWhiteSpace(help)) help=f.type=="number" ? "Range "+f.min.ToString(CultureInfo.InvariantCulture)+" to "+f.max.ToString(CultureInfo.InvariantCulture)+"; default "+Convert.ToString(f.initial,CultureInfo.InvariantCulture) : "Default: "+Convert.ToString(f.initial,CultureInfo.InvariantCulture);
-        var hint=new Label { Text=help, Location=new Point(0,f.type=="bool"?52:60), AutoSize=false, UseMnemonic=false, ForeColor=Color.DimGray };
+        var hint=new Label { Name="FieldHelp",Text=help, Location=new Point(0,f.type=="bool"?52:60), AutoSize=false, UseMnemonic=false, ForeColor=HelpColour };
         row.Controls.Add(hint);
         bool layingOut=false;
         Action layoutHint=delegate
@@ -606,7 +655,16 @@ internal sealed partial class AppearanceForm : Form
         }
         else if (f.type=="choice")
         {
-            var combo=new ComboBox { DropDownStyle=ComboBoxStyle.DropDownList, Location=new Point(0,24), Width=260, AccessibleName=f.label }; combo.Items.AddRange(f.options); combo.SelectedIndexChanged+=delegate { Changed(); }; row.Controls.Add(combo); inputs[f.key]=combo;
+            var combo=new ComboBox { DropDownStyle=ComboBoxStyle.DropDownList, Location=new Point(0,24), Width=260, AccessibleName=f.label };
+            // Format only the displayed text. SelectedItem stays the profile and live-control value.
+            if (f.optionLabels!=null) {
+                combo.FormattingEnabled=true;
+                combo.Format+=delegate(object sender,ListControlConvertEventArgs e) {
+                    object label;
+                    if (e.ListItem is string && f.optionLabels.TryGetValue((string)e.ListItem,out label)) e.Value=label;
+                };
+            }
+            combo.Items.AddRange(f.options); combo.SelectedIndexChanged+=delegate { Changed(); }; row.Controls.Add(combo); inputs[f.key]=combo;
         }
         else
         {
@@ -661,14 +719,41 @@ internal sealed partial class AppearanceForm : Form
         finally { updating=false; }
         Applicability(); foreach (var refresh in refreshSliders) refresh(); RefreshRoughnessPreview();if(live!=null)liveDirty=true;
     }
+    ComboBox qualityPreset;
+    static readonly string[] ShipScales={"100%","125%","150%","200%"};
+    static readonly string[] ShipSampling={"Original","Anisotropic 4x","Anisotropic 8x","Anisotropic 16x"};
+    Control QualityPresets()
+    {
+        var row=new Panel { Height=62,Dock=DockStyle.Top };
+        row.Controls.Add(new Label { Text="Ship graphics preset",AutoSize=true });
+        qualityPreset=new ComboBox { AccessibleName="Ship graphics preset",DropDownStyle=ComboBoxStyle.DropDownList,Location=new Point(0,24),Width=260 };
+        qualityPreset.Items.AddRange(new string[]{"Performance","Balanced","High","Ultra","Custom"});
+        qualityPreset.SelectionChangeCommitted+=delegate {
+            ApplyShipPreset(qualityPreset.SelectedIndex);
+        };
+        row.Controls.Add(qualityPreset);
+        return row;
+    }
+    void ApplyShipPreset(int index)
+    {
+        if(index<0||index>=ShipScales.Length||live!=null)return;
+        ((ComboBox)inputs["quality_scale"]).SelectedItem=ShipScales[index];
+        ((ComboBox)inputs["quality_sampling"]).SelectedItem=ShipSampling[index];
+        Applicability();
+    }
     void Applicability()
     {
         if (!inputs.ContainsKey("shading")) return;
+        if(qualityPreset!=null && inputs.ContainsKey("quality_sampling")){
+            int slot=Array.IndexOf(ShipScales,Convert.ToString(((ComboBox)inputs["quality_scale"]).SelectedItem));
+            qualityPreset.SelectedIndex=slot>=0 && ShipSampling[slot]==Convert.ToString(((ComboBox)inputs["quality_sampling"]).SelectedItem)?slot:4;
+            qualityPreset.Enabled=live==null;
+        }
         bool lit=Convert.ToString(((ComboBox)inputs["shading"]).SelectedItem)=="Lit";
         foreach (var f in model.Fields)
         {
             if (!inputs.ContainsKey(f.key)) continue;
-            bool active=f.section=="Profile" || f.section=="Comparison" || lit;
+            bool active=f.key=="quality_scale" || f.key=="quality_aa" || f.key=="quality_interior_aa" || f.section=="Profile" || f.section=="Comparison" || lit;
             if(f.key=="raytracing_culling_radius" || f.key=="raytracing_culling_angle")active &= Convert.ToString(((ComboBox)inputs["raytracing_culling"]).SelectedItem)!="0";
             if(f.key=="comparison_separation")active &= ((CheckBox)inputs["comparison_enabled"]).Checked;
             if(f.key.StartsWith("roughness_map_") && f.key!="roughness_map_enabled") active &= ((CheckBox)inputs["roughness_map_enabled"]).Checked;
@@ -718,9 +803,9 @@ internal sealed partial class AppearanceForm : Form
         Guard(delegate
         {
             string path=profiles.SelectedIndex==0?null:Path.Combine(profileDir,(string)profiles.SelectedItem);
-            var values=path==null?model.Defaults():model.Load(path); SetValues(values); current=path; dirty=false; status.Text=path==null?"New profile using defaults.":"Loaded "+path;
+            var values=path==null?model.Defaults():model.Load(path); SetValues(values); current=path; dirty=false; status.Text=path==null?"Using defaults.":"Loaded "+Path.GetFileName(path)+".   Ctrl+1 to Ctrl+4 switches pages.";
         });
-        RefreshProfiles(current);
+        RefreshProfiles(current);UpdatePlay();UpdateCurved();
     }
     bool Save(bool saveAs)
     {
@@ -736,7 +821,11 @@ internal sealed partial class AppearanceForm : Form
                 if (!String.Equals(Path.GetDirectoryName(path),Path.GetFullPath(profileDir),StringComparison.OrdinalIgnoreCase) || !String.Equals(Path.GetExtension(path),".json",StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("Save profiles as .json files in "+profileDir);
             }
         }
-        model.Save(path,values); current=path; dirty=false; RefreshProfiles(current); status.Text="Saved "+path; return true;
+        model.Save(path,values); current=path; dirty=false; RefreshProfiles(current);UpdatePlay();UpdateCurved();status.Text="Saved "+Path.GetFileName(path); return true;
+    }
+    LaunchSnapshot Snapshot()
+    {
+        return new LaunchSnapshot(model,Values(),Path.Combine(Wrapper,"appearance","launch-snapshots"));
     }
     void Launch()
     {
@@ -744,12 +833,12 @@ internal sealed partial class AppearanceForm : Form
         ReadLibrary();
         if (LayoutsPending && MessageBox.Show(this,
             "The requested layout count has not been prepared. Launch with the current library ("+activeLayouts+
-            " per model)? Choose No to update the damage library on Setup.",
+            " per model)? Choose No to update the library in Enhancements.",
             "Layout change pending",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes) return;
-        if (!Save(false)) return;
+        model.Validate(Values());
         // Freeze before any process creation or UAC delay. Save/Save As continue to
         // target only the user's selected profile, never this unique working copy.
-        var snapshot=new LaunchSnapshot(model,current,Path.Combine(root,"artifacts","ue-foundation","appearance","launch-snapshots"));
+        var snapshot=Snapshot();
         try
         {
             bool administrator;
@@ -763,8 +852,12 @@ internal sealed partial class AppearanceForm : Form
                 BeginInvoke((Action)delegate
                 {
                     liveTimer.Stop();if(live!=null){live.Dispose();live=null;}profiles.Enabled=true;Applicability();
-                    launch.Enabled=true; child=null;
+                    launch.Enabled=true; child=null;UpdatePlay();
+#if PLAYER
+                    status.Text=code==0?"SFC closed.":"SFC stopped (code "+code+"). After SFC exits, use Restore game graphics, then Check files on Play.";
+#else
                     status.Text="Launch session exited with code "+code+". Console errors remain in the launch window until acknowledged.";
+#endif
                     try { snapshot.Dispose(); }
                     catch (Exception error) { status.Text+=" Snapshot cleanup failed: "+error.Message; }
                     finally { ended.Dispose(); }
@@ -783,9 +876,32 @@ internal sealed partial class AppearanceForm : Form
         }
     }
     void Guard(Action action) { try { action(); } catch(Exception error) { status.Text="Error: "+error.Message; MessageBox.Show(this,error.Message,"Appearance configuration error",MessageBoxButtons.OK,MessageBoxIcon.Error); } }
+#if !PLAYER
     internal void VerifyControls(Action<bool,string> check)
     {
         check(inputs.Count==model.Fields.Count,"every metadata field has a native control");
+        var originalQuality=Values();
+        var outerAA=(ComboBox)inputs["quality_aa"];
+        check(outerAA.AccessibleName=="8\u00D7 Geometry AA","geometry AA label");
+        check(inputs["quality_interior_aa"].AccessibleName=="SMAA","SMAA label");
+        check(inputs["quality_scale"].AccessibleName=="Render Scale","render scale label");
+        check(inputs["quality_sampling"].AccessibleName=="Texture Filtering","texture filtering label");
+        outerAA.SelectedItem="Off";
+        check(outerAA.Text=="Off" && (string)Values()["quality_aa"]=="Off","outer edge AA off");
+        outerAA.SelectedItem="Triangle coverage";
+        check(outerAA.Text=="On" && outerAA.GetItemText(outerAA.SelectedItem)=="On","outer edge AA display for existing profiles");
+        ((ComboBox)inputs["quality_interior_aa"]).SelectedItem="Adaptive";
+        for(int i=0;i<4;i++){
+            ApplyShipPreset(i);
+            var selected=Values();
+            check(qualityPreset.SelectedIndex==i && (string)selected["quality_scale"]==ShipScales[i] && (string)selected["quality_sampling"]==ShipSampling[i],"quality preset");
+            check((string)selected["quality_aa"]=="Triangle coverage","preserve independent AA");
+            check((string)selected["quality_interior_aa"]=="Adaptive","preserve interior AA");
+            check(originalQuality.All(pair=>pair.Key.StartsWith("quality_")||object.Equals(pair.Value,selected[pair.Key])),"preserve calibration");
+        }
+        ((ComboBox)inputs["quality_sampling"]).SelectedItem="Trilinear";
+        check(qualityPreset.SelectedIndex==4,"derive custom quality");
+        SetValues(originalQuality);
         featherRange.MoveThumb(false,200);featherRange.MoveThumb(true,700);
         check(Convert.ToDecimal(inputs["damage_feather_start_percent"] is NumericUpDown?((NumericUpDown)inputs["damage_feather_start_percent"]).Value:0)==2m && ((NumericUpDown)inputs["damage_feather_percent"]).Value==7m,"two handles bind start2 stop7");
         featherRange.MoveThumb(false,900);check(featherRange.Lower==featherRange.Upper,"start cannot cross stop");
@@ -819,6 +935,10 @@ internal sealed partial class AppearanceForm : Form
     internal void CaptureTabs(string path)
     {
         Show(); Application.DoEvents();
+        for(int i=0;i<3;i++){
+            player.SelectedIndex=i;Application.DoEvents();
+            using(var image=new Bitmap(Width,Height)){DrawToBitmap(image,new Rectangle(Point.Empty,Size));image.Save(Path.ChangeExtension(path,player.SelectedTab.Text+".png"),System.Drawing.Imaging.ImageFormat.Png);}
+        }
         int index=0;
         foreach (string section in model.Fields.Select(f=>f.section).Distinct())
         {
@@ -860,6 +980,7 @@ internal sealed partial class AppearanceForm : Form
         var initial=model.Defaults();SetValues(initial);live=new AppearanceLive(model,initial);
         Applicability();
         check(!rows["damage_projection_mode"].Enabled,"projection mode is fixed during session");
+        check(!qualityPreset.Enabled && !rows["quality_scale"].Enabled && !rows["quality_sampling"].Enabled && rows["quality_aa"].Enabled && rows["quality_interior_aa"].Enabled,"AA is live while scale and sampling are locked");
         check(!rows["shading"].Enabled && !rows["roughness_map_enabled"].Enabled,"launch-only rows disabled while live");
         check(!rows["damage_feather_percent"].Enabled && !rows["damage_feather_start_percent"].Enabled,"both feather endpoints are launch-only");
         check(rows["damage_transition_seconds"].Enabled && rows["damage_emissive_strength"].Enabled,"damage duration and emission are live controls");
@@ -919,7 +1040,7 @@ internal sealed partial class AppearanceForm : Form
     {
         Size original=Size;
         check(new Rectangle(0,0,1280,680).Contains(InitialBounds(new Rectangle(0,0,1280,680))),"initial form fits simulated 720p working area");
-        var longHint=rows["shading"].Controls.OfType<Label>().Single(l=>l.ForeColor==Color.DimGray);
+        var longHint=rows["shading"].Controls.OfType<Label>().Single(l=>l.Name=="FieldHelp");
         string originalHelp=longHint.Text;
         longHint.Text=String.Join(" ",Enumerable.Repeat(originalHelp,8));
         ShowInTaskbar=false; Opacity=0; Show(); Application.DoEvents();
@@ -935,7 +1056,7 @@ internal sealed partial class AppearanceForm : Form
                 {
                     Panel row=rows[f.key]; row.PerformLayout();
                     check(row.ClientSize.Width<=scroll.ClientSize.Width,"row fits scroll viewport "+f.key+" at "+size.Height);
-                    var hint=row.Controls.OfType<Label>().Single(l=>l.ForeColor==Color.DimGray);
+                    var hint=row.Controls.OfType<Label>().Single(l=>l.Name=="FieldHelp");
                     var needed=TextRenderer.MeasureText(hint.Text,hint.Font,new Size(Math.Max(1,row.ClientSize.Width-4),Int32.MaxValue),TextFormatFlags.WordBreak|TextFormatFlags.NoPadding);
                     check(needed.Height<=hint.Height,"full help text fits vertically "+f.key+" at "+size.Height);
                     check(row.ClientRectangle.Contains(hint.Bounds),"wrapped help fits "+f.key+" at "+size.Height);
@@ -950,10 +1071,12 @@ internal sealed partial class AppearanceForm : Form
         longHint.Text=originalHelp;
         Hide();
     }
+#endif
 }
 
 internal static class Program
 {
+#if !PLAYER
     static int checks;
     static void Check(bool condition,string message) { checks++; if (!condition) throw new Exception("FAIL: "+message); }
     static void Reject(Action action,string message) { bool rejected=false; try { action(); } catch { rejected=true; } Check(rejected,message); }
@@ -982,6 +1105,14 @@ internal static class Program
             Check(view.ReadInt32(offset)==revision*2 && view.ReadUInt32(offset+8)==AppearanceLive.Hash(bytes),"live stable publication and checksum");
             Check(Convert.ToDouble(received["exposure"])==2 && (string)received["shading"]=="Lit" && !(bool)received["roughness_map_enabled"],"live fields update while launch-only fields stay frozen");
             int before=liveTest.Revision;liveTest.Publish(change);Check(liveTest.Revision==before,"unchanged live settings do not republish");
+            for(int mode=0;mode<6;mode++){
+                change["quality_aa"]=(mode&1)==1?"Triangle coverage":"Off";
+                change["quality_interior_aa"]=new[]{"Off","Adaptive","Bends only"}[mode>>1];
+                liveTest.Publish(change);
+                Check(view.ReadInt32(52)==(0x41410000|mode)&&liveTest.Revision==before,"live AA pair without UE republish");
+                view.Write(40,1);view.Write(36,before);view.Write(56,0x41410000|mode);
+                Check(liveTest.Status().StartsWith("Live settings applied"),"AA acknowledgement");
+            }
             string liveRoot=System.IO.Path.Combine(folder,"live command fixture");Directory.CreateDirectory(System.IO.Path.Combine(liveRoot,"tools","ue_wrapper"));
             File.WriteAllText(System.IO.Path.Combine(liveRoot,"tools","ue_wrapper","start_cohort_replacement_session.cmd"),"@echo off\r\nif /i \"%~3\"==\"--appearance-live-channel\" set \"SFC_UE_APPEARANCE_LIVE=%~4\"\r\necho %SFC_UE_APPEARANCE_LIVE%\r\n");
             var liveInfo=ProfileModel.LaunchInfo(liveRoot,path,false,liveTest.Name);liveInfo.EnvironmentVariables.Remove("SFC_UE_APPEARANCE_LIVE");liveInfo.RedirectStandardOutput=true;liveInfo.CreateNoWindow=true;
@@ -992,10 +1123,15 @@ internal static class Program
         }
         Check(!(bool)upgraded["roughness_map_enabled"],"legacy roughness map remains disabled");
         Check(loaded.Count==model.Fields.Count && model.Fields.All(f=>f.type=="number" ? Convert.ToDecimal(values[f.key])==Convert.ToDecimal(loaded[f.key]) : Object.Equals(values[f.key],loaded[f.key])),"all metadata values roundtrip");
+        values["quality_aa"]="Triangle coverage";
+        values["quality_interior_aa"]="Bends only";
         values["roughness"]=0.25m; model.Save(path,values); Check(Convert.ToDecimal(model.Load(path)["roughness"])==0.25m,"atomic replacement roundtrip");
+        Check((string)model.Load(path)["quality_aa"]=="Triangle coverage","explicit AA save");
         using (var snapshot=new LaunchSnapshot(model,path,Path.Combine(folder,"launch-snapshots")))
         {
-            string frozen=File.ReadAllText(snapshot.Path); values["roughness"]=0.75m; model.Save(path,values);
+            string frozen=File.ReadAllText(snapshot.Path); values["roughness"]=0.75m; values["quality_aa"]="Off"; values["quality_interior_aa"]="Off"; model.Save(path,values);
+            Check((string)model.Load(snapshot.Path)["quality_aa"]=="Triangle coverage" && (string)model.Load(path)["quality_aa"]=="Off","frozen AA selection");
+            Check((string)model.Load(snapshot.Path)["quality_interior_aa"]=="Bends only" && (string)model.Load(path)["quality_interior_aa"]=="Off","frozen interior selection");
             Check(File.ReadAllText(snapshot.Path)==frozen && Convert.ToDecimal(model.Load(snapshot.Path)["roughness"])==0.25m,"launch snapshot unaffected by editing original profile");
         }
         using (var failed=new LaunchSnapshot(model,path,Path.Combine(folder,"launch-snapshots")))
@@ -1022,9 +1158,16 @@ internal static class Program
         string valid=File.ReadAllText(path);
         File.WriteAllText(bad,valid.PadRight(65537,' '),new UTF8Encoding(false)); Reject(delegate { model.Load(bad); },"64 KiB bounded profile");
         // Real cmd boundary, reserved fixture root only. Never route to SFC in self-test.
-        string fixture=Path.Combine(folder,"root with spaces & punctuation"); string scripts=Path.Combine(fixture,"tools","ue_wrapper"); Directory.CreateDirectory(scripts);
+        // Leave room for the 64-character mod fixture under the publisher's isolated root.
+        string fixture=Path.Combine(folder,"SFC & UE"); string scripts=Path.Combine(fixture,"tools","ue_wrapper"); Directory.CreateDirectory(scripts);
         File.WriteAllText(Path.Combine(scripts,"start_cohort_replacement_session.cmd"),"@echo off\r\necho \"%SFC_UE_APPEARANCE_PROFILE%\"\r\necho \"%~1\"\r\necho \"%~2\"\r\nexit /b 7\r\n");
         using(var form=new AppearanceForm(fixture,model)) { form.VerifyCurved(Check); form.Close(); }
+        foreach(float factor in new[]{1.0f,1.25f,1.5f,2.0f})
+            using(var form=new AppearanceForm(fixture,model)) { form.VerifyScale(Check,factor); form.Close(); }
+        try {
+            AppearanceForm.SimulateHighContrast=true;
+            using(var form=new AppearanceForm(fixture,model)) { form.VerifyScale(Check,1.25f); form.Close(); }
+        } finally {AppearanceForm.SimulateHighContrast=false;}
         string launchProfile=Path.Combine(folder,"profile with spaces & punctuation.json");
         var info=ProfileModel.LaunchInfo(fixture,launchProfile,false); info.RedirectStandardOutput=true; info.RedirectStandardError=true; info.CreateNoWindow=true;
         using (var process=Process.Start(info))
@@ -1041,8 +1184,31 @@ internal static class Program
         File.WriteAllText(Path.Combine(folder,"result.txt"),"PASS "+checks+" checks; fields="+model.Fields.Count+"; "+DateTime.UtcNow.ToString("o")+Environment.NewLine);
         string failure=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"self-test-failure.txt"); if (File.Exists(failure)) File.Delete(failure);
     }
+#endif
     [STAThread] static int Main(string[] args)
     {
+        // The .NET Framework compiler defaults to legacy MAX_PATH semantics.
+        AppContext.SetSwitch("Switch.System.IO.UseLegacyPathHandling",false);
+        AppContext.SetSwitch("Switch.System.IO.BlockLongPaths",false);
+#if PLAYER
+        try {
+            string folder=Path.GetFullPath(AppDomain.CurrentDomain.BaseDirectory).TrimEnd(Path.DirectorySeparatorChar);
+            if(Path.GetFileName(folder)!="SFCUE")throw new InvalidDataException("Keep the launcher inside the SFCUE folder.");
+            if(args.Length==1 && (args[0]=="--check" || args[0]=="--restore")){
+                using(var proc=Process.Start(ProfileModel.InstalledCommand(folder,args[0].Substring(2),false,false))){
+                    proc.WaitForExit();return proc.ExitCode;
+                }
+            }
+            if(args.Length!=0)return 2;
+            var data=new ProfileModel(Path.Combine(folder,"code","src","rendering","ue","appearance-controls.json"));
+            Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
+            using(var app=new AppearanceForm(folder,data))Application.Run(app);
+            return 0;
+        } catch(Exception error) {
+            if(args.Length==0)MessageBox.Show(error.Message,"SFC UE Launcher",MessageBoxButtons.OK,MessageBoxIcon.Error);
+            return 1;
+        }
+#else
         bool self=args.Contains("--self-test");
         try
         {
@@ -1065,5 +1231,6 @@ internal static class Program
             else { string log=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"self-test-failure.txt"); File.WriteAllText(log,error.ToString()); }
             return 1;
         }
+#endif
     }
 }

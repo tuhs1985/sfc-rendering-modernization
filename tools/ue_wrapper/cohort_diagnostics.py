@@ -1,6 +1,6 @@
 """One shutdown observation of existing native counters, never admission authority.
 
-Mirrors tools/native_insertion/cohort_contract.h v2. No writes, retries, waits,
+Mirrors tools/native_insertion/cohort_contract.h v3. No writes, retries, waits,
 GPU work or per-frame sampling. Only explicit development checkout imports this.
 """
 import struct
@@ -32,7 +32,7 @@ def snapshot(receiver, reader):
         session = tuple(int(suffix[i:i + 8], 16) for i in range(0, 32, 8))
     except (IndexError, ValueError):
         return dict(status='identity_mismatch')
-    if (header[:4] != (0x31434e53, 2, STORE_BYTES, reader.source_pid)
+    if (header[:4] != (0x31434e53, 3, STORE_BYTES, reader.source_pid)
             or header[4:8] != session):
         return dict(status='identity_mismatch')
     native = {}

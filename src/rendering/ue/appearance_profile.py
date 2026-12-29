@@ -28,6 +28,16 @@ def contract_fingerprint():
     raw=json.dumps(dict(schema_version=schema['schema_version'],fields=fields),sort_keys=True,separators=(',',':')).encode()
     return hashlib.sha256(raw).hexdigest()
 
+def spatial_scale(profile):
+    return profile['values'].get('quality_scale','100%').removesuffix('%')
+
+def interior_aa(profile):
+    mode = profile['values'].get('quality_interior_aa','Off') if profile else 'Off'
+    return ('Off','Adaptive','Bends only').index(mode)
+
+def triangle_coverage(profile):
+    return profile is not None and profile['values'].get('quality_aa')=='Triangle coverage'
+
 def defaults():
     return dict(schema_version=1,values={f['key']:f['default'] for f in metadata()['fields']})
 

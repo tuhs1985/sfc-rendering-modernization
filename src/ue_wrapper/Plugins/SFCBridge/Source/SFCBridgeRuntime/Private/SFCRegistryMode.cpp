@@ -1,5 +1,6 @@
 #include "SFCInspectionMode.h"
 #include "SFCGameOutput.h"
+#include "ue_spatial.h"
 #include "SFCLiveSource.h"
 #include "SFCAssetPreparation.h"
 #include "SFCRegistryCheck.h"
@@ -90,13 +91,17 @@ bool ASFCInspectionMode::TickRegistry(){
         TraceAdmission(Prepared.SurfaceUpdate?TEXT("surface-update"):TEXT("asset-build"));
         const double AdmissionStart=FPlatformTime::Seconds();
         bool RetryImages=false;
-        auto Preloads=MoveTemp(Candidate.BreakPreloads);
+        bool Deferred=false;
         if(!Prepared.SurfaceUpdate&&Candidate.FragmentRelationship.IsValid()){
             if(Session->Asset(Content))++AssetPreparation->WarmHits;else ++AssetPreparation->WarmMisses;
         }
-        const bool Accepted=Prepared.SurfaceUpdate?Session->AdmitSurface(MoveTemp(Candidate),Diagnostics,Error):Session->Admit(MoveTemp(Candidate),Diagnostics,Error,&RetryImages);
+        const bool Accepted=Prepared.SurfaceUpdate?Session->AdmitSurface(Candidate,Diagnostics,Error,&Deferred):Session->Admit(MoveTemp(Candidate),Diagnostics,Error,&RetryImages);
         const double AdmissionSeconds=FPlatformTime::Seconds()-AdmissionStart;
         RegistryAdmissionSeconds+=AdmissionSeconds;RegistryAdmissionMaxSeconds=FMath::Max(RegistryAdmissionMaxSeconds,AdmissionSeconds);
+        if(Deferred){
+            AssetPreparation->DeferSurface(MoveTemp(Prepared));
+            continue;
+        }
         // A forced read has no snapshot and therefore cannot retry again.
         if(!Accepted&&RetryImages&&Prepared.Images.Reuses){
             AssetPreparation->Enqueue(Descriptor,false,true);Error.Empty();continue;
@@ -106,7 +111,7 @@ bool ASFCInspectionMode::TickRegistry(){
             if(Diagnostics)FFileHelper::SaveStringToFile(Error,*(OutputDirectory/TEXT("registry-admission-error.txt")));
             Error.Empty();continue;
         }
-        if(Prepared.SurfaceUpdate)AssetPreparation->Preload(Descriptor,Preloads);
+        if(Prepared.SurfaceUpdate)AssetPreparation->Preload(Descriptor,Candidate.BreakPreloads);
         Admitted=true;TraceAdmission(TEXT("admitted"));
     }
     AssetPreparation->Dispatch(DefinitionDirectory,[&](const FString& Content){return Session->Asset(Content)!=nullptr;},
@@ -137,7 +142,7 @@ bool ASFCInspectionMode::TickRegistry(){
     if(!SceneWorld||!Snapshot.Sequence)return true;
     if((Changed||Admitted)&&!SceneWorld->Synchronize(Snapshot,Error)){Fail(Error);return false;}
     RegistryDirty|=Changed||Admitted;
-    if(!SceneWorld->EnsureSourceExtent(Snapshot.Camera,Error)){
+    if(!SceneWorld->EnsureSourceExtent(Snapshot.Camera,Error,GameOutput?sfc_spatial::percent():100)){
         if(!Error.IsEmpty()){Fail(Error);return false;}return true;
     }
     if(GameOutput){

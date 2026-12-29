@@ -1,5 +1,6 @@
 #include "SFCOutputProducer.h"
 #include "ue_capture_layout.h"
+#include "ue_spatial.h"
 #include "Engine/TextureRenderTarget2D.h"
 #include "RenderingThread.h"
 #include "RHICommandList.h"
@@ -86,7 +87,7 @@ bool FSFCOutputProducer::Prepare(const sfc_ue_export::Packet& Description,FStrin
             if(Shared->FailAllocationEpoch==Description.resource_epoch&&Slot==1&&Plane==0){Hr=E_OUTOFMEMORY;break;}
             D3D12_HEAP_PROPERTIES Heap{};Heap.Type=D3D12_HEAP_TYPE_DEFAULT;Heap.CreationNodeMask=Heap.VisibleNodeMask=1;
             D3D12_RESOURCE_DESC Desc{};Desc.Dimension=D3D12_RESOURCE_DIMENSION_TEXTURE2D;
-            Desc.Width=Description.width;Desc.Height=Description.height;
+            Desc.Width=sfc_spatial::extent(Description.width);Desc.Height=sfc_spatial::extent(Description.height);
             Desc.DepthOrArraySize=Desc.MipLevels=Desc.SampleDesc.Count=1;
             Desc.Format=Plane?DXGI_FORMAT_R32_FLOAT:DXGI_FORMAT_B8G8R8A8_UNORM;
             Desc.Flags=D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET|D3D12_RESOURCE_FLAG_ALLOW_SIMULTANEOUS_ACCESS;
@@ -200,8 +201,8 @@ bool FSFCOutputProducer::Submit(sfc_ue_export::Packet Packet,UTextureRenderTarge
     if((Planes==3)!=(OwnerIndices!=nullptr)){Error=TEXT("UE owner capture mode mismatch");return false;}
     if(!Colour||!Depth){Error=TEXT("Missing paired UE capture");return false;}
     FTextureRHIRef Sources[]{Colour->GameThread_GetRenderTargetResource()->GetRenderTargetTexture(),Depth->GameThread_GetRenderTargetResource()->GetRenderTargetTexture(),OwnerIndices?OwnerIndices->GameThread_GetRenderTargetResource()->GetRenderTargetTexture():FTextureRHIRef{}};
-    for(unsigned Plane=0;Plane<Planes;++Plane)if(!Sources[Plane].IsValid()||Sources[Plane]->GetSizeXYZ().X!=int32(Packet.width)||
-        Sources[Plane]->GetSizeXYZ().Y!=int32(Packet.height)||Sources[Plane]->GetFormat()!=(Plane?PF_R32_FLOAT:PF_B8G8R8A8)){
+    for(unsigned Plane=0;Plane<Planes;++Plane)if(!Sources[Plane].IsValid()||Sources[Plane]->GetSizeXYZ().X!=int32(sfc_spatial::extent(Packet.width))||
+        Sources[Plane]->GetSizeXYZ().Y!=int32(sfc_spatial::extent(Packet.height))||Sources[Plane]->GetFormat()!=(Plane?PF_R32_FLOAT:PF_B8G8R8A8)){
         Error=TEXT("Paired UE capture format/extent mismatch");return false;
     }
     const auto Luid=GetID3D12DynamicRHI()->RHIGetDevice(0)->GetAdapterLuid();

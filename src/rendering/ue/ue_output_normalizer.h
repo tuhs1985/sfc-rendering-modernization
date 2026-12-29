@@ -10,6 +10,7 @@
 #include <cstring>
 #include <stdexcept>
 #include "ue_output_contract.h"
+#include "ue_spatial.h"
 #include "ue_output_membership.h"
 
 namespace sfc_ue_output {
@@ -117,7 +118,7 @@ Output PS(float4 position:SV_Position){
         Ptr<ID3D11Device> actual;if(context)context->GetDevice(&actual);
         if(actual.Get()!=device.Get()||!input.colour||!input.linear||!owner||!std::isfinite(p22)||
            !std::isfinite(p23)||p23==0||uint64_t(x)+input.width>target.width||uint64_t(y)+input.height>target.height||
-           uint64_t(target.width)*target.height*OutputBytesPerPixel>ResourceBudget)
+           uint64_t(target.width)*target.height*OutputBytesPerPixel*10000>ResourceBudget*sfc_spatial::percent()*sfc_spatial::percent())
             throw std::runtime_error("Normalization frame/viewport invalid");
         if(bool(input.ownerIndex)!=bool(owners)||(owners&&(!owners->count||owners->count>sfc_source_view::Owners)))
             throw std::runtime_error("Owner index/lookup mode mismatch");

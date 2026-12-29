@@ -1,5 +1,12 @@
 # SFC renderer interface control document
 
+**UE presentation, December 28.** Native additive and replacement services pass
+`-RenderOffscreen` by default for single and multiple ships. SFC presents the result.
+The optional diagnostic window omits that flag for one checkout. The service summary
+records `ue_presentation` as `offscreen` or `window`. Both modes use the same
+shared textures, synchronization, depth and owner checks, deadline and fallback.
+The standalone inspector and source-only viewers retain their own presentation.
+
 **Baseline:** merged alpha `e450c30`, reviewed November 14, 2026. This document is the entry point for renderer integration. The linked code defines the exact layouts and accepted behavior of the pinned build. The current interfaces are experimental and versioned in the repository. A third-party renderer currently needs a source-level adapter.
 
 ## Optional UE damage selection
@@ -452,8 +459,13 @@ session/PID/native extent/device/generation snapshot; torn notices retry. Real n
 target changes, stop and error retain full drain behavior. Immutable allocation
 snapshots and latest-layout coalescing prevent asynchronous description races.
 Exact source-frame/camera/viewport/member coverage matching still gates insertion.
-Geometry and texture identity do not change on UI layout changes. No queue-depth,
-ExtraFrame deadline, source/native wire or Remix behavior changes.
+Geometry and texture identity do not change on UI layout changes. The queue depth and Remix policy remain unchanged.
+
+UE cohort replacement sets `SFC_NATIVE_UE_ADAPTIVE=1` with ExtraFrame. The two previously reserved header words at offsets 104 and 108 hold the enable flag and a delivery estimate in microseconds. Ticket validation uses the same absolute deadline for every owner, between 33.33 and 40 ms. A wake never renews it. The upper 16 record flag bits report the budget in microseconds when enabled. Strict, additive and other consumers retain fixed timing. The shared sizes are unchanged. Rebuild the capture and return components together. [Timing and diagnostics](runs/2026-12-26-player-timing.md)
+
+On a consecutive frame of the same generation, a timeout without a ready timestamp preserves the last delivery estimate. A missing measurement cannot establish that delivery was fast. Frame gaps, generation changes and invalid samples still reset the estimate. This affects only selection of the next budget within the existing bounds.
+
+If the UE source reader cannot sample a previously active owner coherently, it retries that slot once immediately. The cached identity only qualifies the retry. A second failed read contributes no row. A coherent replacement or retirement is processed normally. Native membership, frame identity, deadlines and fallback rules remain unchanged. [Timed offscreen diagnostic](DIAGNOSTICS.md#ue-gameplay-window).
 
 Shipping/Development menu/UI fixtures and combined native-resize qualification are
 recorded in [dynamic viewport evidence](runs/2026-12-06-codex-ue-dynamic-viewport.md).
@@ -531,6 +543,8 @@ Session-scoped appearance control is separate from neutral assets, source frames
 
 
 ### UE calibration comparison (live, backend-specific)
+
+The private UE export uses the former reserved word following slot for a signed camera-space X offset (float). Replacement requires zero. Comparison requires finite negative X. Native cohort store v3 carries this shift as a double before the manifest checksum, using eight bytes of cell padding. Store offsets and source poses stay fixed. Build producer, receiver and component together. The read-only statistics decoder also accepts v2.
 
 The upstream source DLL data stays unchanged. Opt-in UE output uses private Comparison16 and checksummed native descriptor version3 to retain original meshes for that committed image. Native commit result Displayed8 is cached per owner/frame for both lists; Inserted2 retains replacement semantics. Calibration GUI comparison/separation updates are independent controls, not source identity or an unqualified suppression flag. See [UE output contract](contracts/UE_OUTPUT.md#calibration-comparison-disposition). This is not a public renderer-neutral SDK extension.
 
@@ -875,3 +889,43 @@ barycentric correspondence and CPU piecewise lookup are not new public payloads
 or native admission capabilities. No original geometry/UVs, DLL/D3D9 contract,
 frame matching or completed-output handling changes. Whole-FCA geometry and
 exact live transfer remain unqualified; see [offline proof](runs/2026-12-12-codex-fca-wrap-proof.md).
+
+### Optional prepared UE inputs — December 19
+
+The [prepared generation](contracts/UE_ENHANCEMENTS.md) is local to the UE
+consumer. The scene worker still validates live content and owner identity
+before substituting predecoded arrays. Neither packet layout, acknowledgment
+order, timing, shared GPU resources nor suppression rules change.
+
+The local `damage-source.json` can carry `prepared` with schema
+`sfc.damage-prepared.v1`, an object directory and an optional table
+`channels` indexed by source pair and role. Each record carries source and
+object SHA-256, dimensions and the applicable baked options. The UE worker
+checks each channel against original input and options before use. An omitted
+or mismatched record uses original conversion for just that channel. Optional
+qualification output reports `prepared_channels`, `generated_channels`
+and `damage_hashes`. These diagnostics do not alter native frame data.
+
+## UE prepared storage compatibility
+
+[Compact player storage](contracts/UE_ENHANCEMENTS.md#compact-player-storage) changes disk records only. UE still receives BGRA roughness. The game and renderer transport formats are unchanged.
+
+## UE spatial sampling
+
+The UE cohort launch fixes SFC_UE_SHIP_SCALE to 100, 125, 150 or 200 for the entire session. Absent defaults to 100. Native ticket, viewport, resource lifetime and projection remain in SFC pixels. Each paired GPU plane uses ceil(native extent × scale / 100) pixels and the scaled viewport origin uses floor. The native compositor addresses the same colour, depth and owner texel per hardware sample with integer sixteenths. Unexpected shapes fail admission. The single-sample native path remains available. The inspector has its own display scaling and does not exercise the SFC depth compositor. See [qualification](runs/2026-12-21-ship-quality.md).
+
+### Triangle coverage, December 22
+
+The replacement-only UE session reads `quality_aa` from the launch snapshot. Off (also missing) retains the ordinary compositor. Triangle coverage opts in through `SFC_UE_TRIANGLE_COVERAGE`. It does not change the colour/depth/owner wire formats. An optional per-content mapping supplies immutable indexed positions. The name carries process ID, content hash and session suffix. [Python publisher](../src/rendering/ue/triangle_geometry.py) and [native reader](../tools/remix_runtime/ship_triangle_geometry.h) agree on the common header plus PID, position and index counts, CRC32 and content ID. The ordinary ticket still determines owner, revision, view, projection, pose and lifetime.
+
+At the real viewport, rasterize eight visibility samples with depth and slot IDs. Use a straight colour donor with matching owner and compatible projected depth. Preserve unaffected samples and write the visible depth once before subsequent SFC draws. If a sample lacks a safe donor, keep the original tuple or a clear sample. Unsupported, incomplete or shifted-comparison passes use the coherent standard path. A failed base admission leaves native drawing in place. Previously reserved cohort diagnostics count triangle draws, bypasses and initialization errors. The single-model inspector preview does not exercise the game lease or overlay order.
+
+### Internal SMAA, December 22
+
+The optional field `quality_interior_aa` selects Off (also absent), Adaptive or Bends only. The UE session passes `SFC_UE_INTERIOR_AA` as 0, 1 or 2 respectively and forces 0 outside replacement. The [D3D11 pass](../tools/remix_runtime/ship_interior_aa.h) processes colour before composition using the matched depth, projection and owner samples. It keeps the existing visibility, depth, slot identities, native overlays and fallback decisions. Triangle coverage remains independent. The compiled receiver includes the shaders and lookup tables. This adds no required fields to the public scene or texture payloads. [Integration evidence](runs/2026-12-22-internal-smaa.md#integration-checks). The launch values initialize the receiver. During a live replacement session, [AA controls](contracts/UE_APPEARANCE_LIVE.md#live-ship-aa) at offsets 52 and 56 select and acknowledge both modes together across all owners of one output. Indexed geometry can be published while coverage is off.
+
+At 200% with Adaptive and 8× Geometry AA active, the final resolve may bind original colour from the same sealed frame at private shader slot t5 alongside filtered colour. The depth blend requires a valid local fit and full same-owner coverage. Otherwise the existing resolve applies. This adds no public field or shared surface and leaves depth and coverage intact.
+
+### Offline AA qualification, December 22
+
+The [indexed coverage and SMAA comparison](runs/2026-12-22-ship-aa.md) defines no new public interface. The private replay pairs the existing colour, owner and depth resources with projected geometry and per-instance transforms supplied by a fixture. The shipping receiver has no permission to substitute an approximate pose or unrelated surface, change coverage twice or suppress native drawing on a missing pair. An unsupported colour filter may only bypass to a valid coherent triplet. An invalid triplet retains native drawing. The inspector’s final colour alone cannot validate an owner-aware filter.

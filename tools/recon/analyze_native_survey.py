@@ -102,7 +102,7 @@ def review(folder,image):
         limitations=['Concrete RTTI class is not an exact visual atlas region or translated draw owner','List observations are not render calls or lifecycle epochs','Position changes are raw native light fields, not proven weapon-to-light attachment','Race is sponsor fixture context, not inferred from pointer values','Only qualified +04..+28 light floats decoded;unknown tail retained raw'])
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('runs',nargs='+',type=Path);p.add_argument('--client',type=Path,default=Path(r'C:\Project\SFC-Remix-Return-Test\StarFleetOP.exe'));a=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('runs',nargs='+',type=Path);p.add_argument('--client',type=Path,default=(Path(__file__).resolve().parents[3]/'SFC-Remix-Return-Test/StarFleetOP.exe'));a=p.parse_args()
     image=Image(a.client)
     for folder in a.runs:
         result=review(folder,image);encoded=json.dumps(result,indent=2)

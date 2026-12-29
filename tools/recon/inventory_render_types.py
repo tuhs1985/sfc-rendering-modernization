@@ -275,7 +275,7 @@ def build(image,disasm,runs):
         exclusions=['No game/runtime launch','No assets opened or copied','No proprietary binary/disassembly export','No new render implementation','Static references do not prove runtime branch or physical light meaning','Non-effects virtual slot roles remain unresolved','Indirect calls and jump tables are not guessed','Class inventory is not complete engine or rendering coverage'])
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--client',type=Path,default=Path(r'C:\Project\SFC-Remix-Return-Test\StarFleetOP.exe'));p.add_argument('--disassembly',type=Path,default=Path('artifacts/pre-m0/raw/StarFleetOP-2.5.6.4.dumpbin-disasm.txt'));p.add_argument('--runtime-run',type=Path,action='append',default=[]);p.add_argument('--output',type=Path,required=True);a=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--client',type=Path,default=(Path(__file__).resolve().parents[3]/'SFC-Remix-Return-Test/StarFleetOP.exe'));p.add_argument('--disassembly',type=Path,default=Path('artifacts/pre-m0/raw/StarFleetOP-2.5.6.4.dumpbin-disasm.txt'));p.add_argument('--runtime-run',type=Path,action='append',default=[]);p.add_argument('--output',type=Path,required=True);a=p.parse_args()
     r=build(Image(a.client),a.disassembly,a.runtime_run);text=json.dumps(r,indent=2)
     if len(text.encode())>r['limits']['output_bytes']:raise ValueError('Inventory output8MiB bound')
     if a.output.exists():raise ValueError('Choose a new output;do not overwrite prior inventory')

@@ -6,6 +6,7 @@ import numpy as np
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'tools/ue_wrapper'))
 try:
     import damage_exterior as e
+    import qualify_wrap_skin as fixtures
 except ModuleNotFoundError as exc:
     if exc.name!='shapely':
         raise
@@ -24,7 +25,7 @@ class ExteriorTests(unittest.TestCase):
         self.assertAlmostEqual(np.linalg.det(pieces).sum(),1)
 
     def test_boxes(self):
-        for name,p,f in e.b.rc.w.controls():
+        for name,p,f in fixtures.controls():
             if name not in ('overlap','gap'):
                 continue
             skin = e.skin(e.b.rc.Mesh(p,f))
@@ -36,8 +37,8 @@ class ExteriorTests(unittest.TestCase):
                 np.testing.assert_allclose(skin.xyz,skin.bary@e.b.xyz_m(e.b.rc.Mesh(p,f))[skin.parent])
 
     def test_buried(self):
-        p,f = e.b.rc.w.box((0,)*3,(1,)*3)
-        q,g = e.b.rc.w.box((.25,)*3,(.75,)*3)
+        p,f = fixtures.box((0,)*3,(1,)*3)
+        q,g = fixtures.box((.25,)*3,(.75,)*3)
         skin = e.skin(e.b.rc.Mesh(p+q,f+[[j+8 for j in t] for t in g]))
         self.assertTrue((skin.parent<12).all())
 

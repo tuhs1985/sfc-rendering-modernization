@@ -3,7 +3,8 @@ import hashlib
 
 
 class RoughnessPreparation:
-    def __init__(self, appearance=None):
+    def __init__(self, appearance=None, *, enhancements=None):
+        self.enhancements=enhancements
         self.values=dict((appearance or {}).get('values',{}))
         self.enabled=self.values.get('shading')=='Lit' and self.values.get('roughness_map_enabled',False)
         self.cache={}
@@ -12,6 +13,12 @@ class RoughnessPreparation:
         if not self.enabled:return None
         v=self.values
         key=(image.decoded_sha256,image.width,image.height)
+        if self.enhancements and getattr(image,'filename',None):
+            key=(*key,image.filename)
+            if key not in self.cache:
+                prepared=self.enhancements.roughness(image,v)
+                if prepared:
+                    self.cache[key]=prepared
         if key not in self.cache:
             from PIL import Image
             from roughness_maps import pixels

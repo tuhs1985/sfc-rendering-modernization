@@ -136,7 +136,9 @@ class Nvml:
                 except (RuntimeError, AttributeError, OSError) as exc:
                     row['errors'].append(str(exc))
             for fn, label, args in (('nvmlDeviceGetPowerUsage', 'power_watts', []),
-                                    ('nvmlDeviceGetTemperature', 'temperature_c', [0])):
+                                    ('nvmlDeviceGetTemperature', 'temperature_c', [0]),
+                                    ('nvmlDeviceGetClockInfo', 'graphics_mhz', [0]),
+                                    ('nvmlDeviceGetClockInfo', 'memory_mhz', [2])):
                 value = C.c_uint()
                 try:
                     self.call(fn, [C.c_void_p] + [C.c_uint] * len(args) + [C.POINTER(C.c_uint)],
@@ -242,8 +244,21 @@ class Windows:
             self.k.CloseHandle(self.parent)
 
 
-def collect(folder, backend, *, interval=1, seconds=330):
+class StartupCadence:
+    """One short burst after first asset capture in the timed export checkout."""
+    def __init__(self, marker):
+        self.marker=marker
+        self.end=None
+
+    def interval(self, now):
+        if self.end is None and self.marker.is_file():
+            self.end=now+4
+        return .025 if self.end is not None and now<self.end else 1
+
+
+def collect(folder, backend, *, interval=1, seconds=330, startup=False):
     folder = Path(folder)
+    cadence=StartupCadence(folder.parent/'gate'/'LIVE-SCENE-001-asset-1.bin') if startup else None
     recording = Recording(folder)
     reason, error = 'deadline', None
     deadline = time.monotonic() + seconds
@@ -263,7 +278,8 @@ def collect(folder, backend, *, interval=1, seconds=330):
             sample_start = time.monotonic()
             if not recording.write(backend.sample(targets)):
                 reason = 'byte_limit';break
-            time.sleep(max(0, interval - (time.monotonic() - sample_start)))
+            period=cadence.interval(sample_start) if cadence else interval
+            time.sleep(max(0, period - (time.monotonic() - sample_start)))
     except Exception as exc:
         reason, error = 'sensor_error', str(exc)
     finally:
@@ -274,6 +290,7 @@ def collect(folder, backend, *, interval=1, seconds=330):
 
 class Observer:
     """Own one disposable sampler process; failure never interrupts gameplay."""
+    startup=False
     def __init__(self, folder):
         self.folder = Path(folder)
         self.folder.mkdir(parents=True, exist_ok=True)
@@ -283,7 +300,8 @@ class Observer:
     def start(self):
         try:
             self.process = subprocess.Popen([sys.executable, '-B', str(Path(__file__).resolve()),
-                '--parent', str(os.getpid()), '--output', str(self.folder.resolve())],
+                '--parent', str(os.getpid()), '--output', str(self.folder.resolve())]+
+                (['--startup'] if self.startup else []),
                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                 creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
         except OSError as exc:
@@ -320,7 +338,8 @@ if __name__ == '__main__':
     p.add_argument('--output', type=Path, required=True)
     p.add_argument('--seconds', type=float, default=330)
     p.add_argument('--interval', type=float, default=1)
+    p.add_argument('--startup', action='store_true')
     args = p.parse_args()
     if not .1 <= args.interval <= 10 or not .1 <= args.seconds <= 600:
         p.error('Sampling interval .1..10 seconds; bounded duration .1..600 seconds')
-    collect(args.output, Windows(args.parent), interval=args.interval, seconds=args.seconds)
+    collect(args.output, Windows(args.parent), interval=args.interval, seconds=args.seconds, startup=args.startup)

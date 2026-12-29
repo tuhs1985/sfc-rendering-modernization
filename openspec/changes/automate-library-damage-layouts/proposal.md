@@ -19,6 +19,12 @@ The appearance launcher can prepare two retained examples. Its inputs still incl
 
 Extend the approved preparation step to reusable UE ship assets. Provide one player action for automatic enhancements, optional mod overrides and a compatible fallback for missing assets. Build and verify the launcher before distribution. Review the whole workflow with a desktop UI specialist perspective, including first use, everyday play and advanced calibration. Keep the current game and inspector compatible.
 
+Reduce the installed library footprint without changing damage appearance, runtime fallback or saved settings. Estimate storage using measured layouts when available. Keep new storage formats compatible with existing libraries.
+
+Benchmark independent CPU workers for the explicit roster build. Evaluate optional GPU acceleration only for measured bottlenecks, with the CPU path retained on every machine.
+
+After ship image quality acceptance and before the first standalone release, ship verified precomputed damage layouts with the mod for the supported roster. Players can use matching layouts immediately. Keep the accelerated preparation action for changed and additional ships. This does not imply distribution of original models or a fully converted ship library.
+
 ## Capabilities
 
 ### New Capabilities

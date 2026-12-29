@@ -10,7 +10,7 @@ import sys
 import uuid
 from run_remix_ingest import digest, write_json
 
-ACCEPTED = Path('C:/Project/RemixJobs/20261015-231057Z-19b131ce')
+ACCEPTED = Path('C:/Project/SFC Modernization/Legacy/RemixJobs/20261015-231057Z-19b131ce')
 USD_HASH = '59b9c57adad61bef4244f34b631b833bd6c34416791d3108ade0537a64592696'
 ROOT = Path(__file__).resolve().parents[2]
 PREVIEW_ENV = {'DXVK_GRAPHICS_PRESET_TYPE': '4', 'RTX_INTEGRATE_INDIRECT_MODE': '0'}
@@ -101,7 +101,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--job', type=Path, default=ACCEPTED)
     parser.add_argument('--toolkit', type=Path, default=Path('C:/Project/RTXRemix'))
-    parser.add_argument('--jobs', type=Path, default=Path('C:/Project/RemixJobs'))
+    parser.add_argument('--jobs', type=Path, default=Path('C:/Project/SFC Modernization/Legacy/RemixJobs'))
     parser.add_argument('--prepare-only', action='store_true')
     parser.add_argument('--smoke', action='store_true', help='Bounded no-window rendering validation, then exit')
     parser.add_argument('--textures', action='store_true', help='Preview verified same-run textured ingestion; grey remains the default')

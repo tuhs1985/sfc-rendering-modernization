@@ -1,4 +1,5 @@
 """Release integrity, separate from development source/GPU qualification receipts."""
+from contextlib import contextmanager
 import hashlib
 import json
 import os
@@ -7,6 +8,31 @@ from runtime_context import CLIENT_SHA256, VERSION, relative_name
 
 SCHEMA = 'sfc.alpha.package.v1'
 MANIFEST = 'package.json'
+UE_SCHEMA = 'sfc.ue.player.v1'
+UE_VERSION = 'internal.1'
+UE_ROLES = {
+    'launcher':'SFCUE-Configure.exe', 'python':'python/python.exe',
+    'entry':'code/src/launcher/ue_player.pyc', 'coordinator':'code/src/session/ue_play.pyc',
+    'preparation':'code/tools/ue_wrapper/prepare_enhancements.pyc',
+    'controls':'code/src/rendering/ue/appearance-controls.json',
+    'default_budget':'runtime/defaults/asset-preparation.toml',
+    'renderer':'runtime/ue/SFCUEWrapper/Binaries/Win64/SFCUEWrapper-Win64-Shipping.exe',
+    'output_receiver':'runtime/ue-foundation/gpu-exchange/ue_output_receiver.exe',
+    'return_launcher':'runtime/remix-runtime/return-bin/return_launcher.exe',
+    'return_host':'runtime/remix-runtime/return-bin/return_host.exe',
+    'return_addon':'runtime/remix-runtime/return-bin/SFCRemixReturn.dll',
+    'semantic_component':'runtime/remix-runtime/native-light-tests/m1_light_component.dll',
+    'semantic_controller':'runtime/m1/bin/m1_controller.exe',
+    'mesh_checksum':'runtime/d3d9-proof/mesh-checksum/mesh_checksum.dll',
+    'reshade_proxy':'runtime/remix-runtime/deps/reshade-full-6.7.1/extracted/ReShade32.dll',
+    'project_license':'LICENSE', 'third_party_notices':'Third-Party-Notices.md',
+}
+
+
+def mutable(root):
+    if Path(root).name=='SFCUE':
+        return ('data','appearance','mods')
+    return ('data','settings')
 REQUIRED_ROLES = frozenset({
     'coordinator', 'python', 'launcher', 'restore', 'return_launcher', 'return_host',
     'return_addon', 'startup_gate', 'semantic_component', 'semantic_controller', 'renderer',
@@ -51,18 +77,22 @@ def load(root):
     if path.stat().st_size > 4 * 1024 * 1024:
         raise ValueError('Release manifest exceeds bound')
     value = json.loads(path.read_text(encoding='utf-8'))
-    if (value.get('schema') != SCHEMA or value.get('version') != VERSION or
+    ue=root.name=='SFCUE'
+    if ue and (value.get('roles')!=UE_ROLES or value.get('image_pack_version')!=1):
+        raise ValueError('Incomplete UE player roles or image pack version')
+    if (value.get('schema') != (UE_SCHEMA if ue else SCHEMA) or
+            value.get('version') != (UE_VERSION if ue else VERSION) or
             value.get('client_sha256') != CLIENT_SHA256 or value.get('platform') != 'windows-x64'):
         raise ValueError('Unsupported package identity or game build')
     files = value.get('files')
     roles = value.get('roles')
     if (not isinstance(files, dict) or not 1 <= len(files) <= 20000 or
-            not isinstance(roles, dict) or not REQUIRED_ROLES <= roles.keys()):
+            not isinstance(roles, dict) or not (UE_ROLES.keys() if ue else REQUIRED_ROLES) <= roles.keys()):
         raise ValueError('Incomplete release file/role manifest')
     seen = set()
     for name, entry in files.items():
         path = relative_name(name)
-        if path.parts[0].casefold() in ('data', 'settings') or name == MANIFEST:
+        if path.parts[0].casefold() in (*mutable(root),'settings') or name == MANIFEST:
             raise ValueError('Mutable data cannot be a package integrity input')
         key = name.casefold()
         if key in seen:
@@ -88,7 +118,7 @@ def verify(context):
     expected={name.casefold() for name in value['files']}|{MANIFEST}
     for directory, dirs, names in os.walk(context.package_root,followlinks=False):
         if Path(directory)==context.package_root:
-            dirs[:]=[d for d in dirs if d.casefold() not in ('data','settings')]
+            dirs[:]=[d for d in dirs if d.casefold() not in mutable(context.package_root)]
         for name in (*dirs,*names):
             path=Path(directory)/name
             relative=path.relative_to(context.package_root).as_posix()
@@ -215,3 +245,29 @@ def seed_settings(context, manifest):
             # Another bootstrap may have seeded the same immutable default.
             # Actual play still requires the separate single-session gate.
             pass
+
+
+def check_native_launcher(context,manifest):
+    import subprocess
+    launcher=verified_role(context,manifest,'return_launcher')
+    addon=verified_role(context,manifest,'return_addon')
+    command=[str(launcher),'--check-game',str(context.game_root/'StarFleetOP.exe'),str(addon),
+             manifest['client_sha256'],digest(addon).upper()]
+    result=subprocess.run(command,cwd=context.game_root,env={**os.environ,**context.child_environment()},
+                          capture_output=True,text=True,timeout=30,creationflags=subprocess.CREATE_NO_WINDOW)
+    if result.returncode or 'LAUNCH_PREFLIGHT_PASS no_process_created=1' not in result.stdout:
+        raise ValueError('Native launcher preflight failed: '+(result.stdout+result.stderr).strip())
+
+
+@contextmanager
+def launch_lock(context):
+    import msvcrt
+    path = contained(context.package_root, 'data/graphics-setup.lock')
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open('a+b') as lock:
+        lock.seek(0)
+        try:
+            msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+        except OSError as exc:
+            raise ValueError('This copy already has an active launcher.') from exc
+        yield

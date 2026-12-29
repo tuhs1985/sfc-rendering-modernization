@@ -84,26 +84,22 @@ class RuntimeContext:
 
 
 def development(code_root=CODE_ROOT):
-    root = Path(code_root).resolve()
-    return RuntimeContext(
-        mode='development', code_root=root, package_root=root,
-        game_root=Path(r'C:\Project\SFC-Remix-Return-Test'),
-        accepted_root=Path(r'C:\Games\Taldren Software Inc\Starfleet Command Orion Pirates'),
-        data_root=root / 'artifacts', settings_root=root / 'tools/remix_runtime/config',
-        python=Path(r'C:\Users\rober\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\python.exe'))
+    from development_context import local_context
+    return local_context(RuntimeContext,code_root)
 
 
 def packaged(package_root):
     root = Path(package_root).resolve()
-    if root.name != 'SFCRemix':
-        raise ValueError('Release root must be the extracted SFCRemix directory')
+    if root.name not in ('SFCRemix','SFCUE'):
+        raise ValueError('Use the extracted SFCRemix or SFCUE directory')
     game = root.parent
     # Both refer to the user-owned game copy, not this workstation's accepted
     # installation. Release baseline snapshots separately protect touched files.
     return RuntimeContext(
         mode='release', code_root=root / 'code', package_root=root,
         game_root=game, accepted_root=game, data_root=root / 'data',
-        settings_root=root / 'settings', python=root / 'python/python.exe')
+        settings_root=root / ('runtime/defaults' if root.name=='SFCUE' else 'settings'),
+        python=root / 'python/python.exe')
 
 
 def load(environment: Mapping[str, str] | None = None):

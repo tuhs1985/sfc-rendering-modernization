@@ -30,7 +30,21 @@ def replacement_environment(original):
     env.update(SFC_D3D9_PLAYER_REPLACEMENT="1",SFC_NATIVE_INSERTION_ADDITIVE="0")
     return env
 
-class AdditiveSourceService(SourceService):
+class NativeOutputService(SourceService):
+    """The native receiver presents the frames. A second swap chain is diagnostic only."""
+    diagnostic_window=False
+
+    def arguments(self):
+        args=super().arguments()
+        if not self.diagnostic_window:
+            args.append('-RenderOffscreen')
+        return args
+
+    def summary(self):
+        return dict(super().summary(),ue_presentation='window' if self.diagnostic_window else 'offscreen')
+
+
+class AdditiveSourceService(NativeOutputService):
     replacement=False
     def __init__(self,receiver,game,pid,folder,executable,*,consumer,world_offset,environment,player_model=None):
         super().__init__(receiver,game,pid,folder,executable,environment=(replacement_environment if self.replacement else additive_environment)(environment))
@@ -74,9 +88,18 @@ class ReplacementSourceService(AdditiveSourceService):
 def cohort_environment(original,*,replacement=False):
     env=(replacement_environment if replacement else additive_environment)(original)
     env['SFC_NATIVE_INSERTION_ALL_SHIPS']='1'
+    env['SFC_NATIVE_UE_ADAPTIVE']='1' if replacement else '0'
+    from appearance_profile import load,spatial_scale,triangle_coverage,interior_aa,live_channel
+    env['SFC_UE_LIVE_AA']='1' if replacement and live_channel(env) else '0'
+    path=env.get('SFC_UE_APPEARANCE_PROFILE')
+    profile=load(path) if path else None
+    env['SFC_UE_SHIP_SCALE']=spatial_scale(profile) if profile else '100'
+    env['SFC_UE_TRIANGLE_COVERAGE']='1' if replacement and triangle_coverage(profile) else '0'
+    env['SFC_UE_INTERIOR_AA']=str(interior_aa(profile) if replacement else 0)
     return env
 
-class CohortSourceService(SourceService):
+class CohortSourceService(NativeOutputService):
+    pace_offscreen=False
     def __init__(self,receiver,game,pid,folder,executable,*,consumer,world_offset,environment,replacement=False):
         super().__init__(receiver,game,pid,folder,executable,environment=cohort_environment(environment,replacement=replacement))
         if len(world_offset)!=3 or any(not math.isfinite(float(v)) for v in world_offset):raise ValueError('Three finite native world offsets required')
@@ -86,7 +109,10 @@ class CohortSourceService(SourceService):
         if not self.consumer.is_file():raise ValueError('Qualified UE receiver missing')
     def arguments(self):
         args=super().arguments()+['-SFCNativeCohort','-SFCNativeReplacement' if self.replacement else '-SFCNativeAdditive',f'-SFCGpuConsumer={self.consumer}']
-        return args+[f'-SFCWorldOffset{axis}={value:.17g}' for axis,value in zip('XYZ',self.world_offset)]
+        args+=[f'-SFCWorldOffset{axis}={value:.17g}' for axis,value in zip('XYZ',self.world_offset)]
+        if self.pace_offscreen and self.replacement and not self.diagnostic_window:
+            args.append('-SFCPaceOffscreen')
+        return args
     def summary(self):
         result=super().summary()
         result.update(native_output=True,cohort_output=True,replacement_requested=self.replacement,

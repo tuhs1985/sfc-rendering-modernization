@@ -6,7 +6,6 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"src/launcher"))
 from run_cohort_replacement_session import CohortReplacementSession,TEST,RECEIVER
 from run_additive_session import Session
-from native_output_service import CohortSourceService
 from run_source_session import CONTEXT,game_running
 
 class CalibrationSession(CohortReplacementSession):
@@ -35,15 +34,13 @@ class CalibrationSession(CohortReplacementSession):
 
     def _prepare_game(self):
         super()._prepare_game()
-        self.env['SFC_UE_COMPARISON']='1'
-        self.env['SFC_DAMAGE_TEXTURES']='1'
+        from ue_play import play_environment
+        self.env=play_environment(self.env)
         self.receiver.break_models=True
-        self.env['SFC_BREAK_SCENE']='1'
 
     def _after_launch(self):
-        self.service=CohortSourceService(self.receiver,TEST,self.pid,self.work/'ue-source',self.ue_exe,
-            consumer=RECEIVER,world_offset=(0,0,0),environment=self.env,replacement=True)
-        self.service.start()
+        from ue_play import start_ue
+        start_ue(self,RECEIVER)
 
     def _configure_controller(self):
         Session._configure_controller(self) # Existing PLAY_SESSION=1, MaxSeconds=0 contract.

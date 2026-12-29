@@ -25,7 +25,7 @@ def require_qualification():
 
 
 def qualify():
-    static=verify_client(Path(r'C:\Project\SFC-Remix-Return-Test\StarFleetOP.exe'))
+    static=verify_client((Path(__file__).resolve().parents[3]/'SFC-Remix-Return-Test/StarFleetOP.exe'))
     result=sp.run([sys.executable,'-m','unittest','discover','-s','tests','-p','test_offscreen_position.py'],
         cwd=ROOT,stdout=sp.PIPE,stderr=sp.STDOUT,timeout=30,creationflags=sp.CREATE_NO_WINDOW)
     log=ROOT/'artifacts/d3d9-proof/offscreen-position-tests.txt';log.write_bytes(result.stdout)

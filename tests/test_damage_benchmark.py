@@ -144,7 +144,7 @@ class FilteringTests(unittest.TestCase):
                           1:np.array([[0.,0],[1,1],[0,1]])},region=i) for i in range(3)]
         masks = np.zeros((256,256,9))
         masks[0,1] = masks[245,24] = masks[100,240] = 1
-        with patch.object(b.rc,'masks',masks,create=True):
+        with patch.object(dp.rc,'masks',masks,create=True):
             for (ix,a),(jx,c) in zip(dp.sparse(ids,wts,marks),ds.layers_for_view(ids,wts,marks)):
                 np.testing.assert_array_equal(ix,jx)
                 np.testing.assert_array_equal(a,c)

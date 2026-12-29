@@ -1,0 +1,13 @@
+{
+  "schema": "sfc.ue.dependencies.v1",
+  "base": "python-dependencies.json",
+  "wheels": [
+    {
+      "filename": "shapely-2.1.2-cp312-cp312-win_amd64.whl",
+      "bytes": 1722861,
+      "sha256": "743044b4cfb34f9a67205cee9279feaf60ba7d02e69febc2afc609047cb49179",
+      "url": "https://files.pythonhosted.org/packages/ec/bf/cb6c1c505cb31e818e900b9312d514f381fbfa5c4363edfce0fcc4f8c1a4/shapely-2.1.2-cp312-cp312-win_amd64.whl",
+      "provenance": "https://pypi.org/pypi/shapely/2.1.2/json"
+    }
+  ]
+}

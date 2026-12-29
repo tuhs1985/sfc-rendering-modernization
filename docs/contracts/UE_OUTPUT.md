@@ -433,6 +433,8 @@ No-profile rendering retains the existing proof. See [appearance guide](../UE_AP
 
 ## Calibration comparison disposition
 
+For live AA the private export includes the signed view-space X translation for the returned image. The v3 native cohort manifest binds the translation to the frame and output checksum. Apply it to the view matrix before projection for triangle coverage only. Interior AA reads the already shifted colour, depth and owner planes. Never translate those planes twice or shift the source camera. Reject a mismatched disposition and translation.
+
 Calibration alone opts into SFC_UE_COMPARISON=1. Private export Comparison flag16 is sealed with the image packet; receiver maps it into native output descriptor ComparisonVersion3. Layout is unchanged; default/legacy descriptor remains version2. Generic validation refuses version3 unless the native calibration receiver explicitly allows it. Source frame/sequence/session/cohort, GPU fences and colour/depth/owner matching remain unchanged. No global live checkbox is consulted to decide suppression of an already-produced image.
 
 After committing comparison colour/depth, native dispatch returns Displayed8. Capture hook caches that committed disposition for the selected owner/frame and retains both original mesh lists. Replacement retains Inserted2 and existing zero-count suppression. Comparison status is sampled before GPU lease release. Failure before commit leaves originals. Older descriptor consumers reject the new version; these semantics require the qualified component/adapter set. No renderer-neutral scene format change.

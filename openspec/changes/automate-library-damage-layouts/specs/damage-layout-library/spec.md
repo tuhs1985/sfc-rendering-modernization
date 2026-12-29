@@ -194,3 +194,51 @@ The distributed launcher SHALL run without a compiler, development checkout or C
 - **WHEN** a player opens the extracted launcher
 - **THEN** the launcher shows readiness, the active selection and available build or play actions without compiling or silently rebuilding assets
 - **AND** the player can inspect progress, cancel a build and recover from missing data without manually editing configuration files
+
+### Requirement: Compact prepared storage
+
+The builder SHALL estimate shared data once, distinguish ship and station layouts and use measured sizes where available. The reader SHALL preserve existing libraries, artwork, original fallback and material identity.
+
+#### Scenario: Prepared pair upgraded
+
+- **WHEN** the player prepares the FCA and LPFT with two layouts and Progressive-01
+- **THEN** the library SHALL avoid redundant floating-point crops and store eligible roughness as a single channel
+- **AND** all four bindings and rendered input bytes SHALL match the prior preparation
+- **AND** offline preparation and load timing SHALL be checked before deployment without changing saved settings
+
+### Requirement: Reproducible roster acceleration
+
+The builder SHALL retain CPU-only preparation and qualify any accelerated path against the same cold inputs and deterministic outputs before deployment.
+
+#### Scenario: Independent jobs run concurrently
+
+- **WHEN** multiple layouts are prepared for unchanged geometry, artwork, settings and variant seeds
+- **THEN** the verified layout and atlas bytes SHALL match serial preparation
+- **AND** cancellation or worker failure SHALL preserve the previous selection and prevent publication of partial results
+
+#### Scenario: Optional GPU path cannot complete
+
+- **WHEN** acceleration is unavailable, fails validation or loses its device
+- **THEN** discard the incomplete result and keep CPU preparation available without changing saved preferences
+
+### Requirement: Precomputed roster layouts and selective preparation
+
+The first standalone mod SHALL supply verified damage layouts for its declared supported roster. The launcher and inspector SHALL use the same identity rules. Launch and gameplay SHALL never generate layouts or require GPU compute. Explicit preparation SHALL retain accelerated generation with CPU fallback for changed and additional assets.
+
+#### Scenario: Clean installation and repeat use
+
+- **WHEN** installed hulls match the pack and the player has no local library
+- **THEN** the player and inspector resolve the same verified variants without invoking layout workers
+- **AND** repeat launch and shading-only adjustments reuse placement without changing profiles or game assets
+
+#### Scenario: Roster diverges
+
+- **WHEN** a hull is edited, a hull is added or a placement dependency changes
+- **THEN** unmatched entries use the existing fallback until the player requests preparation
+- **AND** explicit preparation schedules only affected entries and retains valid bundled and local variants
+
+#### Scenario: Unusable content or interrupted update
+
+- **WHEN** a payload is missing, corrupt, incompatible or outside the add-on, or an update fails or is cancelled
+- **THEN** the resolver rejects unsafe or incomplete results and retains the last compatible selection or SFC fallback
+- **AND** unrelated hulls remain usable and no output is written outside the add-on

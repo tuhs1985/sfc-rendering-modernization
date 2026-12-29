@@ -5,8 +5,8 @@ from runtime_context import CONTEXT
 from scene_capacity import COHORT_OFFSET,OWNERS,REPLACEMENT_OFFSET as BASE
 ROOT=CONTEXT.code_root
 OFFSET=COHORT_OFFSET
-MANIFEST_BYTES=64+52*OWNERS
-CELL_BYTES=MANIFEST_BYTES+64
+MANIFEST_BYTES=72+52*OWNERS
+CELL_BYTES=MANIFEST_BYTES+56
 OWNER_BASE=64+3*CELL_BYTES
 SIZE=OWNER_BASE+OWNERS*32
 MAGIC=0x31434e53
@@ -41,12 +41,14 @@ def current_visual_inputs():
 def decode(raw):
     if len(raw)!=SIZE:raise ValueError('Native cohort layout')
     h=struct.unpack_from('<16I',raw)
-    if h[:3]!=(MAGIC,2,SIZE) or not h[3]:raise ValueError('Native cohort identity')
+    if h[:3] not in ((MAGIC,2,SIZE),(MAGIC,3,SIZE)) or not h[3]:raise ValueError('Native cohort identity')
     owners=[]
     for i in range(OWNERS):
         v=struct.unpack_from('<8I',raw,OWNER_BASE+i*32)
         if v[0]:owners.append(dict(zip(('owner','revision','model','source','inserted','suppressed','unavailable','last_frame'),v)))
-    return dict(pid=h[3],session=list(h[4:8]),inserted=h[8],suppressed=h[9],unavailable=h[10],omitted=h[11],owners=owners)
+    return dict(pid=h[3],session=list(h[4:8]),inserted=h[8],suppressed=h[9],unavailable=h[10],omitted=h[11],
+                triangle_draws=h[12],triangle_bypasses=h[13],triangle_init_errors=h[14],interior_mode=h[15]&3,
+                interior_applied=bool(h[15]&4),interior_bypassed=bool(h[15]&8),owners=owners)
 
 def snapshot(channel):return decode(channel.read(OFFSET,SIZE))
 

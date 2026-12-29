@@ -69,6 +69,51 @@ BINDING='card-local-metres.1'
 DIRECT='authored-footprint.3'
 
 
+# The compact format is bound to the GPU sheets, never a truncated legacy pack.
+INDEX_MAGIC=b'SFCCARD1'
+
+
+def card_header(directory,ref,planes):
+    path=lib.safe(directory/(lib.checked(ref)+'.pack'))
+    with path.open('rb') as stream:
+        prefix=stream.read(8)
+        compact=prefix==INDEX_MAGIC
+        limit=lib.PAGE+40 if compact else 192*1024**2
+        raw=prefix+stream.read(limit+1-len(prefix))
+    if not 4<len(raw)<=limit or lib.digest(raw)!=ref:
+        raise ValueError('Invalid card cache')
+    if compact:
+        if raw[8:40]!=bytes.fromhex(lib.checked(planes)):
+            raise ValueError('Damage sheet identity mismatch')
+        return raw[40:]
+    size=int.from_bytes(raw[:4],'little')
+    if not 0<size<=lib.PAGE or 4+size>len(raw):
+        raise ValueError('Invalid card header')
+    header=raw[4:4+size]
+    if 4+size+sum(h*w*32 for _,_,_,tiers in json.loads(header)
+                  for h,w,_ in tiers)!=len(raw):
+        raise ValueError('Invalid payload length')
+    return header
+
+
+def card_index(directory,ref,planes,relief,placement):
+    from types import SimpleNamespace
+    header=card_header(directory,ref,planes)
+    stamps=set()
+    for name,width,height,tiers in json.loads(header):
+        if not isinstance(name,str) or not name or name in stamps or len(tiers)!=3 or not (
+                0<width<float('inf') and 0<height<float('inf')):
+            raise ValueError('Invalid stamp')
+        stamps.add(name)
+        for h,w,alpha in tiers:
+            if type(h)!=int or type(w)!=int or (h,w)!=(256,256):
+                raise ValueError('Invalid GPU crop')
+            lib.checked(alpha)
+    if not 1<=len(stamps)<=16:
+        raise ValueError('Invalid stamp count')
+    return SimpleNamespace(shape=lib.digest(header),stamps=stamps,relief=relief,placement=placement)
+
+
 def binding_key(row,pack):
     policy='card-relief-age.2' if getattr(pack,'relief',False) else BINDING
     placement=getattr(pack,'placement',None)

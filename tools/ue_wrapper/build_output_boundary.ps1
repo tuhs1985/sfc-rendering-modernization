@@ -1,6 +1,9 @@
 # Paired private UE output endpoints and focused tests. No game launch.
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
+$aaPython=Join-Path $HOME '.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe'
+& $aaPython -B (Join-Path $root 'tools/ue_wrapper/build_interior_aa.py')
+if($LASTEXITCODE){throw 'Ship interior AA resource build failed'}
 $out=Join-Path $root 'artifacts/ue-foundation/gpu-exchange'
 $vc='C:\Program Files\Microsoft Visual Studio\18\Community\VC\Auxiliary\Build'
 $detours=Join-Path $root 'artifacts/remix-runtime/deps/detours/Detours-e4bfd6b03e50de46b47abfbd1e46b384f0c5f833'
@@ -19,6 +22,6 @@ foreach($arch in @('32','64')){
 $command='"{0}\vcvars64.bat" && cl /nologo /std:c++20 /EHsc /O2 /MT /W4 /WX "{1}\src\rendering\ue\ue_output_receiver.cpp" /Fo:"{2}\ue_output_receiver.obj" /Fe:"{2}\ue_output_receiver.exe" /link /Brepro d3d11.lib dxgi.lib d3dcompiler.lib advapi32.lib ole32.lib user32.lib' -f $vc,$root,$out
 & $env:ComSpec /d /s /c $command
 if($LASTEXITCODE -ne 0){throw 'UE output receiver build failed'}
-$command='"{0}\vcvars32.bat" && cl /nologo /std:c++20 /EHsc /O2 /MT /W4 /WX /I"{3}\include" "{1}\tests\ue_native_gate_fixture.cpp" /Fo:"{2}\ue_native_gate_fixture.obj" /Fe:"{2}\ue_native_gate_fixture.exe" /link /Brepro "{3}\lib.X86\detours.lib" d3d11.lib dxgi.lib d3dcompiler.lib advapi32.lib ole32.lib user32.lib' -f $vc,$root,$out,$detours
+$command='"{0}\vcvars32.bat" && cl /nologo /std:c++20 /EHsc /O2 /MT /W4 /WX /DSFC_INTERIOR_AA /I"{1}/artifacts/ue-interior-build" /I"{3}\include" "{1}\tests\ue_native_gate_fixture.cpp" /Fo:"{2}\ue_native_gate_fixture.obj" /Fe:"{2}\ue_native_gate_fixture.exe" /link /Brepro "{3}\lib.X86\detours.lib" d3d11.lib dxgi.lib d3dcompiler.lib advapi32.lib ole32.lib user32.lib' -f $vc,$root,$out,$detours
 & $env:ComSpec /d /s /c $command
 if($LASTEXITCODE -ne 0){throw 'Actual native insertion fixture build failed'}

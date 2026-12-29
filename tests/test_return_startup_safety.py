@@ -20,6 +20,11 @@ class StartupSafetyTests(unittest.TestCase):
         result=runner.wait_component_ready(lambda:next(snapshots),1,lambda:None,lambda:None,
             clock=lambda:0,pause=pauses.append)
         self.assertEqual(len(pauses),1);self.assertEqual(result['ready'],1)
+    def test_graphics_error_reports_stage_and_device_target(self):
+        for code,reason in ((102,'create spatial pixel shader'),(811,'811')):
+            state={**self.state(),'error':code,'lastWidth':1920,'lastHeight':1080}
+            with self.assertRaisesRegex(RuntimeError,reason+'.*1920x1080'):
+                runner.wait_component_ready(lambda:state,1,lambda:None,lambda:None,clock=lambda:0)
     def test_exit_or_error_not_retried_as_injection(self):
         for snapshot,poll in ((self.state(),lambda:0),({**self.state(),'error':1},lambda:None)):
             with self.assertRaises(RuntimeError):runner.wait_component_ready(lambda:snapshot,1,poll,lambda:None,clock=lambda:0)

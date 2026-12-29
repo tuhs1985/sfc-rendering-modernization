@@ -201,7 +201,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('capture', type=Path)
     parser.add_argument('--toolkit', type=Path, default=Path('C:/Project/RTXRemix'))
-    parser.add_argument('--jobs', type=Path, default=Path('C:/Project/RemixJobs'))
+    parser.add_argument('--jobs', type=Path, default=Path('C:/Project/SFC Modernization/Legacy/RemixJobs'))
     parser.add_argument('--fixture', action='store_true')
     parser.add_argument('--textures', action='store_true', help='Opt-in same-run primary-image derivative; secondary role remains unproven')
     parser.add_argument('--execute', action='store_true')

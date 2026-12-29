@@ -3,10 +3,12 @@ from collections import defaultdict, deque
 from dataclasses import dataclass
 import sys
 import numpy as np
-import damage_benchmark as b
+import layout_metrics as b
 import damage_contacts as c
 
-sys.path.insert(0,str(b.OUT/'geometry-lib'))
+if __file__.endswith('.py'):
+    from pathlib import Path
+    sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'artifacts/ue-foundation/damage-benchmark/geometry-lib'))
 import shapely as sh
 
 

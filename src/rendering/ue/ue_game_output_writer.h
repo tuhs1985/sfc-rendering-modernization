@@ -1,6 +1,7 @@
 #pragma once
 // Receiver-worker front end only. No additional game pool or renderer scheduler.
 #include "ue_game_output_contract.h"
+#include "ue_spatial.h"
 #include "../../../tools/d3d9_proof/game_output_writer.h"
 namespace sfc_ue_game {
 class Writer {
@@ -79,7 +80,7 @@ public:
     int reserve(ID3D11Device* device,const output_wire::Packet& p,const game_output::Metadata& meta,sfc_ue_output::Normalizer& normalizer){
         if(output.prepared&&!same_native_target(admittedTarget,allocatedTarget)){++busy;return -1;}
         const bool allocate=!output.prepared;
-        output.prepare(device,p);
+        output.prepare(device,p,sfc_spatial::percent());
         if(allocate)allocatedTarget=admittedTarget;
         if(cohortMode){check(output.cohortStore!=nullptr,"UE cohort proof store");native_cohort::write(output.cohortStore->upstream,members);}
         const int slot=output.reserve(p,meta);if(slot<0){++busy;return -1;}

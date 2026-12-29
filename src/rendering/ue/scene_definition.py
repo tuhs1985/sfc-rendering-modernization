@@ -9,10 +9,11 @@ from pathlib import Path
 
 
 class DefinitionPublisher:
-    def __init__(self,folder,*,appearance=None,deferred_surface=False,packed_images=False):
+    def __init__(self,folder,*,appearance=None,deferred_surface=False,packed_images=False,enhancements=None):
         self.packed_images=packed_images
         from roughness_preparation import RoughnessPreparation
-        self.roughness=RoughnessPreparation(appearance)
+        self.enhancements=enhancements
+        self.roughness=RoughnessPreparation(appearance,enhancements=enhancements)
         self.emission=bool(appearance and appearance['values']['shading']=='Lit')
         self.folder=Path(folder)
         self.published={}
@@ -100,10 +101,14 @@ class DefinitionPublisher:
             definition['asset_reference']=self.asset_definitions[content]
         else:
             groups=[];indices=[];images={};payloads={};roughness={};emission={}
+            prepared_indices=dict(getattr(asset,'indices_by_group',()))
             for group,flags,primary,_,secondary,secondary_hash,role in asset.groups:
                 first=len(indices)
-                for polygon_group,start in asset.polygons:
-                    if polygon_group==group:indices.extend((start,start+1,start+2))
+                if prepared_indices:
+                    indices.extend(prepared_indices.get(group,()))
+                else:
+                    for polygon_group,start in asset.polygons:
+                        if polygon_group==group:indices.extend((start,start+1,start+2))
                 if len(indices)==first:continue
                 image=reader.images[primary];filename=image.decoded_sha256+'.bgra'
                 if len(image.decoded_sha256)!=64 or any(c not in '0123456789abcdef' for c in image.decoded_sha256):

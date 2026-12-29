@@ -15,7 +15,7 @@ from live_camera import multiply
 
 ROOT=Path(__file__).resolve().parents[2]
 PWSH=Path('C:/Users/rober/.cache/codex-runtimes/codex-primary-runtime/dependencies/native/powershell/pwsh.exe')
-JOB=Path('C:/Project/RemixJobs/20261016-050350Z-6dffd5be')
+JOB=Path('C:/Project/SFC Modernization/Legacy/RemixJobs/20261016-050350Z-6dffd5be')
 GAME=Path('C:/Games/Taldren Software Inc/Starfleet Command Orion Pirates')
 
 

@@ -32,7 +32,7 @@ def qualify(fixture):
         0x00414b9f:'E8 1C A3 31 00',0x004158c1:'B8 13 BB 75 00',0x0069c944:'D8 41 0C',
         0x0069c29f:'D9 80 04 C0 C6 00',0x0069c2a5:'D9 80 04 A0 C6 00'}
     previous=check.ANCHORS
-    try:check.ANCHORS=anchors;static=check.verify(Path(r'C:\Project\SFC-Remix-Return-Test\StarFleetOP.exe'))
+    try:check.ANCHORS=anchors;static=check.verify((Path(__file__).resolve().parents[3]/'SFC-Remix-Return-Test/StarFleetOP.exe'))
     finally:check.ANCHORS=previous
     directory=BASE/('worker-'+uuid.uuid4().hex);directory.mkdir();receiver=Receiver()
     try:

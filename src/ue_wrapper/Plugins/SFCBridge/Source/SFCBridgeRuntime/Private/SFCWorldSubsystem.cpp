@@ -172,11 +172,12 @@ bool USFCWorldSubsystem::EnsureCaptureExtent(int32 Frame,FString& Error){
     if(!Source||!Source->Data().Frames.IsValidIndex(Frame)||!Output){Error=TEXT("Missing capture extent source");return false;}
     return EnsureSourceExtent(Source->Data().Frames[Frame],Error);
 }
-bool USFCWorldSubsystem::EnsureSourceExtent(const FSFCFrame& Frame,FString& Error){
+bool USFCWorldSubsystem::EnsureSourceExtent(const FSFCFrame& Frame,FString& Error,uint32 SpatialPercent){
     if(!Output){Error=TEXT("Missing capture target");return false;}
     const auto& View=Frame.Viewport;
     if(View[2]!=FMath::FloorToDouble(View[2])||View[3]!=FMath::FloorToDouble(View[3])){Error=TEXT("Fractional capture extent unsupported");return false;}
-    const int32 W=int32(View[2]),H=int32(View[3]);
+    if(View[2]<1||View[3]<1||View[2]>4096||View[3]>4096||SpatialPercent<100||SpatialPercent>200){Error=TEXT("Invalid spatial capture dimensions");return false;}
+    const int32 W=(int32(View[2])*int32(SpatialPercent)+99)/100,H=(int32(View[3])*int32(SpatialPercent)+99)/100;
     bool Changed=false;
     if(Output->SizeX!=W||Output->SizeY!=H){Output->ResizeTarget(W,H);Changed=true;}
     if(DiagnosticDepth&&(DiagnosticDepth->SizeX!=W||DiagnosticDepth->SizeY!=H)){DiagnosticDepth->ResizeTarget(W,H);Changed=true;}

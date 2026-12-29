@@ -5,13 +5,50 @@
 #include <atomic>
 #include <vector>
 #include <memory>
+#include <fstream>
 using namespace native_gate;
 static unsigned checks=0;
 static void test(bool b){++checks;if(!b){std::cerr<<"Gate check "<<checks<<" failed\n";std::exit(1);}}
 static Ticket ticket(Store& s,DWORD frame){begin(s,frame,GetCurrentThreadId());Ticket t{};
  memcpy(t.session,s.header.session,16);t.pid=s.header.pid;t.thread=GetCurrentThreadId();t.frame=frame;t.owner=7;t.revision=4;t.model=10;t.source=11;t.manager=12;t.count=1;t.primary=13;
  t.generation=s.header.generation;t.sequence=frame;t.hash=123;t.frameStart=s.header.frameStart;t.offered=now();t.deadline=deadline(s.header,t.frameStart);return t;}
-int main(){
+static void budgetTests(){
+ Header h{};h.frequency=10000000;h.policy=DWORD(Policy::ExtraFrame);h.generation=1;
+ Record r{};r.frame=1;r.generation=1;r.start=100;r.ready=260100;r.outcome=DWORD(Result::Inserted);
+ observeDelivery(h,r);test(deadline(h,0)==333334);
+ h.adaptive=1;
+ for(int i=0;i<32;++i)observeDelivery(h,r);
+ test(deadline(h,0)==400000);
+ h.policy=DWORD(Policy::Strict);test(deadline(h,0)==166667);
+ h.policy=DWORD(Policy::ExtraFrame);r.ready=90000;
+ for(int i=0;i<24;++i)observeDelivery(h,r);
+ test(deadline(h,0)==333334);
+ h.deliveryUs=30000;r.generation=2;observeDelivery(h,r);test(deadline(h,0)==333334);
+ h.deliveryUs=30000;r.generation=1;r.ready=0;observeDelivery(h,r);test(deadline(h,0)==333334);
+ h.deliveryUs=25000;r.outcome=DWORD(Result::Timeout);
+ for(int i=0;i<102;++i)observeDelivery(h,r);
+ test(h.deliveryUs==25000&&deadline(h,0)==400000);
+ h.deliveryUs=11000;observeDelivery(h,r);test(h.deliveryUs==11000&&deadline(h,0)==333334);
+ r.generation=2;observeDelivery(h,r);test(!h.deliveryUs);
+ h.deliveryUs=25000;r.generation=1;r.ready=r.start-1;observeDelivery(h,r);test(!h.deliveryUs);
+}
+int main(int argc,char** argv){
+ budgetTests();
+ if(argc==2){
+  std::ifstream file(argv[1],std::ios::binary);test(bool(file));
+  Header h{};h.frequency=10000000;h.policy=DWORD(Policy::ExtraFrame);h.adaptive=1;h.generation=1;
+  Record r{};unsigned misses=0,potential=0,unknown=0;
+  while(file.read(reinterpret_cast<char*>(&r),sizeof(r))){
+   const auto limit=deadline(h,r.start);
+   test(limit-r.start>=333334&&limit-r.start<=400000);
+   if(r.outcome==DWORD(Result::Timeout)){
+    ++misses;if(!r.ready)++unknown;else if(r.ready<limit)++potential;
+   }
+   observeDelivery(h,r);
+  }
+  test(file.eof()&&!file.gcount());
+  std::cout<<"timeouts "<<misses<<" ready within revised budget "<<potential<<" unknown "<<unknown<<"\n";return 0;
+ }
  auto s=std::make_unique<Store>();DWORD session[]{1,2,3,4};initialize(*s,session,GetCurrentProcessId(),Policy::Strict);
  Events e;e.create(session);HANDLE process=CreateEventW(nullptr,TRUE,FALSE,nullptr);test(process!=nullptr);
  test(valid(s->header,session,GetCurrentProcessId()));auto t=ticket(*s,1);test(valid(t,s->header));

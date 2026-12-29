@@ -137,6 +137,6 @@ if __name__=='__main__':
     p.add_argument('--capture',type=Path,default=ROOT/'artifacts/remix-runtime/runs/20261108-054758-017705-in-game/gate')
     p.add_argument('--camera',type=Path,default=ROOT/'artifacts/ue-foundation/stream-resize-20261204-01/input/scene.json')
     p.add_argument('--profile',type=Path,default=ROOT/'artifacts/ue-foundation/appearance/profiles/calibration.json')
-    p.add_argument('--game',type=Path,default=Path('C:/Project/SFC-Remix-Return-Test'))
+    p.add_argument('--game',type=Path,default=(Path(__file__).resolve().parents[3]/'SFC-Remix-Return-Test'))
     p.add_argument('--power',action='store_true',help='Compare hull surge and blackout independently of damage heat')
     run(**vars(p.parse_args()))

@@ -60,6 +60,8 @@ class BreakSession(DamageSession):
     def _after_launch(self):
         self.service=BreakCheckoutService(self.receiver,TEST,self.pid,self.work/'ue-source',self.ue_exe,
             consumer=RECEIVER,world_offset=(0,0,0),environment=self.env,replacement=True)
+        self.service.diagnostic_window=getattr(self,'diagnostic_window',False)
+        self.service.pace_offscreen=getattr(self,'pace_offscreen',False)
         self.service.start()
 
     def _instructions(self):

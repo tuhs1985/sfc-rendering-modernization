@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FCA • Hull detail</title>
+<style>
+:root{color-scheme:dark;--ink:#09121e;--box:#111f31;--text:#edf3fc;--muted:#acc1d8;--ice:#93dfdc;--line:#314860}
+*{box-sizing:border-box}body{background:var(--ink);color:var(--text);margin:0;font:15px/1.45 system-ui,sans-serif}
+main{max-width:1680px;margin:0 auto;padding:24px clamp(14px,2.5vw,44px)}h1{font-size:clamp(26px,3vw,40px);margin:2px 0;letter-spacing:-.045em}
+small{font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:var(--ice);font-size:11px}
+p{color:var(--muted);margin:5px 0 15px}button,select{font:inherit;color:var(--text);background:#13283d;border:1px solid var(--line);border-radius:6px;padding:7px 11px;cursor:pointer}
+button[aria-pressed=true],button:hover,select:hover{background:var(--ice);color:var(--ink)}
+nav,label,header,.read{display:flex;align-items:center;gap:9px;flex-wrap:wrap}nav{margin:13px 0}label{color:var(--muted)}
+header,.read{justify-content:space-between}.read{padding:10px 14px;font-size:14px;color:var(--muted)}
+input{accent-color:var(--ice)}#scrub{width:134px}output{font-variant-numeric:tabular-nums}
+#cards{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr));margin:18px 0}
+article{background:var(--box);border-radius:10px;border:1px solid var(--line);overflow:hidden}
+article select{width:calc(100% - 24px);margin:12px;font-weight:600}
+canvas{width:100%;display:block;background:#15213d}
+.map{cursor:crosshair;aspect-ratio:16/9;border-bottom:2px solid var(--line)}
+.crop{image-rendering:pixelated;aspect-ratio:8/5}b{font-variant-numeric:tabular-nums;color:var(--text)}a{color:var(--ice)}
+footer{max-width:95ch;color:var(--muted);font-size:14px}#play{min-width:86px}#scene{min-width:140px}#note{font-size:14px}
+#sheet{display:none}body.print main{display:none}body.print #sheet{display:block;width:1296px;padding:26px 25px 18px}
+#sheet h1{font-size:30px;line-height:1.2}#sheet header{margin-bottom:18px}#sheet .grid{display:grid;grid-template-columns:repeat(3,408px);gap:10px}
+#sheet h2{margin:0 0 7px;font-size:17px;letter-spacing:-.02em}#sheet h3{font-size:15px;font-weight:600;color:var(--ice);margin:12px 0 6px}
+#sheet h3 span{font-weight:400;color:var(--muted)}#sheet canvas{width:408px;height:200px;image-rendering:pixelated}
+#sheet p{font-size:13px;margin:12px 0 0}
+@media(max-width:850px){#cards{grid-template-columns:repeat(2,minmax(0,1fr))}article select{font-size:13px;margin:7px;width:calc(100% - 14px)}}
+@media(max-width:550px){#cards{grid-template-columns:1fr}}
+</style>
+<main><header><div><small>SFC Modernization &nbsp; / &nbsp; Offline UE 5.8</small><h1>Hull detail in motion</h1></div><small>F-CA &nbsp; · &nbsp; WZ</small></header>
+<p>Click a ship to inspect the same spot in every view. Play the captured steps or use the arrow keys to move one frame.</p>
+<nav>
+<label>View <select id="angle"><option value="bow">Forward</option><option value="stern">Aft</option><option value="orbit">Orbit • overlap</option></select></label>
+<label>Shot <select id="scene"></select></label>
+<button id="play">Play</button><input id="scrub" aria-label="Frame" type="range" min="0" step="1" value="0"><output id="tick"></output>
+<label>Crop <select id="zoom"><option value="416">Wide</option><option value="208">Medium</option><option value="104" selected>Close</option><option value="56">Pixel</option></select></label>
+</nav><nav id="areas"></nav><section id="cards"></section>
+<p id="note" role="status"></p>
+<footer><p>Fixed comparisons &nbsp; <a href="?sheet=native" target="_blank" rel="noopener">1:1 crops</a> &nbsp; <a href="?sheet=cost" target="_blank" rel="noopener">150% vs 200% alone</a> &nbsp; <a href="?sheet=bends" target="_blank" rel="noopener">Lettering protection</a> &nbsp; <a href="?sheet=large" target="_blank" rel="noopener">200% options</a></p>
+Each column shows an actual native return at 1920 × 1080. The enlarged crops use nearest pixels. The cyan marker only marks the crop. No simulated in-between frames. Orbit shows eleven separate views of one moving overlap at 150%.<br><br>
+All choices use depth-checked triangle coverage except <b>200% alone</b>. SMAA filters the ship before native insertion. Adaptive varies smoothing with the change in surface slope. SMAA on bends leaves flat panels untouched. Half strength blends half of the High correction. Selective detects stronger contrasts. Ultra detects fainter edges. Colour also checks colour shifts.<br><br>
+Detail and motion scores cover the entire forward or aft sequence, including the fleet. The orbit is a separate visibility test. Lower is better. Both use matched fully visible, single-surface pixels from a 16-sample reference. Motion excludes cuts. Broad edges, silhouette and native layers are checked separately. The reference uses 200% texture sampling.</footer>
+</main><section id="sheet"></section>
+<script>
+const results=__RESULTS__;
+const labels={'base':'150% · Triangles','high':'150% · SMAA High','ultra':'150% · SMAA Ultra','colour':'150% · Ultra colour',
+ 'adaptive':'150% · Adaptive SMAA','creases':'150% · SMAA on bends','200-adaptive':'200% · Adaptive SMAA','200-creases':'200% · SMAA on bends',
+ 'half':'150% · Half strength','selective':'150% · Selective','alone':'200% alone','200-base':'200% · Triangles','200-high':'200% · SMAA High','200-half':'200% · Half strength'};
+const $=id=>document.getElementById(id);
+const shots=[['FCA pan',64,4],['FCA wide',68,1],['Fleet pan',69,5],['Fleet far',74,2],['Fleet mid',76,2],['Fleet close',78,2]];
+const regions={
+ bow:[['Registration',1333,644],['Hull rings',1041,593],['Bridge',1182,544],['Bridge shadow',1268,618],['Nacelle',716,437],['Strut',920,381]],
+ stern:[['Nacelle overlap',1100,766],['Blue vents',585,778],['Bridge',1115,669],['Hull stripe',998,927],['Deflector',780,1000],['Saucer rim',1326,744]]
+};
+const cache=new Map();
+async function get(url){
+ if(!cache.has(url)){
+   const im=new Image(); im.src=url;
+   cache.set(url, im.decode().then(()=>im));
+   if(cache.size>21)cache.delete(cache.keys().next().value);
+ }
+ return cache.get(url);
+}
+const url=(view,frame,mode)=>(view==='orbit'?'../orbit':view)+'/'+frame+'-'+mode+'.png';
+let centre, playing=false, generation=0, turn=0;
+function section(){
+ const view=$('angle').value,n=+$('scene').value;
+ if(view==='orbit')return [['Nacelle crossing',1102,763],['Deflector',778,999],['Bridge',1112,669],['Strut',754,850]];
+ if(!n)return regions[view];
+ if(n===1)return view==='bow'?[['Bridge',1114,542],['Registration',1204,614],['Nacelle',802,477]]:[['Bridge',1069,636],['Nacelle',1030,705],['Hull',917,842]];
+ const y=view==='bow'?306:[0,0,427,380,414,456][n];
+ return [['Upper centre',view==='bow'?1037:965,y],['Upper left',390,y],['Lower right',1590,y+438]];
+}
+function locate(index){
+ const areas=section();
+ centre=areas[index].slice(1);
+ $('areas').replaceChildren(...areas.map(([name],i)=>{
+    const el=document.createElement('button');el.textContent=name;
+    el.setAttribute('aria-pressed',i===index);
+    el.onclick=()=>{locate(i);draw()};return el;
+ }));
+}
+function shot(){
+ stop(); $('scrub').value=0;
+ const orbit=$('angle').value==='orbit';
+ $('scene').disabled=orbit;
+ $('scene').parentElement.hidden=orbit;
+ $('scene').parentElement.style.display=orbit?'none':'';
+ const changed=orbit!==($('cards').dataset.orbit==='true');
+ if(changed){
+   $('cards').dataset.orbit=String(orbit);
+   const choices=orbit?['base','high','adaptive','creases']:results.keys;
+   const defaults=orbit?['base','high','adaptive']:['base','adaptive','200-adaptive'];
+   Array.from(document.querySelectorAll('article select')).forEach((menu,i)=>{
+     menu.replaceChildren(...choices.map(key=>new Option(labels[key],key)));menu.value=defaults[i];
+   });
+ }
+ const count=orbit?11:shots[+$('scene').value][2];
+ $('scrub').max=count-1;$('play').disabled=$('scrub').disabled=count===1;
+ locate(0);return draw();
+}
+function drawCrop(canvas,im,x,y,w,h){
+ canvas.width=w;canvas.height=h;
+ const c=canvas.getContext('2d');c.imageSmoothingEnabled=false;c.drawImage(im,x,y,w,h,0,0,w,h);
+}
+async function draw(){
+ const token=++generation,view=$('angle').value, first=view==='orbit'?0:shots[+$('scene').value][1],tick=first+(+$('scrub').value);
+ const w=+$('zoom').value,h=w*5/8;
+ const x=Math.max(0,Math.min(1920-w,Math.round(centre[0]-w/2))),y=Math.max(0,Math.min(1080-h,Math.round(centre[1]-h/2)));
+ const cards=Array.from(document.querySelectorAll('article'));
+ const entries=await Promise.all(cards.map(async el=>{
+   const key=el.querySelector('select').value,src=url(view,tick,key);
+   return {el,im:await get(src),key,src};
+ }));
+ if(token!==generation)return;
+ for(const {el,im,key,src} of entries){
+   const c=el.querySelector('.map').getContext('2d');
+   c.drawImage(im,0,0,960,540);c.strokeStyle='#91f2ed';c.lineWidth=3;c.strokeRect(x/2,y/2,w/2,h/2);
+   drawCrop(el.querySelector('.crop'),im,x,y,w,h);el.querySelector('a').href=src;
+   const [a,b]=el.querySelectorAll('b');
+   for(const el of [a,b])el.parentElement.hidden=view==='orbit';
+   if(view!=='orbit'){
+     a.textContent=results.scores[view].detail[key].toFixed(2);b.textContent=results.scores[view].motion[key].toFixed(2);
+   }
+ }
+ $('tick').textContent=(1+Number($('scrub').value))+' / '+(1+Number($('scrub').max));
+ $('note').textContent=(view==='orbit'?('Camera '+(tick-5)+'°   ·   150% with triangles'):'Frame '+tick)+'   ·   '+w+' × '+h+' source pixels   ·   Synchronized views   ·   16× anisotropic sampling';
+ document.body.dataset.frame=tick;
+}
+function stop(){playing=false;turn++;$('play').textContent='Play'}
+function step(n){
+ const input=$('scrub'),count=1+Number(input.max);
+ input.value=(Number(input.value)+count+n)%count;return draw();
+}
+async function play(){
+ if(playing)return stop();
+ const id=++turn;playing=true;$('play').textContent='Pause';
+ let direction=1;
+ while(playing && turn===id){
+   if(+$('scrub').value===+$('scrub').max)direction=-1;
+   if(+$('scrub').value===0)direction=1;
+   await step(direction);await new Promise(ok=>setTimeout(ok,185))}
+}
+async function interactive(){
+ $('scene').replaceChildren(...shots.map((s,i)=>new Option(s[0],i)));
+ for(const [i,mode] of ['base','adaptive','200-adaptive'].entries()){
+    const card=document.createElement('article');
+    card.innerHTML='<select aria-label="Column '+(i+1)+'"></select><canvas class="map" width="960" height="540"></canvas><canvas class="crop"></canvas><div class="read"><span>Detail <b></b></span><span>Motion <b></b></span><a target="_blank" rel="noopener">Full PNG ↗</a></div>';
+    const menu=card.querySelector('select');menu.replaceChildren(...results.keys.map(key=>new Option(labels[key],key)));menu.value=mode;
+    menu.onchange=draw;
+    card.querySelector('.map').onclick=e=>{
+       const r=e.target.getBoundingClientRect();centre=[1920*(e.clientX-r.left)/r.width,1080*(e.clientY-r.top)/r.height];
+       for(const b of $('areas').children)b.setAttribute('aria-pressed','false');draw();
+    };
+    $('cards').append(card);
+ }
+ $('scene').onchange=$('angle').onchange=shot;$('zoom').onchange=draw;$('play').onclick=play;
+ $('scrub').oninput=()=>{stop();draw()};
+ document.onkeydown=e=>{
+   if(['INPUT','SELECT'].includes(e.target.tagName))return;
+   if(e.key==='ArrowRight'||e.key==='ArrowLeft'){stop();step(e.key==='ArrowRight'?1:-1);e.preventDefault()}
+ };
+ await shot();
+}
+async function sheet(kind){
+ document.body.classList.add('print');
+ const element=$('sheet');
+ const native=kind==='native';
+ const modes=kind==='bends'?['base','adaptive','creases']:kind==='cost'?['base','adaptive','alone']:kind==='large'?['200-base','200-adaptive','200-high']:kind==='protection'?['base','high','adaptive']:['base','adaptive','200-adaptive'];
+ const strips=native?[
+   ['Overlapping nacelle','Aft view','stern',64,1120,725],
+   ['Strut and lit rim','Aft view','stern',64,847,928],
+   ['Registration','Forward view','bow',64,1254,622],
+   ['Fleet detail','Forward view','bow',69,1037,321]]:[
+   ['Lit rim','Aft view','stern',64,784,1000],
+   ['Nacelle above the saucer','Aft view','stern',64,1101,759],
+   ['Hull lettering','Forward view','bow',64,1380,604],
+   ['Fleet detail','Forward view','bow',69,1096,340]];
+ element.innerHTML='<header><div><small>Ship quality &nbsp; / &nbsp; F-CA by WZ</small><h1>Internal edges</h1></div><small>Offline · '+(native?'1:1':'4×')+' pixel crops</small></header>';
+ const head=document.createElement('div');head.className='grid';
+ for(const key of modes){const h=document.createElement('h2');h.textContent=labels[key];head.append(h)}
+ element.append(head);
+ for(const [label,angle,view,tick,x,y] of strips){
+   const row=document.createElement('div');row.className='grid';
+   const h=document.createElement('h3');h.innerHTML=label+'<span> &nbsp; / &nbsp; '+angle+'</span>';
+   element.append(h,row);
+   for(const key of modes){
+     const crop=document.createElement('canvas');row.append(crop);
+     const w=native?408:102,h=native?200:50;
+     drawCrop(crop,await get(url(view,tick,key)),x-w/2,y-h/2,w,h);
+   }
+ }
+ const p=document.createElement('p');
+ p.textContent='UE 5.8  ·  1920 × 1080 return  ·  16× anisotropy  ·  '+(kind==='cost'?'200% alone uses the original resolve. All other views include triangle coverage.':'Triangle coverage enabled throughout. SMAA acts on the ship colour only.');
+ element.append(p);
+}
+const printMode=new URLSearchParams(location.search).get('sheet');
+(printMode?sheet(printMode):interactive()).then(()=>{window.ready=true}).catch(e=>{$('note').textContent='Render unavailable. Keep the viewer and its image folders together.';console.error(e)});
+</script></html>

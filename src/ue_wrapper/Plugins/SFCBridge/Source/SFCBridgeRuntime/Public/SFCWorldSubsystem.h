@@ -34,7 +34,7 @@ public:
     class UTextureRenderTarget2D* CaptureDiagnosticDepth();
     class UTextureRenderTarget2D* CapturePersistentDepth();
     bool EnsureCaptureExtent(int32 Frame,FString& Error);
-    bool EnsureSourceExtent(const FSFCFrame& Frame,FString& Error);
+    bool EnsureSourceExtent(const FSFCFrame& Frame,FString& Error,uint32 SpatialPercent=100);
     bool RenderReady() const;
     void Stop();
     bool PrepareShadowFixture();

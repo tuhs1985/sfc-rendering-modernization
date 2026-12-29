@@ -37,6 +37,17 @@ class PerformanceTests(unittest.TestCase):
             report = out.finish('stop')
             self.assertNotIn('system.cpu_percent', report['metrics'])
 
+    def test_startup_sampling_is_bounded_and_requires_first_asset(self):
+        with tempfile.TemporaryDirectory() as d:
+            marker=Path(d)/'asset.bin'
+            cadence=pm.StartupCadence(marker)
+            self.assertEqual(cadence.interval(20),1)
+            marker.touch()
+            self.assertEqual(cadence.interval(21),.025)
+            self.assertEqual(cadence.interval(24.99),.025)
+            self.assertEqual(cadence.interval(25),1)
+            self.assertEqual(cadence.interval(80),1)
+
     def test_worker_stop_and_cleanup(self):
         class Backend:
             closed = False
