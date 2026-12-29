@@ -1,20 +1,62 @@
 ---
 title: SFC Modernization — Status Tracker
-updated: 2026-12-19
-checkpoint: UE preview brightness fixed and verified against raw FCA renders. Settings unchanged. Next is 5.3c.
+updated: 2026-12-29
+checkpoint: Offline replay and fleet sweeps complete. Isolate the increase in wait and insertion time at 32–64 ships before another gameplay test.
 tags:
   - sfc-modernization
   - project-status
 ---
 
+[Ship quality results](runs/2026-12-21-ship-quality.md) · [Compact storage comparison](runs/2026-12-21-compact-storage.md)
+
 # SFC Modernization — Status Tracker
+
+[Standalone bridge simulator](runs/2026-12-29-bridge-simulator.md) reproduced fleet deadline misses without running SFC. GPU and CPU attribution remains open. Timed gameplay requires more evidence headroom.
+
+## Offscreen timing, December 28
+
+[Pacing and owner stability](runs/2026-12-28-ue-timing.md#december-28-offscreen-pacing-and-owner-stability) recovered 9.24 ms median delivery time offline. The timed checkout requests the candidate setting. Normal play retains existing pacing. Live flicker acceptance remains open.
+
+## Saucer edge, December 26
+
+[Super Resolution comparison](runs/2026-12-26-ship-super-resolution.md) retained the 200% spatial baseline. DLSS and FSR improved delivery times but degraded edges and fine detail. One combined baseline gameplay run remains.
+
+[Controlled zoom results](runs/2026-12-26-zoom-regression.md) found six early timeouts and none after zoom began across 16 standalone trials. Gameplay confirmation remains open.
+
+[FCA loading and flash investigation](runs/2026-12-26-player-timing.md) restored packed textures and staged bounded adaptive delivery. The saved trace suggests fewer timeouts. Live confirmation is pending.
+
+[Depth blend rollout](runs/2026-12-26-depth-rollout.md) verified in the player and inspector at 200% with Adaptive and 8× Geometry AA. Sponsor saw the edge improvement but reported intermittent whole-ship flashing, possibly during zoom. Retain the existing 150% behaviour and all launch prerequisites. Future independent rendering must coexist with optional dgVoodoo2 and ReShade.
+
+[Offline replay](runs/2026-12-26-fca-rim.md) reproduced steps at a sharp change in lighting. Bends only beat Adaptive on the marked rim. A local depth-blend experiment improved it further. Check the same camera with sharpening isolated before selecting any new runtime work.
+
+## Ship quality, December 25
+
+[Final offline comparison and internal staging](runs/2026-12-25-dlaa-extension.md). Extending colour before DLAA reduced rim darkening. The spatial build still leads on overall detail and capture time. For 4.3 use the development launcher at **Ultra** with **8× Geometry AA → On** and **SMAA → Adaptive**. 8× Geometry AA is the new name for Triangle coverage in the launcher and repository inspector. The existing installed build and user profiles are unchanged. [Bundled layouts and combined verification](../openspec/changes/automate-library-damage-layouts/tasks.md#5q-bundled-roster-layouts-before-release) follow gameplay acceptance.
+
+## Ship edges, December 22
+
+[Triangle coverage](runs/2026-12-22-ship-aa.md#3f--selected-rollout) improved outer edges in gameplay. Some steps remain. The [internal comparison](runs/2026-12-22-internal-smaa.md#3g2--internal-quality-and-motion) tested SMAA separately over triangle coverage. In the offline 150% replay Adaptive reduced motion error by 12% but softened the forward lettering slightly. At 200% it reduced motion error by 20% and improved lettering. Bends only preserved the forward registration at 150%. The development launcher and repo inspector now offer both modes separately from triangle coverage, with Interior AA initially Off. The installed player and profiles are unchanged.
+
+**3G.3 approved.** [Integrated checks](runs/2026-12-22-internal-smaa.md#integration-checks) cover 16 player combinations and live inspector switching. Check the separate player stage and the intermittent dark snapshot before relying on exports. Next in order are native temporal AA, vendor feasibility and a whole-ship comparison before final gameplay. The [surface review](runs/2026-12-22-ship-detail.md) remains complete.
+
+## Private SFCUE player, December 19
+
+The [compiled launcher](UE_PLAYER.md) is ready for [5.4](../openspec/changes/automate-library-damage-layouts/tasks.md).
+Open `SFCUE/SFCUE-Configure.exe` in the separate return test copy and click
+**Launch SFC**. It already has Progressive-01 with two layouts per prepared
+model. Settings are intact. Recording is off.
+
+The [offline and standalone checks](runs/2026-12-19-enhancement-preparation.md)
+covered prepared assets, selective fallback, a late ship, update and
+interrupted graphics recovery. Sponsor gameplay and a replacement mod still
+need visual review. Only FCA and LPFT were prepared. No merge or public release.
 
 ## Preview brightness, December 19
 
 The [corrected preview](runs/2026-12-19-preview-brightness.md) matches the
 raw ship render within one RGB level on average across all 21 editor views.
 Both prepared layouts, the original maps, GPU handoff and launcher checks
-passed. Settings are intact. Next on approval is [5.3c](../openspec/changes/automate-library-damage-layouts/tasks.md).
+passed. Settings are intact.
 
 ## Prepared damage preview, December 19
 

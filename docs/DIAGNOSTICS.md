@@ -1,5 +1,35 @@
 # Diagnostic tools reference
 
+## Standalone bridge simulator
+
+From the active Windows checkout with the existing Shipping, native receiver, interior shader and captured FCA inputs, run the following commands serially. Close other bridge sessions first. Supply an existing profile and a fresh run name.
+
+```powershell
+& .\tools\ue_wrapper\build_bridge_simulator.ps1
+& "$HOME/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe" -B tools/ue_wrapper/bridge_simulator.py --profile artifacts/rim28/flash.json fleet01
+```
+
+Default order is recorded playback then 1, 2, 4, 8, 16, 32 and 64 FCA owners. Append e.g. `--case replay --case 16` to select cases. The captured inputs are pinned in the script and stay local. Missing or changed inputs require reviewing capture provenance. Never substitute unverified assets or regenerate player qualification for this diagnostic.
+
+Read `artifacts/bridge-simulator/runs/<name>/summary.json` and the per-case frame tables and native logs. Check full versus attempted frames, timeouts, AA bypasses and failures before comparing timings. Negative elapsed time is warmup. Cost excludes pacing sleep. A completed run can still have missed frames. The recorded case holds the last pose between updates. See the [first controlled sweep](runs/2026-12-29-bridge-simulator.md) for scope and interpretation.
+
+## UE gameplay window
+
+Native output defaults to offscreen. Run `tools/ue_wrapper/run_export_watch.py`
+with the project Python for read-only preflight. Append `--execute` for a timed
+copied-game checkout. Add `--ue-window` to either command to request the separate
+UE window for that invocation only. It can introduce severe presentation delays.
+Use it to diagnose the preview, and omit it for gameplay timing. No profile edit
+is required. The inspector has its own preview.
+
+The offscreen export-watch checkout requests `-SFCPaceOffscreen` from the
+diagnostic replacement renderer. Verify `ue-source/offscreen-pacing.txt` in
+the run. It reports the previous and effective UE tick limit. The trial caps
+the UE helper at 360 Hz between SFC updates, respecting any lower limit. It
+does not set the SFC frame rate. Ordinary play, standalone inspection and
+`--ue-window` omit this trial. Compare results against the same offscreen
+workload with the flag absent before attributing changes to pacing.
+
 ## Combined layout checkout — December 17
 
 Use `tools/ue_wrapper/start_layout_session.cmd --preflight`, then omit the flag for gameplay. [Timing, layout trace and mission review](runs/2026-12-17-layout-arrivals.md#checkout-and-retention). This diagnostic observes existing assignments and has no inspector or game wire change.
@@ -293,7 +323,7 @@ with no drops/read errors and restored hooks. Reuse that evidence; another
 unchanged run is unnecessary for those relationships.
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\Project\SFC-Modernize Engine\tools\damage_probe\start_damage_session.ps1"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\Project\SFC Modernization\SFC-Modernize Engine\tools\damage_probe\start_damage_session.ps1"
 ```
 
 Separate copied-game observer, no Remix replacement. Familiar F-CA battle, hull
@@ -316,7 +346,7 @@ reopen that question or globally key out ordinary hull black.
 **Entry point:** [native multi-ship launcher](../tools/native_insertion/start_native_multiship_session.ps1).
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\Project\SFC-Modernize Engine\tools\native_insertion\start_native_multiship_session.ps1" -CompletionDiagnostics
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\Project\SFC Modernization\SFC-Modernize Engine\tools\native_insertion\start_native_multiship_session.ps1" -CompletionDiagnostics
 ```
 
 Use the established Administrator PowerShell workflow and copied game installation. This is a gameplay launcher, not an offline analysis command. Request a sponsor run only when existing evidence cannot answer the question. The separate32-entry hull failure is fixed in Run270; actual large-mission performance still requires gameplay checkout.
@@ -368,7 +398,7 @@ These briefly suspend an owned standalone renderer thread, inspect its stack and
 **Current successful entry point:** [start_dome_wait_trace.ps1](../artifacts/player-replacement/run266/start_dome_wait_trace.ps1), invoking [activation-edge v2](../artifacts/player-replacement/run266/trace_dome_wait_v2.py).
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\Project\SFC-Modernize Engine\artifacts\player-replacement\run266\start_dome_wait_trace.ps1"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\Project\SFC Modernization\SFC-Modernize Engine\artifacts\player-replacement\run266\start_dome_wait_trace.ps1"
 ```
 
 Requires an actual Administrator token for Windows kernel tracing; an ordinary Codex tool escalation does not supply that token here. No SFC actions are required. No new trace is currently needed: Run268 already directly attributes the first-live file-open wait to Defender.
@@ -1103,7 +1133,7 @@ with existing bounded counters and the sponsor's unchanged saved appearance.
 ## Large-fleet performance checkout — opt-in, December11
 
 ```cmd
-cmd.exe /d /c call "C:\Project\SFC-Modernize Engine\tools\ue_wrapper\start_performance_session.cmd"
+cmd.exe /d /c call "C:\Project\SFC Modernization\SFC-Modernize Engine\tools\ue_wrapper\start_performance_session.cmd"
 ```
 
 Same current calibration and replacement/lights/damage/break support;90s tactical

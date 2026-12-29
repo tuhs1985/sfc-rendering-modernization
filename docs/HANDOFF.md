@@ -4,6 +4,217 @@ Sponsor-facing current work and parked items: [status tracker](STATUS.md).
 Diagnostic tools, triggers, limits and known pitfalls: [diagnostic reference](DIAGNOSTICS.md).
 The tracker is a sponsor-facing summary; the newest authoritative checkpoint below controls technical work.
 
+Parallel work is recorded in the [roster preparation handoff](runs/2026-12-22-roster-handoff.md). It leaves the graphics checkpoint below in effect.
+
+## December 29 - Standalone simulator replay and fleet sweep
+
+[Simulator evidence](runs/2026-12-29-bridge-simulator.md) supersedes the request for another cold FCA run as the immediate next step. The prior gameplay runs included a larger fleet. Both isolated sweeps reproduce missed deadlines at 32 and 64 owners with a shared FCA geometry. Profile the wait before output readiness and final insertion separately. Keep the existing deadline and quality. The simulator cannot assign CPU versus GPU causality. See [diagnostics](DIAGNOSTICS.md#standalone-bridge-simulator). Replacement qualification passed. Timed gameplay preflight is blocked by 44.7 MB of evidence headroom. Existing captures retained. Obsidian tracker sync pending because the desktop app was closed.
+
+## December 28 - Cold FCA checkout ready
+
+[Startup replay and arrival audit](runs/2026-12-28-ue-timing.md#cold-fca-and-first-kff-arrival). Duplicate ordinary fitting removed on early library hits. Fast footprint verified. Live five-frame stall unresolved. Repeat elevated artifacts/ue34/check.cmd --execute with FCA and KFF, first five seconds distant, switch and zoom. Compare clock burst with 072340 and export timings. No release acceptance or package change. Obsidian desktop unavailable, sync pending.
+
+## December 28 - Paced gameplay reviewed
+
+[072340 results](runs/2026-12-28-ue-timing.md#paced-gameplay-072340). No further missed requests after first KFF admission through 92.8 s. Investigate initial FCA stall and first KFF admission separately. No rerun needed yet. Pacing remains timed-only. Keep deadlines, graphics and profiles intact. Obsidian desktop unavailable.
+
+## December 28 - Paced timed checkout ready
+
+[Offline study](runs/2026-12-28-ue-timing.md#december-28-offscreen-pacing-and-owner-stability). Active Shipping requalified, prior package and receipts under artifacts/ue38/prior. Offscreen pacing applies only to the timing trial. In elevated cmd from the project root run `artifacts\ue34\check.cmd --execute` without --ue-window. Hold distant for five seconds, repeat maximum zoom holds and pullbacks, switch FCA/KFF and exit normally at the double beep. Check ue-source/offscreen-pacing.txt, export.csv, receiver-timing.csv and per-owner counts. Separate new-owner omissions from post-admission timeouts. Keep 3Z.5, 3SR.5 and 4.3 open. Uncommitted. Obsidian status and restart update pending while desktop app is closed.
+
+## December 28 - Offscreen recovery and matched zoom comparison
+
+[Offline timing study](runs/2026-12-28-ue-timing.md#recovery-and-matched-zoom). Both observers worked offline. Recovery retains the valid estimate across an unstamped timeout. Recorded replay reproduced all original budgets. The two-ship Shipping test showed later receipt offscreen but never the 102-frame live streak. Requalified capture and return, both timed modes and untimed preflight passed. Next run artifacts/ue34/check.cmd --execute offscreen with the same profile. Inspect export-watch.log, export.csv, receiver timing, owner counters and the gate together. Keep 3Z.5, 3SR.5 and 4.3 open. Obsidian update pending while desktop app is closed.
+
+## December 28 - Offscreen gameplay regression
+
+[Timed test](runs/2026-12-28-ue-timing.md#offscreen-gameplay). User reports frequent flicker. 127/1,268 timeouts in 23 bursts, including 102 consecutive. Keep 3Z.5, 3SR.5 and 4.3 open. Repair passive instrumentation and reproduce sustained lateness offline before another play request. Settings and deadline unchanged. Obsidian pending.
+
+## December 28 - Offscreen native gameplay staged
+
+[Offline qualification and limitations](runs/2026-12-28-ue-timing.md#offscreen-default). 3Z.4c passed. Normal calibration preflight passed. Timed offscreen preflight passed after archiving the December 19 rollback. Use artifacts/ue34/check.cmd --execute. The diagnostic window still misses deadlines. Use the default for the next live checkout. Keep 3Z.5, 3SR.5 and 4.3 open. Obsidian mirror pending while closed.
+
+## December 28 - Staged live uploads implemented, windowed qualification blocked
+
+[Timing follow-up](runs/2026-12-28-ue-timing.md#production-source-and-offline-follow-up). 3Z.4a/b complete offline. Clean Shipping candidate in artifacts/ue33/Shipping passed six-owner and damage tests offscreen only. Windowed presentations stall even with the previous binary. No deployment. Source preflight correctly flags the previous package stale. Decide whether to use offscreen gameplay without the separate preview, then qualify the selected path before 3Z.5/3SR.5/4.3. Obsidian pending (app closed).
+
+## December 28 - UE frame timing and damage upload experiment
+
+[Live review and offline controls](runs/2026-12-28-ue-timing.md) isolate a repeatable early stall during damage texture creation. Spreading uploads across updates cleared the startup miss twice. Later frame stalls remain unresolved. Diagnostic package only. Keep 3Z.5, 3SR.5 and 4.3 open. Next qualify session-owned staging and measure the late waits before requesting gameplay. Obsidian sync pending.
+
+## December 26 - Instrumented GPU trials complete
+
+[Eight offline trials](runs/2026-12-26-export-scheduling.md#instrumented-gpu-follow-up) locate the repeatable startup spike before receiver acquisition. A separate ten-request burst in the control lacks phase evidence. No player changes. Next use artifacts/scheduling31/check.cmd --execute with the original test profile for phase and heartbeat evidence. Keep 3Z.5, 3SR.5 and 4.3 open. Obsidian sync pending.
+
+## December 26 - Combined gameplay review and scheduling investigation
+
+[Evidence and resume steps](runs/2026-12-26-export-scheduling.md). Player reported one or two possible flashes. Three post-start fallback events, two source frames without UE submissions. Passive export observer verified in a Windows fixture. User deferred the GPU run while the LLM is running. Keep quality and deadlines fixed. No second gameplay request yet. Obsidian sync pending.
+
+## December 26 - 3SR.1 through 3SR.4 complete offline
+
+[Super Resolution comparison](runs/2026-12-26-ship-super-resolution.md) found faster delivery but darker boundaries and higher detail and motion errors with both 2:1 reconstructions. No player or inspector change. Protected settings matched and baseline preflight passed. Use the combined checkout in the report for 3SR.5, 3Z.5 and 4.3. Compare observed flashes with timing and fallback. Local synchronized viewer in `artifacts/sr30/review/index.html`.
+
+## December 26 - GPU comparison resumed and complete
+
+[Paired FCA trials](runs/2026-12-26-zoom-regression.md) supersede the deferral below. Six measured timeouts before zoom, none during zoom, sustained close-up or recovery. Scale reduced headroom. No repeatable depth-blend penalty. Diagnostic preflight passed. Next run rim28/check-flash.cmd --execute elevated for 3Z.5. Compare early delivery, anchor switches and close-up. Keep 4.3 open.
+
+## December 26 - Controlled zoom comparison deferred by sponsor
+
+Leave llama-server running. Wait for the sponsor before more GPU trials. Staged an isolated 1920×1080 one-FCA experiment under ignored `artifacts/rim29`. No player or graphics settings changed. `run.py --check` passes eight profiles. After loading defaults, all non-quality values match the Dec 26 diagnostic. December 17 used original filtering at 100% without either AA option. Compare those settings on the current build. The old renderer binary is not the control.
+
+When cleared, use the documented Windows Python from the repository root with `-B artifacts/rim29/run.py base-b filter-b mid-b ultra-b geo-b adaptive-b full-b midfull-b`. Verify a clean pilot before continuing and reverse the order in a second batch with distinct names. Check native/hold.csv, native/stages.csv, receiver-timing.csv, registry, counters and matched wall-time intervals. The experiment starts after 60 commits. Camera distances 80 → 21.1 (22 s hold) → 14 (6 s cropped stress) → 80. The closest of 45 saved FCA definition poses was 27.866. The actual in-game zoom stop was not recorded. Validate the full path and exclude failures. The first full-a attempt exited with UE status 3 before any commits under competing GPU load. Cause unconfirmed. No timing result. Keep 3Z.5 and 4.3 open.
+
+## December 26 - 3Z.1 through 3Z.4 verified offline
+
+[Player timing](runs/2026-12-26-player-timing.md) covers the relocated build receipt, exact FCA texture replay, receiver fence diagnostics and bounded UE replacement timing. Next is 3Z.5 with the same local check-flash launcher. Verify real visibility and timing before accepting 4.3. No user settings changed. Obsidian sync pending while closed.
+
+## December 26 - 3Y.3 staged for gameplay
+
+[Player and inspector verification](runs/2026-12-26-depth-rollout.md) passed at 200% with Adaptive and 8× Geometry AA. Saved settings unchanged. 4.3 remains open. Sponsor reports whole-ship flashes, possibly during zoom. Untimed run lacks frame traces. Offline bow ticks 67–72 retained coverage with blend on/off, mean RGB delta under 0.014 byte. These include a camera distance change and fleet switch, not the exact gameplay zoom. Local artifacts/rim28/check-flash.cmd --execute uses a disposable Ultra Adaptive Geometry AA profile with normal replacement. Performance preflight passed. Check native fallback timing before changing rendering. Obsidian tracker sync pending because the app was closed.
+
+## December 26 - Guarded depth blend offline
+
+[3Y results and reproduction](runs/2026-12-26-depth-blend.md) supersede the CPU-only recommendation. Review artifacts/rim27/guarded/compare.html before any staging. Prefer 200% only with Adaptive and Geometry AA. Keep 150% unchanged. No runtime changes. Retain 4.3 and the 5Q dependency. OpenSpec records eventual independence and compatibility with both external tools. Obsidian tracker sync pending while closed.
+
+## December 26 - FCA rim review
+
+The sponsor liked gameplay overall and flagged the upper saucer edge. [Offline diagnosis and results](runs/2026-12-26-fca-rim.md) reproduce the bevel and isolate a sharpening risk. View artifacts/rim26/match/compare.html locally. The continuous depth blend is a small CPU experiment only. No runtime or settings changes. Keep 4.3 open for a fixed-camera comparison of Adaptive and Bends only, ideally with CAS isolated. No change to the 5Q release dependency. Obsidian sync pending while the desktop app is closed.
+
+## December 25 - Spatial gameplay ready
+
+[3X.1 and 3A.4 evidence](runs/2026-12-25-dlaa-extension.md). The one offline extension greatly reduced DLAA rim darkening. Pooled detail and capture cost still favor Adaptive. The offline viewer is artifacts/v3/edge/review/compare.html. The internal stage in artifacts/q3x/SFCUE predates the label change below. No deployment or commit.
+
+**Next is 4.3 sponsor gameplay.** Use `tools/ue_wrapper/start_appearance_session.cmd` in the primary checkout. Choose progressive-01-20261216.json and Advanced > Rendering > Quality. Use **Ultra** for 200% with 16x sampling (High is 150%), **8× Geometry AA → On** and **SMAA → Adaptive**. Leave comparison off. Launch without saving or preparing. Inspect the rim, struts and lettering through motion and overlap, plus shield and UI ordering. Exit normally. If accepted continue to 5Q. No further vendor qualification before this release. Obsidian tracker and restart sync pending because Obsidian is closed.
+
+The development launcher and repository inspector now show [8× Geometry AA, SMAA, Render Scale and Texture Filtering](UE_APPEARANCE.md#ship-graphics-quality). On retains `Triangle coverage` in profiles, live control logic and MCP. The profile contract fingerprint is unchanged. Shortened the disposable self-test path to fit the workspace while retaining spaces and an ampersand. Launcher publication passed 6,605 checks. All four labels fit in the rebuilt inspector, which toggled Off → On → Off with SMAA unchanged, 46 focused tests passed in Windows and untimed preflight passed. The installed player and separate art deployment were left alone.
+
+## December 25 - DLAA temporal audit
+
+[3W offline evidence](runs/2026-12-25-dlaa-audit.md). Converted lateral motion and cut history passed. Outer darkening persists with fresh state. Keep spatial 200% Adaptive and Triangle Coverage for 4.3. No player changes. Calibration preflight passed. Obsidian sync pending.
+
+## December 25 - Vendor native AA trials
+
+[3V results](runs/2026-12-25-native-vendor-aa.md). Both vendor paths executed in private UE copies. Keep 200% Adaptive and Triangle Coverage for 4.3. No vendor promotion. Obsidian update pending desktop availability.
+
+## December 25 - Whole-ship comparison
+
+[3H.1 offline results](runs/2026-12-25-whole-ship-aa.md) favor 200% Adaptive with Triangle Coverage. Next 4.3 sponsor gameplay and inspector comparison at fixed scale, then 5Q before release. Keep area reconstruction experimental. Obsidian tracker update pending because the desktop CLI could not find the running app.
+
+## December 22 — Workspace consolidation verified
+
+Active workspace is `C:\Project\SFC Modernization`. Keep the engine, test copy, texture checkout and standalone inspector as siblings. Approved migration complete. Do not rerun Finish move.cmd. Local rollback and test records are under Archive/Migration-20261222. All 21 moved items were found at their destinations only. The helper preserved all eight Git states before editing paths. All eight branches remain unchanged. Both Codex project registrations and the internal Assets junction point to the new locations. Shared Blender MCP, Blender plugin, decomp, WSL and installed engines remain separate.
+
+The copied-game path guards were rebuilt and all four native GPU checks requalified. Six-owner replacement recorded 60 commits, 360 suppressed native draws, zero invalid and zero partial. Offline light discovery, calibration preflight and the compiled launcher self-test passed. All 49 saved hashes matched after testing. 68 focused Python tests passed with the optional PIE damage test skipped. The texture checkout passed 29 tests under its ComfyUI Python. UE 5.8.4 rebuilt the editor and inspector. Editor MCP identified the new project and seven UE preparation tests passed. No SFC gameplay or player repack.
+
+Both FCA layout keys resolved in the repo. The standalone art inspector still uses layout zero. Both inspectors rendered identical 800 × 450 pixels for the same medium-damage layout. The installed inspector passed --check with Progressive-01. The Python art review scripts now use relocated paths for moved assets. Historical receipts and references to the previously retired Damage Stamp Art checkout are retained as provenance. All 557 generated files at or above 260 characters were readable, but use short output names for older Windows tools.
+
+Launch `tools\ue_wrapper\start_appearance_session.cmd` under SFC-Modernize Engine or `SFC-Model-Inspector\SFC-Model-Inspector.cmd` under the workspace. Resume 3H.1. No commit or push requested.
+
+## December 22 — UE 5.8.4 relocation verified
+
+UE 5.8.4 CL 58902052 moved to C:\Games\Epic Games\UE_5.8. Epic records for the engine, Fab and Quixel Bridge verified again after the sponsor removed 5.9. Both lookup paths resolve 5.8. Local artifacts/ue-relocation/before.json and after.json agree with Epic manifests on 206,681 untagged files. Backup records at C:\Project\Dependencies\ue58-relocation-records predate the separate 5.9 uninstall. Never restore that whole catalog over later changes.
+
+Wrapper editor and repository inspector builds passed. The separate art inspector has precompiled plugins and cannot rebuild from its trimmed source. Use the full repo to build. Both rendered pixel-identical 800 × 450 FCA frames with the relocated editor. MCP verified the project, process and toolsets on localhost and the temporary editor exited normally. 44 focused Python cases passed with one optional PIE damage test skipped. Eight Python and seven UE preparation cases passed. 2,694 saved file hashes unchanged. No SFC gameplay or player repack. Resume image quality 3H.1.
+
+## December 22 — Third-party AA capture verified offline
+
+[3E.3](runs/2026-12-22-vendor-aa.md) reached the UE interface with 16 matched frames, four observed resets and exact numeric data. Both vendor plugins absent. No installed or settings changes. Continue with 3H.1 on qualified spatial modes before 5Q and release review.
+
+## December 22 — Native TAA remains offline
+
+[3D.3 results](runs/2026-12-22-temporal-return.md) favor 200% Adaptive during motion despite better settled TAA crops. Next 3E.3 reassesses vendor inputs without installation. No 3D.2 promotion, settings changes or gameplay request. Retain 5Q before release.
+
+## December 22 — 3H.0a offline comparison
+
+[Results](runs/2026-12-22-quality-audit.md#3h0a--fractional-area-replay) favor 200% Adaptive for quality. The 150% area experiment helped lettering much more than motion. Viewer at artifacts/ue-area-replay/run2/viewer/compare.html. No runtime or profile changes. Proceed to 3D.3 with both controls. Require full frame and inspector checks before adoption. Preserve 5Q before release.
+
+## December 22 — Quality audit
+
+Sponsor saw comparable outlines and better native interiors. [3H.0](runs/2026-12-22-quality-audit.md) used two offscreen FCA crops at 400% sampling. Next is 3H.0a, then 3D.3. No profile, runtime or roster changes. Leave 4.3 open for matched gameplay and keep 5Q before release.
+
+## December 22 — Side-by-side AA ready for gameplay
+
+[Comparison evidence](runs/2026-12-22-internal-smaa.md#side-by-side) supersedes the previous request. Reopen the development appearance launcher. Check the left UE copy against the retained SFC ship with both AA controls, change spacing and return to replacement. The prior screenshot had both passes bypassed. Keep 4.3 open pending gameplay, then continue graphics before 5Q. No standalone release.
+
+## December 22 — Live AA ready for sponsor comparison
+
+[Live switching](runs/2026-12-22-internal-smaa.md#live-switching) passed 24 mode/scale combinations in standalone UE. The published development launcher passed 6,599 checks and untimed preflight. Reopen the launcher before use. Keep scale at 150% and sampling at 16x. Compare Off and Adaptive with triangle coverage enabled, then toggle the outline separately. Confirm the acknowledgement and check motion over the saucer. No profile, installed player or roster changes. Keep the remaining graphics sequence and then 5Q before standalone release.
+
+## December 22 — Internal AA review
+
+[Internal SMAA evidence and reproduction](runs/2026-12-22-internal-smaa.md) · [OpenSpec order](../openspec/changes/improve-ue-ship-image-quality/tasks.md#3g-internal-edges-with-triangle-coverage). On `codex/damage-layout-variants` the sponsor reported that triangle coverage improved the outline but left visible steps. Keep it as the baseline. The sponsor reopened internal SMAA, then native temporal AA, vendor feasibility and a whole-ship comparison. This supersedes the deferral and the pending first gameplay check below. Final gameplay 4.3 remains open.
+
+**3G.1–3 passed. The sponsor selected Adaptive and accepted Bends only as a second option.** Open `artifacts/ue-interior-lab/review/compare.html`. Compare forward lettering and the moving nacelle in Orbit. At 150%, Adaptive SMAA cut interior detail error by 5.3% and motion error by 12% but slightly softened the lettering. Bends only protected the forward registration with a similar motion result. At 200%, Adaptive reduced the two errors by 17.9% and 19.9%. The 150% combination did not beat 200% alone inside the hull. The independent x86 sample replay preserved foreground visibility, coverage and depth. The filter alone cost 0.154 ms and 46 MiB extra at 150% with six ships, or 0.261 ms and 80 MiB at 200%.
+
+The development launcher and repo inspector expose Interior AA independently of Ship AA. Off is the compatibility default. All 16 six-ship combinations passed with the four normal qualification runs, native light tests and untimed preflight. The inspector passed live GPU and CPU switching. One of six inspector PNGs came out dark. Reversing the order produced a matched set. See the [integration checks](runs/2026-12-22-internal-smaa.md#integration-checks) before judging stills. Installation and both saved profiles are unchanged. Use the development launcher with 150%, Triangle coverage, Adaptive and Anisotropic 16x. Launch SFC uses a snapshot. Check lettering, nacelle crossings, and native shield and HUD edges. Recheck the evidence budget before staging. Keep 3D.3, 3E.3 and 3H.1 in order.
+
+## December 22 — Triangle coverage candidate
+
+[Player and inspector checks](runs/2026-12-22-ship-aa.md#3f--selected-rollout) · [Native return, surface decisions and timing](runs/2026-12-22-ship-detail.md). On `codex/damage-layout-variants`, the sponsor selected triangle coverage over the SMAA prototype. The x86 player reduced outline error at 150% by 55% versus 150% alone and 32% versus 200% alone in the 16-view replay. Colour visibility agreed with depth at every sample on both D3D11 levels. The six-ship return rose from 0.91 to 1.37 ms median. Sharpening, specular filtering, mip bias and extra shadow rays remain experiments. Preserve the lighting and tone mapping. TAA, vendor modes and optional SMAA are deferred.
+
+**Next is 4.3, sponsor gameplay.** Read-only calibration preflight passed. No SFC session for this candidate yet. From the primary project run `tools\ue_wrapper\start_appearance_session.cmd`. Use the existing lit `progressive-01-20261216.json`, select High, set Hull texture detail to Anisotropic 16x (Custom) and Ship anti-aliasing to Triangle coverage. Launch without saving or preparing. Check the saucer and thin struts, fast pans and zoom, overlapping ships, foreground occlusion, shields and UI. Exit normally. A second test with AA Off at the same scale and sampling isolates coverage if needed.
+
+The development launcher, renderer and inspector preview were rebuilt. GPU and forced CPU checks passed. Keep the reader, shader header and producer together for any future standalone art refresh. Separate private stage at `artifacts/ue-aa-staging/player/SFCUE`. Installed player, external art project and saved profiles unchanged. Test inputs for the appearance preflight remain at `artifacts/ue-aa-staging/scale150.json`. Retained the rollback builds, package checks and registered qualifications. The disposable preparation checkout and compiler intermediates have been removed.
+
+## December 22 — Ship anti-aliasing comparison
+
+The [offline results](runs/2026-12-22-ship-aa.md) cover single-frame indexed coverage, moving/cut TAA, vendor decisions and spatial SMAA. The local comparison is under `artifacts/ue-motion-lab/smaa-results/compare.html`. Of the methods measured, 150% with native triangle coverage improved the outline most. 150% SMAA alone left it unchanged. Do not ship the lab shader or enable temporal AA. A surface from the same owner can still be at the wrong depth. The standalone proof uses separately supplied geometry and exact poses, which must be validated before any live suppression. 3D.2, 3A.2 and 3A.4 remain open. No new player or inspector mode was installed.
+
+## December 21 — Fractional silhouette coverage
+
+[3C offline proof](runs/2026-12-21-fractional-coverage.md) passed 144 GPU comparisons. Interior depth varies even within a solid ship pixel. Preserve it alongside edge samples. The reference used eight UE renders per view and CPU reconstruction. Next prove single-frame production, GPU consumption and fleet cost before UE TAA, then DLAA and FSR Native AA, then SMAA. No live changes.
+
+## December 21 — Temporal feasibility
+
+[3T offline investigation](runs/2026-12-21-temporal-feasibility.md) passed the isolated UE capture and synthetic D3D11 tests. TAA works on the colour camera. Separate numeric captures stayed bit-exact during the camera pan and cut. Temporal edge colour and binary ownership disagree. No vendor backend, production AA, SMAA, inspector change or live game test. Recommended next proof is to carry fractional owner coverage without applying the background twice. Preserve the current player, settings and original visibility checks.
+
+## December 21 — Downsampling decision
+
+Sponsor reported smoother rendering after the shader fix with residual jaggies. Exact live settings unverified. [Offline results](runs/2026-12-21-ship-quality.md#downsampling-before-smaa) support keeping the existing resolve. [Task 3A.1](../openspec/changes/improve-ue-ship-image-quality/tasks.md) is next. Start with a uniform silhouette to expose the limits of colour-only SMAA. Keep tone mapping separate. No runtime or settings change during this investigation.
+
+## December 21 — Ship quality player ready for sponsor
+
+[OpenSpec](../openspec/changes/improve-ue-ship-image-quality/tasks.md) and [offline and player evidence](runs/2026-12-21-ship-quality.md). Four native qualifications and the six-owner packaged Balanced replay passed. Installed on the test copy with the compact pair and the unchanged saved profile. Verified rollback archive at artifacts/player-quality-dec21/previous-SFCUE.zip. Evidence preflight passed with only 15 MB beyond reserve.
+
+Two High runs failed before tactical admission. Reproduced spatial shader creation failure on the game's FL 10.1 device and fixed the target. Both runs recovered. Installed the verified five-file update after native and scaled 10.1/11.0 checks, four standard checks and High 16× replay. Installed check, status and hidden launcher preflight passed with unchanged settings and 192 resources. Previous five files under artifacts/player-quality-dec21/prior-fl101. Next sponsor test is an untimed High 16× launch without saving or preparing again. Check silhouette motion, thin details, shields, overlap and HUD. Separate GPU cost, inspector parity, sharpening and shadow presets remain open. No live result yet.
+
+## December 21 — Compact storage offline
+
+[5.3h–j comparison](runs/2026-12-21-compact-storage.md) passed on FCA and LPFT. Installed internal.1 remains unchanged and ready. Developer cohort qualification is stale. Requalify and rebuild before using compact data in 5.4.
+
+## December 19 — Private player ready for the 5.4 checkout
+
+[Player guide](UE_PLAYER.md) · [Evidence](runs/2026-12-19-enhancement-preparation.md) · [OpenSpec tasks](../openspec/changes/automate-library-damage-layouts/tasks.md)
+
+The main checkout is on `codex/damage-layout-variants` at `1a3c4ec` plus
+local work through 5.3. Keep it unmerged. The private player is installed
+only in the separate return test copy. The launcher opened with
+`progressive-01-20261216.json`, recording off, no mods and two layouts
+each for the FCA and LPFT. No rebuild, Save or profile switch is needed.
+
+```cmd
+cmd.exe /d /c start "" "C:\Project\SFC-Remix-Return-Test\SFCUE\SFCUE-Configure.exe"
+```
+
+Select **Launch SFC**. The sponsor should first inspect mixed hulls, the
+first swap, repeated models, damage across struts and nacelles, repair and
+breakup. The next pass needs a visibly changed material mod and a missing or
+replaced input. Keep a way back to the initial selection. Do not edit
+the original game, the development selection or the sponsor's profiles.
+
+The [staged GPU test](runs/2026-12-19-enhancement-preparation.md#53-standalone-and-installed-checks)
+exercised three six-owner cases. First insertion varied from 0.76 to
+2.12 seconds after scene release. Neither the live startup time nor the
+installed gameplay path is accepted yet. The clean folder check reached
+host and controller preparation, tested an interrupted graphics switch
+and restored the seven files in a disposable directory. Recheck storage
+before more recorded work. The development inventory is near 20 GB.
+
+After 5.4 record sponsor observations and reconcile 5.5. Keep the deferred
+scuffs change, full roster build, clean PC and public release separate.
+The source inspector shares the resolver. Updating the installed standalone
+inspector for the art project is a separate deployment.
+
 ## December 19 — Preview brightness corrected
 
 [Comparison and checks](runs/2026-12-19-preview-brightness.md) · [Procedure](UE_MCP.md#compare-a-captured-ship-with-the-inspector).
@@ -16,12 +227,9 @@ The standalone inspector already returned the correct raw RGB.
 
 Editor and Shipping rebuilt. All four native qualifications, GPU exchange
 and both untimed preflights passed. The editor and listener are closed.
-Settings matched the original hashes. No live SFC run. Ask before desktop
-control. Next on approval is [5.3c](../openspec/changes/automate-library-damage-layouts/tasks.md).
-Start with the [shared asset selection rules](../openspec/changes/automate-library-damage-layouts/design.md#53--enhancement-preparation-and-launcher).
-Check the same inputs in the inspector and gameplay resolver. Change one
-texture, remove a fragment and interrupt an update. Verify that unaffected
-assets stay usable and the previous selection can be restored.
+Settings matched the original hashes. No live SFC run. The subsequent
+[shared selection tests](runs/2026-12-19-enhancement-preparation.md#53c-shared-identity-and-selection)
+covered mod priority, a missing fragment and an interrupted build.
 
 ## December 19 — Prepared editor damage verified locally
 
