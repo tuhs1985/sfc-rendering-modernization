@@ -7,7 +7,14 @@ import subprocess
 ROOT=Path(__file__).resolve().parents[2]
 STAGE=ROOT/'artifacts/inspector/u'
 PROJECT=STAGE/'SFCUEWrapper.uproject'
-ENGINE=Path(os.environ.get('SFC_INSPECT_ENGINE','C:/Project/Dependencies/UE_5.8'))/'Engine'
+def preview_engine():
+    import sys
+    sys.path.insert(0,str(ROOT/'tools/ue_wrapper'))
+    try:
+        from engine_location import engine_root
+    finally:
+        sys.path.pop(0)
+    return engine_root(os.environ.get('SFC_INSPECT_ENGINE'))/'Engine'
 
 NORMAL="""
     auto* Detail=Expression<UMaterialExpressionTextureSampleParameter2D>(SourceLit);
@@ -100,6 +107,10 @@ BIND="""
 
 
 def stage():
+    import sys
+    sys.path.insert(0,str(ROOT/'tools/ue_wrapper'))
+    from build_interior_aa import bake,DEFAULT
+    bake(Path(os.environ.get('SFC_SMAA_SOURCE',ROOT.parent/'SFC-Remix-Return-Test/reshade-shaders')),DEFAULT)
     source=ROOT/'src/ue_wrapper'
     for part in ('SFCUEWrapper.uproject','Config','Source','Plugins/SFCBridge/SFCBridge.uplugin','Plugins/SFCBridge/Source'):
         base=source/part
@@ -125,8 +136,8 @@ def stage():
                     ('Color->A.Connect(0,Damage);','Color->A.Connect(0,ProjectionMode==0?Recess(Damage,InspectorRough,DamageSI):Damage);'),
                     ('DamageWeights->bUseCustomPrimitiveData=true;', 'DamageWeights->bUseCustomPrimitiveData=false;'),
                     ('    auto* BaseWeight=','    if(ProjectionMode==0){\n'+NORMAL+'    }\n    auto* BaseWeight=')],
-                'SFCSceneData.h':[('TMap<FString,FImage> Images;', 'int32 InspectorStage=-1; TMap<FString,FImage> InspectorMaps, Images;')],
-                'SFCSceneData.cpp':[('    const TSharedPtr<FJsonObject>* Rough=nullptr;',READ+'    const TSharedPtr<FJsonObject>* Rough=nullptr;')],
+                'SFCSceneData.h':[('TMap<FString,FImage> Images;', 'bool InspectorAA=false; bool InspectorBlend=false; int32 InspectorInterior=0; int32 InspectorStage=-1; TMap<FString,FImage> InspectorMaps, Images;')],
+                'SFCSceneData.cpp':[('    const TSharedPtr<FJsonObject>* Rough=nullptr;','    O->TryGetBoolField(TEXT("inspector_depth_blend"),S.InspectorBlend);\n    O->TryGetBoolField(TEXT("inspector_triangle_aa"),S.InspectorAA);\n    O->TryGetNumberField(TEXT("inspector_interior_aa"),S.InspectorInterior);\n    if(S.InspectorInterior<0||S.InspectorInterior>2) return false;\n'+READ+'    const TSharedPtr<FJsonObject>* Rough=nullptr;')],
                 'SFCAppearance.cpp':[('static uint32 LastChanges=0;',
                     'bool InspectorAppearance(const FString& Text){auto P=SFCParseAppearance(Text);if(!P.Valid)return false;MutableAppearance()=MoveTemp(P);return true;}\nstatic uint32 LastChanges=0;')],
                 'SFCWorldSubsystem.cpp':[('void USFCWorldSubsystem::ApplyLiveAppearance(uint32 Changes){','''void USFCWorldSubsystem::InspectorRig(int32 Degrees){
@@ -144,7 +155,11 @@ void USFCWorldSubsystem::ApplyLiveAppearance(uint32 Changes){''')],
                 'SFCWorldSubsystem.h':[('    void Stop();','    void Stop();\n    void InspectorRig(int32 Degrees);\n    bool InspectorCamera(const FSFCFrame& F){return ApplyCamera(F);}')],
                 'SFCSessionSubsystem.h':[('    virtual void Deinitialize()', '    void InspectorDamage(int32 Stage);\n    void ResetInspection();\n    virtual void Deinitialize()')],
                 'SFCInspectionMode.cpp':[
-                    ('ASFCInspectionMode::ASFCInspectionMode()', '#include "InspectorExport.inl"\nASFCInspectionMode::ASFCInspectionMode()'),
+                    ('    if(Diagnostics&&FParse::Param(FCommandLine::Get(),TEXT("SFCGpuStream"))){',
+                     '    if(Session->Data().InspectorAA||Session->Data().InspectorInterior) SceneWorld->CapturePersistentDepth(); // Allocate before the first render tick.\n    if(Diagnostics&&FParse::Param(FCommandLine::Get(),TEXT("SFCGpuStream"))){'),
+                    ('    Receipt->SetStringField(TEXT("engine"),', '    Receipt->SetBoolField(TEXT("inspector_triangle_aa_applied"),InspectorAAApplied);\n    Receipt->SetNumberField(TEXT("inspector_interior_aa_applied"),InspectorCoverage::AppliedInterior);\n    Receipt->SetStringField(TEXT("inspector_aa_status"), InspectorCoverage::Disposition);\n    Receipt->SetStringField(TEXT("engine"),'),
+                    ('    const FString ImageFile=RestartWorld?', '    const bool InspectorAAApplied=InspectorCoverage::Apply(SceneWorld,D,D.Frames[Frame],Pixels);\n    const FString ImageFile=RestartWorld?'),
+                    ('ASFCInspectionMode::ASFCInspectionMode()', '#include "InspectorExport.inl"\n#include "InspectorCoverage.inl"\nASFCInspectionMode::ASFCInspectionMode()'),
                     ('    if(SourceParent.IsValid())FPlatformProcess::CloseProc(SourceParent);',
                      '    InspectorExport::Active.Reset();\n    if(SourceParent.IsValid())FPlatformProcess::CloseProc(SourceParent);'),
                     ('ASFCInspectionMode::ASFCInspectionMode()', 'bool InspectorAppearance(const FString& Text);\nASFCInspectionMode::ASFCInspectionMode()'),
@@ -174,7 +189,11 @@ void USFCWorldSubsystem::ApplyLiveAppearance(uint32 Changes){''')],
             out=STAGE/file.relative_to(source)
             out.parent.mkdir(parents=True,exist_ok=True)
             if file.name=='SFCInspectionMode.cpp':
-                for name in ('InspectorChannel.h','InspectorExport.inl'):
+                for header in (DEFAULT, ROOT/'tools/remix_runtime/ship_interior_aa.h', ROOT/'tools/remix_runtime/ship_crease_cpu.h'):
+                    dest=out.with_name(header.name)
+                    if not dest.exists() or dest.read_bytes()!=header.read_bytes():
+                        dest.write_bytes(header.read_bytes())
+                for name in ('InspectorChannel.h','InspectorExport.inl','InspectorCoverage.inl','InspectorAA.h','InspectorInterior.inl'):
                     payload=Path(__file__).with_name(name).read_bytes()
                     dest=out.with_name(name)
                     if not dest.exists() or dest.read_bytes()!=payload:dest.write_bytes(payload)
@@ -182,6 +201,7 @@ void USFCWorldSubsystem::ApplyLiveAppearance(uint32 Changes){''')],
 
 
 if __name__=='__main__':
+    ENGINE=preview_engine()
     v=json.loads((ENGINE/'Build/Build.version').read_text())
     if v['Changelist']!=58902052:raise ValueError('Expected UE 5.8.4 CL 58902052')
     stage()

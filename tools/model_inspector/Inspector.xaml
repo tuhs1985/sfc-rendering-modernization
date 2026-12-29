@@ -69,6 +69,21 @@
       <Button DockPanel.Dock="Right" Content="Profile…" Click="ChooseProfile" Padding="12,4"/>
       <TextBlock x:Name="ProfileLabel" Text="UE defaults" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,6,0"/>
      </DockPanel>
+     <DockPanel Margin="0,6,0,0">
+      <TextBlock x:Name="ShipAALabel" Text="8× Geometry AA" Width="120" Foreground="#82DCD5" VerticalAlignment="Center"/>
+      <ComboBox x:Name="ShipAA" AutomationProperties.LabeledBy="{Binding ElementName=ShipAALabel}" SelectedIndex="0" SelectionChanged="ChangeShipAA" ToolTip="Smooth the ship’s outline in live UE and PNG captures. Independent of render scale."><ComboBoxItem Content="Off"/><ComboBoxItem Content="On"/></ComboBox>
+     </DockPanel>
+     <DockPanel Margin="0,6,0,0">
+      <TextBlock Text="SMAA" Width="120" Foreground="#82DCD5" VerticalAlignment="Center"/>
+      <ComboBox x:Name="InteriorAA" SelectedIndex="0" SelectionChanged="ChangeInteriorAA" ToolTip="Adaptive smooths hull detail. Bends only protects lettering on flat panels. Works independently of the outline."><ComboBoxItem Content="Off"/><ComboBoxItem Content="Adaptive"/><ComboBoxItem Content="Bends only"/></ComboBox>
+     </DockPanel>
+     <Expander x:Name="ShipQuality" Header="UE quality" Foreground="#82DCD5" Margin="0,4,0,0">
+      <StackPanel Margin="0,4,0,0">
+       <DockPanel Margin="0,3,0,0"><TextBlock Width="120" Text="Preset" VerticalAlignment="Center"/><ComboBox x:Name="QualityPreset" SelectionChanged="ChangePreset" ToolTip="Select a starting point without changing AA."/></DockPanel>
+       <DockPanel Margin="0,3,0,0"><TextBlock Width="120" Text="Render Scale" VerticalAlignment="Center"/><ComboBox x:Name="QualityScale" SelectionChanged="ChangeQuality" ToolTip="Both live and saved renders fit within 1920 × 1080."/></DockPanel>
+       <DockPanel Margin="0,3,0,0"><TextBlock Width="120" Text="Texture Filtering" VerticalAlignment="Center"/><ComboBox x:Name="QualitySampling" SelectionChanged="ChangeQuality" ToolTip="Mipmaps and filtering for lit hull textures."/></DockPanel>
+      </StackPanel>
+     </Expander>
      <DockPanel Margin="0,6,0,0" ToolTip="Turn the UE key and fill together around the hull. Zero restores the profile. Applies to live UE and snapshots.">
       <TextBlock Text="UE lights" Foreground="#82DCD5" VerticalAlignment="Center" Margin="0,0,6,0"/>
       <Button DockPanel.Dock="Right" Content="Reset" Click="ResetRig" Padding="7,2" Margin="5,0,0,0"/>

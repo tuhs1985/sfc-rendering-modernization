@@ -11,8 +11,8 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 VIEWER = ROOT/'artifacts/inspector/art-agent-v2/bin/Inspector/release/SFCInspector.exe'
 MODELS = ROOT.parent/'SFC-Remix-Return-Test/Assets/Models'
-ART = ROOT.parent/'SFC-Damage-Art-Review'
-ART_PROJECT = ROOT.parent/'SFC-Modernize Engine - Damage Stamp Art'
+ART = ROOT.parent/'Art'/'SFC-Damage-Art-Review'
+ART_PROJECT = ROOT.parent/'SFC-Modernize Engine/art/damage'
 VERSIONS = ('2025-11-25','2025-06-18','2025-03-26','2024-11-05')
 
 
@@ -28,6 +28,11 @@ def tool(name, description, props=None, required=()):
 PATH = dict(type='string',minLength=1,maxLength=1024)
 BOOL = dict(type='boolean')
 TOOLS = {item['name']:item for item in [
+    tool('set_ship_aa','Set 8× Geometry AA for live previews and UE images. Triangle coverage means On in the inspector.',{'mode':{'type':'string','enum':['Off','Triangle coverage']}},['mode']),
+    tool('set_interior_aa','Set SMAA independently of geometry AA in preview and PNG export.',{'mode':{'type':'string','enum':['Off','Adaptive','Bends only']}},['mode']),
+    tool('set_ship_quality','Set the preview scale and hull filtering for this session. The preview fits within 1920 by 1080. Preserves AA and the saved profile.',{
+        'quality_scale':{'type':'string','enum':['100%','125%','150%','200%']},
+        'quality_sampling':{'type':'string','enum':['Original','Trilinear','Anisotropic 4x','Anisotropic 8x','Anisotropic 16x']}},['quality_scale','quality_sampling']),
     tool('get_state','Inspect the current session, stamp IDs, tiers, camera, light offset and live status.'),
     tool('load_model','Start the visible inspector or change hull. Path relative to the copied Models folder, e.g. fca/FCA.MOD.',
          dict(path=PATH),['path']),

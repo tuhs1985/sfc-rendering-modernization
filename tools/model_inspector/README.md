@@ -51,8 +51,8 @@ Live requires the staged development build below. Run SFC-Model-Inspector.cmd --
 Run from the inspector repository root in PowerShell. Close other inspector windows first. Each mode opens the same model, profile and art pack. One test saves two local WPF images and a summary under ignored artifacts/inspector/checks. Use the FCA and Pilot-01 for the image checks.
 
 ```powershell
-$model = 'C:\Project\SFC-Remix-Return-Test\Assets\Models\fca\FCA.MOD'
-$pack = 'C:\Project\SFC-Damage-Art-Review\Pilot-01\pack.json'
+$model = 'C:\Project\SFC Modernization\SFC-Remix-Return-Test\Assets\Models\fca\FCA.MOD'
+$pack = 'C:\Project\SFC Modernization\Art\SFC-Damage-Art-Review\Pilot-01\pack.json'
 $previous = $env:SFC_INSPECT_TRANSPORT
 try {
     foreach ($mode in 'cpu','file','gpu') {
@@ -84,9 +84,9 @@ Profiles with optional `emissive_break_enabled` (boolean), `emissive_break_peak`
 
 ## Prepared gameplay atlas
 
-Open a copied MOD such as `C:/Project/SFC-Remix-Return-Test/Assets/Models/fca/FCA.MOD`. Choose **Damage → Load atlas + live UE**. With multiple prepared layouts, **Next layout** keeps the same stage. MCP accepts `load_atlas(layout=2)` for the second layout. The default is 1. The returned selection uses zero-based variant and reports the requested count as variants. Choose **Pristine**, **Light**, **Medium** or **Heavy** directly. The highlighted button shows the requested stage. Return to manual artwork restores the manual controls and placement. F5 rechecks the current selection and starts at pristine. When live UE is off the fast viewport still shows manual artwork. Use Render in UE for an atlas still.
+Open a copied MOD such as `C:/Project/SFC Modernization/SFC-Remix-Return-Test/Assets/Models/fca/FCA.MOD`. Choose **Damage → Load atlas + live UE**. With multiple prepared layouts, **Next layout** keeps the same stage. MCP accepts `load_atlas(layout=2)` for the second layout. The default is 1. The returned selection uses zero-based variant and reports the requested count as variants. Choose **Pristine**, **Light**, **Medium** or **Heavy** directly. The highlighted button shows the requested stage. Return to manual artwork restores the manual controls and placement. F5 rechecks the current selection and starts at pristine. When live UE is off the fast viewport still shows manual artwork. Use Render in UE for an atlas still.
 
-The workstation adapter reads the trusted development checkout at `C:/Project/SFC-Modernize Engine`, including its selection reader, selected profile and v2-library under artifacts/ue-foundation/data/curved-layouts. It requires the matching copied model, LOD 0, family 0, a prepared variant and a custom progressive binding with relief, first-hit schedule and packed sheets. Recheck the gameplay selection and prepare missing data separately if loading fails. No original-art substitution. Reload after changing the selection.
+The workstation adapter reads the trusted development checkout at `C:/Project/SFC Modernization/SFC-Modernize Engine`, including its selection reader, selected profile and v2-library under artifacts/ue-foundation/data/curved-layouts. It requires the matching copied model, LOD 0, family 0, a prepared variant and a custom progressive binding with relief, first-hit schedule and packed sheets. Recheck the gameplay selection and prepare missing data separately if loading fails. No original-art substitution. Reload after changing the selection.
 
 Check the running inspector's `load_atlas` schema for `layout` before requesting a second layout. Older installations expose only the first. The [editor preview](../../docs/UE_MCP.md#damage-inspection-and-orbit) uses original SFC artwork. Its tiers correspond to inspector stages by severity alone.
 
@@ -131,3 +131,18 @@ python -B tools/model_inspector/check_mcp.py
 Discovery and get_state are idle. load_model opens a dedicated visible window per connection. Use fca/FCA.MOD relative to the copied Models directory. load_material_pack accepts Pilot-02/pack.json relative to SFC-Damage-Art-Review or a pack.json or index.json in the art checkout by absolute path. Reload after artwork edits. Only damage artwork is supported here. Use returned stamp IDs with place_damage. Coordinates run from zero to one from the top left of the viewport. Tier zero repairs. pan_camera takes relative dx and dy fractions of the viewport at the focus plane. Positive values drag the hull right and down. For example, dx=-0.1 and dy=0 move it left by about 10% of the view width. orbit_camera(reset=true) recentres the view. orbit_camera takes absolute angles, set_lighting rotates the UE rig, and set_live enables the embedded preview.
 
 capture_render returns PNG image content and settings. Use backend ue for a fresh still or fast with live preview off. Capture slots A and B stay in memory for compare_variants. Send close_inspector to release the viewer and both slots. Disconnecting also ends the viewer. The ordinary viewer and saved gameplay profiles are independent. Only explicit save requests write PNGs to the inspector capture folder.
+
+
+## 8× Geometry AA and SMAA
+
+Selecting **200%**, **8× Geometry AA On** and **SMAA Adaptive** enables depth blending at internal creases in the development GPU viewer, CPU preview and PNG export. MCP uses those same quality selections. The 1920 × 1080 preview cap still applies, so pixel positions can differ from gameplay. Rebuild the private UE project and GPU adapter together. The private scene flag `inspector_depth_blend` requests this behaviour and bit 1 of the coverage flags carries it to the GPU preview. Missing flags retain the previous behaviour.
+
+**8× Geometry AA** smooths the outline in live UE and PNG captures. The **On** choice uses the existing `Triangle coverage` value in profiles and MCP `set_ship_aa`. **Off** remains `Off`.
+
+**SMAA** and `set_interior_aa` independently choose `Off`, `Adaptive` or `Bends only`. Adaptive smooths lines across the hull. Bends only protects flat markings. Start with 150%, 8× Geometry AA on and SMAA set to Adaptive. The inspector reports `quality_interior_aa`, `effective_interior_aa` and `snapshot_effective_interior_aa`. Check the effective mode after the new live frame or PNG arrives.
+
+**UE quality** offers Performance, Balanced, High and Ultra presets, plus custom **Render Scale** and **Texture Filtering**. MCP `set_ship_quality` takes `quality_scale` (100%, 125%, 150% or 200%) and `quality_sampling` (Original, Trilinear or Anisotropic 4x, 8x or 16x). Presets preserve both AA selections. These are preview-only changes, independent of the original profile. Profiles without AA default to Off. The inspector's original 2x display scale applies if scale is absent. Both Live UE and saved renders fit within 1920 by 1080. The fast view is unchanged.
+
+Live GPU coverage imports colour and numeric depth on one fence, using the current generation's geometry, camera and shared player shader. For triangle coverage, PNG snapshots and CPU fallback use the software reference with the same sample pattern and depth rule. The optional interior pass uses the same D3D11 shaders as the player even for those readback paths. If it cannot run, the effective interior setting stays Off. The viewer has one model and a known black clear. Black pixels can still be hull pixels. A missing donor retains the original sample. Missing or incompatible inputs bypass the optional pass. The CPU path also bypasses a near-plane crossing and costs an additional readback. Check `effective_aa` and `snapshot_effective_aa` in MCP state.
+
+Rebuild both the private project with `build_preview.py` and the desktop viewer after a channel change. A standalone inspector update also needs the shared shader header or a prebuilt viewer. [Verification and known limits](../../docs/runs/2026-12-22-ship-aa.md#inspector).

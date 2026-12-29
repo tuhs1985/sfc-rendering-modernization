@@ -17,7 +17,7 @@ from PIL import Image
 
 from load_model import inspect
 from surface_chart import chart
-from build_preview import ENGINE,PROJECT
+from build_preview import preview_engine,PROJECT
 from artwork import load, transform
 
 ROOT=Path(__file__).resolve().parents[2]
@@ -57,6 +57,13 @@ def profile(path):
     for name in LAYOUT:
         values.pop(name,None)
     return appearance.validate(data)
+
+
+def preview_settings(request):
+    """Apply inspector-only controls to a copy. Never update the source profile."""
+    saved=profile(request.get('profile'))
+    overrides={key:request[key] for key in ('quality_scale','quality_sampling','quality_aa','quality_interior_aa') if key in request}
+    return appearance.validate(dict(saved,values={**saved['values'],**overrides}))
 
 
 def unit(v):
@@ -129,19 +136,33 @@ def add_stamp(scene,folder,art):
 
 
 def definition(folder,request,settings):
+    from prepared_materials import open_selected
     path=Path(request['model'])
-    data=inspect(path,0)
     frame=scene_camera(request)
     edits=request.get('edits',{})
-    rough=RoughnessPreparation(settings)
+    # Resolve the selected add-on by the original game-relative name. Manual
+    # inspector edits are explicit and always take precedence over this layer.
+    game=next((p.parent for p in path.parents if p.name.casefold()=='assets'),None)
+    prepared=open_selected(BASE) if game else None
+    data=None
+    if prepared:
+        from prepared_geometry import inspection
+        data=inspection(prepared,game,path.relative_to(game).as_posix())
+    if not data:
+        data=inspect(path,0)
+    rough=RoughnessPreparation(settings,enhancements=prepared)
+    prepared_indices=dict(data.get('indices_by_group',()))
     groups=[];indices=[];images={};emission={};maps={}
     for i,material in enumerate(data['materials']):
         if not material['faces'] or request.get('solo',-1) not in (-1,i):
             continue
         first=len(indices)
-        for slot,start in data['polygons']:
-            if slot==i:
-                indices.extend((start,start+1,start+2))
+        if prepared_indices:
+            indices.extend(prepared_indices.get(i,()))
+        else:
+            for slot,start in data['polygons']:
+                if slot==i:
+                    indices.extend((start,start+1,start+2))
         key=str(i)
         group=dict(first_index=first,index_count=len(indices)-first,group=i,flags=1,primary=dict(filename=key))
         groups.append(group)
@@ -153,15 +174,27 @@ def definition(folder,request,settings):
                     images[key]=save_image(folder,Image.new('RGB',(1,1),'slategray'))
                 continue
             raw=Path(file).read_bytes()
-            with Image.open(io.BytesIO(raw)) as image:
-                desc=save_image(folder,image,hashlib.sha256(raw).hexdigest())
+            source=hashlib.sha256(raw).hexdigest()
+            name=None
+            if prepared and f'{i}:{channel}' not in edits and Path(file).is_relative_to(game):
+                name=Path(file).relative_to(game).as_posix()
+            hit=prepared.image(name,source) if name else None
+            if hit:
+                pixels,info=hit
+                digest=hashlib.sha256(pixels).hexdigest()
+                desc=dict(info,file=digest+'.bgra',sha256=digest,original_sha256=source)
+                if not (folder/desc['file']).exists():
+                    (folder/desc['file']).write_bytes(pixels)
+            else:
+                with Image.open(io.BytesIO(raw)) as image:
+                    desc=save_image(folder,image,source)
             if channel:
                 emission[key]=desc
                 group.update(flags=33,secondary_filename=key,secondary_sha256=desc['original_sha256'],ue_emission_image=key)
             else:
                 images[key]=desc
                 if rough.enabled:
-                    info,pixels=rough.derive(SimpleNamespace(width=desc['width'],height=desc['height'],
+                    info,pixels=rough.derive(SimpleNamespace(filename=name,width=desc['width'],height=desc['height'],
                         bgra=(folder/desc['file']).read_bytes(),decoded_sha256=desc['sha256'],original_sha256=desc['original_sha256']))
                     maps[key]=info
                     (folder/info['file']).write_bytes(pixels)
@@ -169,6 +202,9 @@ def definition(folder,request,settings):
         raise ValueError('No visible material faces')
     scene=dict(proof_schema='sfc.ue5.offline-proof.v1',session=uuid.uuid4().hex,owner_epoch=1,
                source_packet_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+               inspector_triangle_aa=request.get('quality_aa',settings['values'].get('quality_aa','Off'))=='Triangle coverage',
+               inspector_depth_blend=settings['values'].get('quality_scale')=='200%',
+               inspector_interior_aa=('Off','Adaptive','Bends only').index(settings['values'].get('quality_interior_aa','Off')),
                frames=[frame],positions=data['points'],corners=data['corners'],groups=groups,indices=indices,
                images=images,ue_roughness=maps,ue_emission=emission,ue_emission_policy='active-secondary-original.v1')
     if request.get('atlas'):
@@ -185,10 +221,10 @@ def definition(folder,request,settings):
 
 def render(request,settings,folder):
     art=request.get('art')
-    if art or request.get('atlas') or not EXE.is_file():
+    if request.get('quality_aa',settings['values'].get('quality_aa','Off'))=='Triangle coverage' or settings['values'].get('quality_interior_aa','Off')!='Off' or art or request.get('atlas') or not EXE.is_file():
         if not (PROJECT.parent/'Content/Bridge/SourceLit.uasset').is_file():
             raise ValueError('Build the development preview with build_preview.py first.')
-        engine=[ENGINE/'Binaries/Win64/UnrealEditor.exe',PROJECT,'-game','-nop4','-nosplash','-d3d12','-NoAssetRegistryCache']
+        engine=[preview_engine()/'Binaries/Win64/UnrealEditor.exe',PROJECT,'-game','-nop4','-nosplash','-d3d12','-NoAssetRegistryCache']
     else:
         engine=[EXE]
     scene=definition(folder,request,settings)
@@ -216,14 +252,22 @@ def render(request,settings,folder):
 
 
 def main(request):
-    settings=profile(request.get('profile'))
+    settings=preview_settings(request)
     scratch=ROOT/'artifacts/inspector'
     scratch.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(dir=scratch) as tmp:
-        image,_=render(request,settings,Path(tmp))
+        image,receipt=render(request,settings,Path(tmp))
         buf=io.BytesIO()
         image.save(buf,format='PNG')
-        return base64.b64encode(buf.getvalue()).decode('ascii')
+        png=base64.b64encode(buf.getvalue()).decode('ascii')
+        if request.get('include_receipt'):
+            selected=request.get('quality_aa',settings['values'].get('quality_aa','Off'))
+            effective='Triangle coverage' if receipt.get('inspector_triangle_aa_applied',False) else 'Off'
+            return json.dumps(dict(png=png,effective_aa=effective,requested_aa=selected,
+                                   requested_interior_aa=settings['values'].get('quality_interior_aa','Off'),
+                                   effective_interior_aa=('Off','Adaptive','Bends only')[int(receipt.get('inspector_interior_aa_applied',0))],
+                                   status=receipt.get('inspector_aa_status','Off')))
+        return png
 
 
 if __name__=='__main__':

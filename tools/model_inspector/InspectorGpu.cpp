@@ -3,6 +3,10 @@
 #include <windows.h>
 #include <d3d11_4.h>
 #include <d3d9.h>
+#include <d3dcompiler.h>
+#include <cmath>
+#include "../remix_runtime/ship_triangle_shader.h"
+#include "../remix_runtime/ship_interior_aa.h"
 #include <wrl/client.h>
 #include <new>
 #include <cstring>
@@ -21,9 +25,11 @@ struct Handle {
         return DuplicateHandle(process,reinterpret_cast<HANDLE>(value),GetCurrentProcess(),&h,0,FALSE,DUPLICATE_SAME_ACCESS)!=FALSE;
     }
 };
+#include "InspectorTriangleGpu.h"
 struct Import {
     uint64_t epoch{};
     ComPtr<ID3D11Texture2D> texture;
+    ComPtr<ID3D11ShaderResourceView> colour;
 };
 struct Reader {
     ComPtr<ID3D11Device5> device;
@@ -45,6 +51,8 @@ struct Reader {
     Handle process;
     Import imports[3];
     Slot* pending{};
+    InspectorCoveragePass coverage;
+    int pendingAA=0;
     uint64_t submitted{},adapter{};
     unsigned width{},height{},pid{};
     ULONGLONG started{};
@@ -99,7 +107,7 @@ struct Reader {
         width=w;height=h;
         return S_OK;
     }
-    HRESULT step(Channel& link,HWND hwnd,unsigned owner,IDirect3DSurface9** surface,int* gen,int* seq){
+    HRESULT step(Channel& link,HWND hwnd,unsigned owner,IDirect3DSurface9** surface,int* gen,int* seq,int* aa){
         if(pending){
             HRESULT ready=context->GetData(copied.Get(),nullptr,0,D3D11_ASYNC_GETDATA_DONOTFLUSH);
             if(ready==S_FALSE)return GetTickCount64()-started>3000?DXGI_ERROR_DEVICE_HUNG:S_FALSE;
@@ -109,7 +117,7 @@ struct Reader {
             REQUIRE(done.used->Issue(D3DISSUE_END));
             done.reading=true;
             next^=1;
-            *surface=back.Get();*gen=pending->generation;*seq=pending->sequence;
+            *surface=back.Get();*gen=pending->generation;*seq=pending->sequence;*aa=pendingAA;
             InterlockedExchange((volatile LONG*)&pending->phase,0);
             pending=nullptr;
         }
@@ -146,14 +154,23 @@ struct Reader {
         if(src.epoch!=s.epoch){
             Handle h;
             if(!h.from(process.h,s.texture))return HRESULT_FROM_WIN32(GetLastError());
-            src.texture.Reset();
+            src.colour.Reset();src.texture.Reset();
             REQUIRE(device->OpenSharedResource1(h.h,IID_PPV_ARGS(&src.texture)));
             D3D11_TEXTURE2D_DESC desc{};src.texture->GetDesc(&desc);
             if(desc.Format!=DXGI_FORMAT_B8G8R8A8_UNORM||desc.Width!=width||desc.Height!=height||
                desc.SampleDesc.Count!=1||desc.MipLevels!=1||desc.ArraySize!=1)return E_INVALIDARG;
             src.epoch=s.epoch;
         }
-        context->CopyResource(surfaces[next].output.Get(),src.texture.Get());
+        auto index=int(newest-link.slots);
+        const auto& edge=link.coverage[index];
+        pendingAA=edge.generation?1:0;
+        if(pendingAA){
+            if(!src.colour)REQUIRE(device->CreateShaderResourceView(src.texture.Get(),nullptr,&src.colour));
+            REQUIRE(coverage.draw(device.Get(),context.Get(),process.h,index,s,edge,src.colour.Get(),surfaces[next].output.Get(),pendingAA));
+        }else{
+            coverage.smoothing.init(device.Get(),0);
+            context->CopyResource(surfaces[next].output.Get(),src.texture.Get());
+        }
         context->End(copied.Get());
         context->Flush();
         started=GetTickCount64();
@@ -164,9 +181,13 @@ struct Reader {
 }
 API Reader* CreateInspector(){return new(std::nothrow) Reader;}
 API void DestroyInspector(Reader* r){delete r;}
+API HRESULT PresentInspectorV2(Reader* r,char* memory,HWND hwnd,unsigned pid,IDirect3DSurface9** surface,int* gen,int* seq,int* aa){
+    *surface=nullptr;*aa=0;
+    return r->step(*reinterpret_cast<Channel*>(memory+Offset),hwnd,pid,surface,gen,seq,aa);
+}
 API HRESULT PresentInspector(Reader* r,char* memory,HWND hwnd,unsigned pid,IDirect3DSurface9** surface,int* gen,int* seq){
-    *surface=nullptr;
-    return r->step(*reinterpret_cast<Channel*>(memory+Offset),hwnd,pid,surface,gen,seq);
+    int ignored=0;
+    return PresentInspectorV2(r,memory,hwnd,pid,surface,gen,seq,&ignored);
 }
 
 API int PublishPose(char* memory,const char* payload){

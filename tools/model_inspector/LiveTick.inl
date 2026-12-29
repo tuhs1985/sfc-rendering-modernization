@@ -3,6 +3,7 @@ if (FParse::Param(FCommandLine::Get(),TEXT("InspectorLive"))) {
     if (IFileManager::Get().FileExists(*(OutputDirectory/TEXT("stop")))) { FPlatformMisc::RequestExit(false); return; }
     static uint32 Generation=1, Pending=0, CameraSeq=0;
     static int Settled=0;
+    static FSFCFrame AppliedPose;
     bool Reloaded=false;
     const FString Packet=OutputDirectory/TEXT("next.bin");
     if (!Pending && IFileManager::Get().FileSize(*Packet)==140) {
@@ -34,6 +35,7 @@ if (FParse::Param(FCommandLine::Get(),TEXT("InspectorLive"))) {
             FMemory::Memcpy(&Stage,Bytes.GetData()+136,4);
             if(Stage>3){ Fail(TEXT("Invalid inspector stage"));return; }
             GetGameInstance()->GetSubsystem<USFCSessionSubsystem>()->InspectorDamage(Stage);
+            AppliedPose=Pose;
             CameraSeq=Pending=Seq;
             Settled=0;
         }
@@ -58,15 +60,17 @@ if (FParse::Param(FCommandLine::Get(),TEXT("InspectorLive"))) {
         if(Link->sequence>CameraSeq && Link->generation==Generation){
             auto Pose=GetGameInstance()->GetSubsystem<USFCSessionSubsystem>()->Data().Frames[0];
             for(int r=0;r<4;r++)for(int c=0;c<4;c++)Pose.View[r][c]=Link->view[4*r+c];
-            if(SceneWorld->InspectorCamera(Pose))CameraSeq=Link->sequence;
+            if(SceneWorld->InspectorCamera(Pose)){CameraSeq=Link->sequence;AppliedPose=Pose;}
         }
         FPlatformAtomics::InterlockedExchange(&Link->cameraLock,0);
     }
     SceneWorld->Capture();
     if (!SceneWorld->RenderReady()) return;
     // One unread frame at most. Never wait on the UI or write frames to disk.
+    const auto& InspectorScene=GetGameInstance()->GetSubsystem<USFCSessionSubsystem>()->Data();
+    if (!CameraSeq) AppliedPose=InspectorScene.Frames[0];
     if (Embedded && GPU && FPlatformAtomics::InterlockedCompareExchange(&Link->fallback,0,0)==0) {
-        InspectorExport::Submit(Link,SceneWorld->Target(),Generation,CameraSeq);
+        InspectorExport::Submit(Link,SceneWorld->Target(),Generation,CameraSeq,SceneWorld,InspectorScene,AppliedPose);
     } else if (Embedded) {
         static double NextCopy=0;
         if (FPlatformAtomics::InterlockedCompareExchange(Header,0,0)==0 &&
@@ -78,6 +82,9 @@ if (FParse::Param(FCommandLine::Get(),TEXT("InspectorLive"))) {
             if (RT->SizeX>1920 || RT->SizeY>1080 ||
                 !RT->GameThread_GetRenderTargetResource()->ReadPixels(Pixels,Flags) ||
                 Pixels.Num()!=RT->SizeX*RT->SizeY) { Fail(TEXT("Inspector pixel read failed")); return; }
+            auto* Session=GetGameInstance()->GetSubsystem<USFCSessionSubsystem>();
+            const bool AppliedAA=InspectorCoverage::Apply(SceneWorld,Session->Data(),AppliedPose,Pixels);
+            Header[9]=(Session->Data().InspectorAA?(AppliedAA?1:2):0)|(InspectorCoverage::AppliedInterior<<2);
             Header[1]=RT->SizeX; Header[2]=RT->SizeY; Header[3]=Generation;
             Header[4]=CameraSeq;
             FMemory::Memcpy(reinterpret_cast<uint8*>(Header)+InspectorLink::Pixels,Pixels.GetData(),Pixels.Num()*4);
@@ -92,8 +99,10 @@ if (FParse::Param(FCommandLine::Get(),TEXT("InspectorLive"))) {
             TArray<FColor> Pixels;
             FReadSurfaceDataFlags Flags(RCM_UNorm);
             Flags.SetLinearToGamma(false);
-            if (!RT->GameThread_GetRenderTargetResource()->ReadPixels(Pixels,Flags) ||
-                !FFileHelper::CreateBitmap(*(OutputDirectory/TEXT("check.bmp")),RT->SizeX,RT->SizeY,Pixels.GetData())) {
+            if (!RT->GameThread_GetRenderTargetResource()->ReadPixels(Pixels,Flags)){Fail(TEXT("Preview test readback failed"));return;}
+            auto* Session=GetGameInstance()->GetSubsystem<USFCSessionSubsystem>();
+            InspectorCoverage::Apply(SceneWorld,Session->Data(),AppliedPose,Pixels);
+            if (!FFileHelper::CreateBitmap(*(OutputDirectory/TEXT("check.bmp")),RT->SizeX,RT->SizeY,Pixels.GetData())) {
                 Fail(TEXT("Preview test readback failed")); return;
             }
         }

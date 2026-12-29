@@ -10,7 +10,7 @@ import numpy as np
 from PIL import Image
 
 # Only trusted development code may supply the adapter. Never import from artwork.
-ENGINE_ROOT = Path('C:/Project/SFC-Modernize Engine')
+ENGINE_ROOT = Path(__file__).resolve().parents[3]/'SFC-Modernize Engine'
 
 
 def weights(stage):

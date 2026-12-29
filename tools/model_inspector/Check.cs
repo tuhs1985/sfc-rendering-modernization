@@ -34,6 +34,9 @@ public partial class Inspector
         string log=Path.Combine(folder,Path.GetFileNameWithoutExtension(path)+".txt");
         try
         {
+            if(PreviewScale("125%")!=1.25 || PreviewScale("100%")!=1 ||
+               PreviewScale("150%")!=1.5 || PreviewScale("200%")!=2 || PreviewScale(null)!=2)
+                throw new Exception("Unexpected inspector quality scale");
             if(!await ShowModel(path))throw new Exception(Status.Text);
             var original=Snapshot(Path.ChangeExtension(log,"png"));
             var window=new RenderTargetBitmap((int)ActualWidth,(int)ActualHeight,96,96,PixelFormats.Pbgra32);

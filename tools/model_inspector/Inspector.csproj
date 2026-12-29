@@ -8,7 +8,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <Target Name="InspectorGpu" AfterTargets="Build" Condition="'$(OS)'=='Windows_NT' and Exists('$(MSBuildProgramFiles32)\Microsoft Visual Studio\Installer\vswhere.exe')"
-          Inputs="InspectorGpu.cpp;InspectorChannel.h;build_gpu.cmd" Outputs="$(TargetDir)InspectorGpu.dll">
+          Inputs="InspectorGpu.cpp;InspectorChannel.h;InspectorTriangleGpu.h;../remix_runtime/ship_triangle_shader.h;../remix_runtime/ship_interior_aa.h;../remix_runtime/ship_interior_aa.hlsl;../ue_wrapper/build_interior_aa.py;../ue_wrapper/check_smaa.py;build_gpu.cmd" Outputs="$(TargetDir)InspectorGpu.dll">
     <Exec Command="call &quot;$(MSBuildProjectDirectory)\build_gpu.cmd&quot; &quot;$(TargetDir).&quot;" />
   </Target>
 </Project>

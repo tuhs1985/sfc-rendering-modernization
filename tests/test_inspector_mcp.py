@@ -10,9 +10,23 @@ class InspectorProtocol(unittest.TestCase):
     def test_discovery_is_idle(self):
         client = mcp.Inspector()
         listing = mcp.handle(client, {"method": "tools/list"})
-        self.assertEqual(len(listing["tools"]), 13)
+        self.assertCountEqual([item["name"] for item in listing["tools"]], [
+            "get_state", "load_model", "load_material_pack", "place_damage",
+            "orbit_camera", "pan_camera", "set_lighting", "set_live",
+            "load_atlas", "atlas_control", "capture_render", "compare_variants",
+            "close_inspector", "set_ship_aa", "set_interior_aa", "set_ship_quality",
+        ])
         client.call("get_state", {})
         self.assertIsNone(client.child)
+
+    def test_interior_aa_choices_are_separate_from_outline(self):
+        for mode in ("Off", "Adaptive", "Bends only"):
+            mcp.validate("set_interior_aa", {"mode": mode})
+        for args in ({}, {"mode": "Triangle coverage"}, {"mode": 1}, {"mode": "Adaptive", "save": True}):
+            with self.subTest(args=args), self.assertRaises(ValueError):
+                mcp.validate("set_interior_aa", args)
+        with self.assertRaises(ValueError):
+            mcp.validate("set_ship_aa", {"mode": "Adaptive"})
 
     def test_invalid_arguments(self):
         for args in ({"x": .1}, {"tier": True}, {"scale": float("nan")},

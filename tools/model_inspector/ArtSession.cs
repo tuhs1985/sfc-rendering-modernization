@@ -47,7 +47,9 @@ public partial class Inspector
         selected=Stamps.SelectedItem as string,tier=(int)Tier.Value,scale=Scale.Value,turns,mirror,
         anchor=anchor==null?null:new[]{anchor.point.X,anchor.point.Y,anchor.point.Z},
         focus=new[]{focus.X,focus.Y,focus.Z},yaw=yaw*180/Math.PI,pitch=pitch*180/Math.PI,distance,
-        profile=ProfileLabel.Text,lights=Rig.Value,original=Original.IsChecked==true,
+        quality_scale=scaleChoice,quality_sampling=filterChoice,quality_preset=QualityPreset.SelectedItem,
+        quality_interior_aa=requestedInterior,snapshot_effective_interior_aa=snapshotInterior,effective_interior_aa=live!=null?effectiveInterior:snapshotInterior,
+        quality_aa=requestedAA,snapshot_effective_aa=snapshotEffectiveAA,effective_aa=live!=null?effectiveAA:snapshotEffectiveAA,profile=ProfileLabel.Text,lights=Rig.Value,original=Original.IsChecked==true,
         live=live!=null,gpu=live!=null && useGpu,shownGeneration,viewport=new[]{Viewport.ActualWidth,Viewport.ActualHeight}
     };
 
@@ -121,6 +123,19 @@ public partial class Inspector
                                  a.GetProperty("dy").GetDouble()*CanvasArea.ActualHeight));
                 PlaceCamera();
                 break;
+            case "set_ship_quality":
+                SelectQuality(a.GetProperty("quality_scale").GetString(),a.GetProperty("quality_sampling").GetString());
+                break;
+            case "set_interior_aa":
+                var internalMode=Array.IndexOf(InteriorNames,a.GetProperty("mode").GetString());
+                if(internalMode<0)throw new ArgumentException("Invalid interior AA mode.");
+                InteriorAA.SelectedIndex=internalMode;
+                break;
+            case "set_ship_aa":
+                var aa=a.GetProperty("mode").GetString();
+                if(aa!="Off" && aa!="Triangle coverage")throw new ArgumentException("Invalid ship AA mode.");
+                ShipAA.SelectedIndex=aa=="Triangle coverage"?1:0;
+                break;
             case "set_lighting":
                 Rig.Value=a.GetProperty("degrees").GetDouble();
                 break;
@@ -140,7 +155,7 @@ public partial class Inspector
                 var state=ArtState();
                 if(a.GetProperty("backend").GetString()=="ue"){
                     rendering=true;
-                    try {return new {state,png=await SnapshotUE()};}
+                    try {var rendered=await SnapshotUE();return new {state=ArtState(),png=rendered};}
                     finally {rendering=false;}
                 }
                 if(live!=null)throw new InvalidOperationException("Stop live UE first for a fast-view capture.");

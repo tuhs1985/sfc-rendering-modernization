@@ -44,12 +44,13 @@ public partial class Inspector
         s.Sequence=sequence;
     }
 
-    async Task Bench(string model,string art)
+    async Task Bench(string model,string art,bool coverage)
     {
         string folder=Path.Combine(Environment.GetEnvironmentVariable("SFC_INSPECT_ROOT")!,"artifacts","inspector","checks");
         Directory.CreateDirectory(folder);
         string mode=Environment.GetEnvironmentVariable("SFC_INSPECT_TRANSPORT")??"default";
         var log=Path.Combine(folder,"orbit-"+(mode is "gpu" or "cpu" or "file" or "fail"?mode:"default"));
+        if(coverage)log+="-coverage";
         int code=1;
         void Click()=>LiveButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
         try
@@ -57,6 +58,7 @@ public partial class Inspector
             if(!await ShowModel(model))throw new Exception(Status.Text);
             await LoadArt(art,0,false);
             if(cards.Length==0 || anchor==null)throw new Exception(Status.Text);
+            ShipAA.SelectedIndex=coverage?1:0;
             Click();
             var start=Stopwatch.StartNew();
             while(shownGeneration!=1 || LiveImage.Source==null){
@@ -72,6 +74,7 @@ public partial class Inspector
                 enc.Frames.Add(BitmapFrame.Create(bmp));
                 using var file=File.Create(log+suffix+".png");enc.Save(file);
             }
+            if(effectiveAA!=requestedAA)throw new Exception($"AA {effectiveAA} instead of {requestedAA}");
             Save("-initial");
             var s=sample=new OrbitSample();
             var cpu=Process.GetCurrentProcess().TotalProcessorTime;
@@ -90,7 +93,7 @@ public partial class Inspector
             Save("-end");
             double P(List<double> values,double p)=>values.Order().ElementAt((int)((values.Count-1)*p));
             File.WriteAllText(log+".json",JsonSerializer.Serialize(new {
-                mode,useGpu,gpuReason,first,s.Bins,s.Busy,s.Poll,s.Idle,s.Last,requests=s.Input.Count,frames=s.Frames/8.0,poses=s.Age.Count/8.0,
+                mode,useGpu,gpuReason,requestedAA,effectiveAA,first,s.Bins,s.Busy,s.Poll,s.Idle,s.Last,requests=s.Input.Count,frames=s.Frames/8.0,poses=s.Age.Count/8.0,
                 median=P(s.Age,.5),p95=P(s.Age,.95),interval95=P(s.Intervals,.95),cpuMs,
                 LiveImage.Source.Width,LiveImage.Source.Height
             }));

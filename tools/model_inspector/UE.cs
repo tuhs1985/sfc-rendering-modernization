@@ -12,6 +12,7 @@ using Microsoft.Win32;
 public partial class Inspector
 {
     string? profilePath;
+    string snapshotEffectiveAA="No snapshot yet";
     SnapshotWindow? snapshot;
 
     sealed class SnapshotWindow : Window
@@ -93,11 +94,84 @@ public partial class Inspector
     {
         var path=Path.GetFullPath(Path.Combine(Environment.GetEnvironmentVariable("SFC_INSPECT_ROOT")!,
             "..","SFC-Modernize Engine","artifacts","ue-foundation","appearance","profiles","calibration.json"));
+        QualityPreset.ItemsSource=new[]{"Performance","Balanced","High","Ultra","Custom"};
+        QualityScale.ItemsSource=ScaleNames;
+        QualitySampling.ItemsSource=FilterNames;
+        SelectQuality("200%","Original");
         if(File.Exists(path))UseProfile(path);
     }
 
+    // Legacy inspector profiles used 2x within the existing shared-surface limit.
+    string requestedAA="Off";
+    static readonly string[] InteriorNames={"Off","Adaptive","Bends only"};
+    string requestedInterior="Off",effectiveInterior="Off",snapshotInterior="No snapshot yet";
+    void ChangeInteriorAA(object sender,SelectionChangedEventArgs e){
+        requestedInterior=InteriorNames[Math.Max(0,InteriorAA.SelectedIndex)];
+        liveRevision++;
+    }
+    void AppliedFilters(int flags){
+        effectiveAA=(flags&3)==1?"Triangle coverage":(flags&3)==2?"Off (coverage unavailable)":"Off";
+        int choice=(flags>>2)&3;
+        effectiveInterior=choice<InteriorNames.Length?InteriorNames[choice]:"Off";
+    }
+    void ChangeShipAA(object sender,SelectionChangedEventArgs e){requestedAA=ShipAA.SelectedIndex==1?"Triangle coverage":"Off";liveRevision++;}
+    static readonly string[] ScaleNames={"100%","125%","150%","200%"};
+    static readonly string[] FilterNames={"Original","Trilinear","Anisotropic 4x","Anisotropic 8x","Anisotropic 16x"};
+    static readonly int[] PresetFilter={0,2,3,4};
+    bool updatingQuality;
+    double requestedScale=2;
+    string scaleChoice="200%",filterChoice="Original";
+    void SelectQuality(string? scale,string? sampling)
+    {
+        int i=Array.IndexOf(ScaleNames,scale),j=Array.IndexOf(FilterNames,sampling);
+        if(i<0||j<0)throw new InvalidDataException("Unknown preview quality");
+        updatingQuality=true;
+        try{
+            scaleChoice=ScaleNames[i];
+            filterChoice=FilterNames[j];
+            requestedScale=PreviewScale(scaleChoice);
+            QualityScale.SelectedIndex=i;
+            QualitySampling.SelectedIndex=j;
+            QualityPreset.SelectedIndex=j==PresetFilter[i]?i:4;
+            ShipQuality.Header=$"UE quality    /    {scaleChoice}    /    {filterChoice}";
+            liveRevision++;
+        }finally{updatingQuality=false;}
+    }
+    void ChangePreset(object sender,SelectionChangedEventArgs e)
+    {
+        if(updatingQuality)return;
+        var i=QualityPreset.SelectedIndex;
+        if(i>=0&&i<PresetFilter.Length)SelectQuality(ScaleNames[i],FilterNames[PresetFilter[i]]);
+    }
+    void ChangeQuality(object sender,SelectionChangedEventArgs e)
+    {
+        if(!updatingQuality && QualityScale.SelectedItem is string scale && QualitySampling.SelectedItem is string sampling)
+            SelectQuality(scale,sampling);
+    }
+    static double PreviewScale(string? scale)=>scale switch {
+        "100%"=>1, "125%"=>1.25, "150%"=>1.5, _=>2
+    };
     void UseProfile(string path)
     {
+        try{
+            using var input=File.OpenRead(path);
+            if(input.Length>65536)throw new InvalidDataException("Oversized appearance profile");
+            using var doc=JsonDocument.Parse(input);
+            var values=doc.RootElement.GetProperty("values");
+            var selected=values.TryGetProperty("quality_aa",out var aa)?aa.GetString():"Off";
+            if(selected!="Off"&&selected!="Triangle coverage")throw new InvalidDataException("Unknown preview AA");
+            SelectQuality(values.TryGetProperty("quality_scale",out var scale)?scale.GetString():"200%",
+                          values.TryGetProperty("quality_sampling",out var sampling)?sampling.GetString():"Original");
+            var interior=values.TryGetProperty("quality_interior_aa",out var filterAA)?filterAA.GetString():"Off";
+            var index=Array.IndexOf(InteriorNames,interior);
+            if(index<0)throw new InvalidDataException("Unknown interior AA");
+            requestedInterior=InteriorNames[index];InteriorAA.SelectedIndex=index;
+            requestedAA=selected;
+            ShipAA.SelectedIndex=requestedAA=="Triangle coverage"?1:0;
+        }catch(Exception error) when(error is IOException or JsonException or UnauthorizedAccessException or InvalidOperationException or System.Collections.Generic.KeyNotFoundException or InvalidDataException){
+            Status.Text="Cannot load quality settings: "+error.Message;
+            return;
+        }
         liveRevision++;
         profilePath=path;
         ProfileLabel.Text=Path.GetFileName(path);
@@ -116,7 +190,7 @@ public partial class Inspector
         if(hull==null)throw new InvalidOperationException("Open a model first.");
         var position=camera.Position;
         var direction=camera.LookDirection;
-        var factor=Math.Min(2,Math.Min(1920/CanvasArea.ActualWidth,1080/CanvasArea.ActualHeight));
+        var factor=Math.Min(requestedScale,Math.Min(1920/CanvasArea.ActualWidth,1080/CanvasArea.ActualHeight));
         bool original=Original.IsChecked==true;
         object? art=null;
         if(atlas==null && !original && cards.Length!=0 && Tier.Value>0)
@@ -132,6 +206,7 @@ public partial class Inspector
             };
         }
         var request=new{
+            quality_aa=requestedAA,quality_interior_aa=requestedInterior,quality_scale=scaleChoice,quality_sampling=filterChoice,include_receipt=snapshotRequest,
             rig_degrees=snapshotRequest?Rig.Value:0,
             atlas=atlas==null?null:new {atlas.key,atlas.variant,stage=damageStage},
             hull.Data.model,art,profile=profilePath,revision=liveRevision,
@@ -149,7 +224,10 @@ public partial class Inspector
     async Task<byte[]> SnapshotUE()
     {
         var raw=await Hull.Read("ue_preview.py",PreviewRequest(true));
-        return Convert.FromBase64String(raw);
+        using var response=JsonDocument.Parse(raw);
+        snapshotEffectiveAA=response.RootElement.GetProperty("effective_aa").GetString()??"Off";
+        snapshotInterior=response.RootElement.GetProperty("effective_interior_aa").GetString()??"Off";
+        return Convert.FromBase64String(response.RootElement.GetProperty("png").GetString()!);
     }
 
     async void RenderUE(object sender,RoutedEventArgs e)=>await RenderSnapshot();

@@ -32,7 +32,7 @@ public partial class Inspector : Window
         var window=new Inspector();
         window.Loaded+=async (_,_)=>{
             if(args.Length==1 && args[0]=="--art-session")await window.ArtSession();
-            else if(args.Length==3 && args[0]=="--bench-live")await window.Bench(args[1],args[2]);
+            else if(args.Length==3 && args[0] is "--bench-live" or "--bench-coverage")await window.Bench(args[1],args[2],args[0]=="--bench-coverage");
             else if(args.Length==3 && args[0]=="--check-live")await window.CheckLive(args[1],args[2]);
             else if(args.Length>=2 && args[0] is "--check" or "--check-ue")await window.Check(args[1],args.Length>2?args[2]:null,args[0]=="--check-ue");
             else if(args.Length>0 && await window.ShowModel(args[0]) && args.Length>1)await window.LoadArt(args[1],0,false);

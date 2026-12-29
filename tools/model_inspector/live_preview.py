@@ -13,7 +13,7 @@ import tempfile
 import threading
 import time
 
-from ue_preview import ROOT, ENGINE, PROJECT, appearance, scene_camera, definition, profile
+from ue_preview import ROOT, preview_engine, PROJECT, appearance, scene_camera, definition, preview_settings
 
 
 def serve(folder, check):
@@ -65,7 +65,7 @@ def serve(folder, check):
                     current = folder / str(generation+1)
                     current.mkdir()
                     try:
-                        settings = profile(request.get('profile'))
+                        settings = preview_settings(request)
                         scene = definition(current,request,settings)
                         (current/'scene.json').write_text(json.dumps(scene,allow_nan=False),encoding='utf8')
                         appearance.save_atomic(current/'profile.json',settings)
@@ -77,7 +77,7 @@ def serve(folder, check):
                 print(json.dumps({'error':str(exc)[:300]}),flush=True)
                 continue
             if child is None:
-                args = [ENGINE/'Binaries/Win64/UnrealEditor.exe',PROJECT,'-game','-nop4','-nosplash','-d3d12',
+                args = [preview_engine()/'Binaries/Win64/UnrealEditor.exe',PROJECT,'-game','-nop4','-nosplash','-d3d12',
                         '-NoAssetRegistryCache','-RenderOffscreen','-windowed','-ResX=960',f"-ResY={round(960*request['height']/request['width'])}",
                         '-nosound','-nolog','-unattended','-NoCrashDialog','-InspectorLive',f'-InspectorParent={os.getpid()}',
                         f'-SFCScene={current}/scene.json',f'-SFCOutput={folder}',

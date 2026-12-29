@@ -13,8 +13,8 @@ public partial class Inspector
     {
         [DllImport("InspectorGpu.dll")] static extern IntPtr CreateInspector();
         [DllImport("InspectorGpu.dll")] static extern void DestroyInspector(IntPtr reader);
-        [DllImport("InspectorGpu.dll")] static extern int PresentInspector(IntPtr reader,
-            IntPtr memory,IntPtr hwnd,int pid,out IntPtr surface,out int generation,out int sequence);
+        [DllImport("InspectorGpu.dll")] static extern int PresentInspectorV2(IntPtr reader,
+            IntPtr memory,IntPtr hwnd,int pid,out IntPtr surface,out int generation,out int sequence,out int appliedAA);
 
         readonly D3DImage image=new();
         readonly IntPtr hwnd=new WindowInteropHelper(host).Handle;
@@ -23,7 +23,8 @@ public partial class Inspector
         public void Update(int pid,bool fail)
         {
             if(fail)throw new InvalidOperationException("Forced fallback");
-            if(view.ReadInt32(64)!=0)throw new InvalidOperationException("UE export unavailable");
+            int failure=view.ReadInt32(64);
+            if(failure!=0)throw new InvalidOperationException($"UE export unavailable ({failure})");
             if(!image.IsFrontBufferAvailable || host.WindowState==WindowState.Minimized){since=0;return;}
             if(reader==IntPtr.Zero)
             {
@@ -39,8 +40,8 @@ public partial class Inspector
             }
             try
             {
-                int hr=PresentInspector(reader,view.SafeMemoryMappedViewHandle.DangerousGetHandle(),hwnd,pid,
-                    out var surface,out int generation,out int sequence);
+                int hr=PresentInspectorV2(reader,view.SafeMemoryMappedViewHandle.DangerousGetHandle(),hwnd,pid,
+                    out var surface,out int generation,out int sequence,out int appliedAA);
                 if(hr<0)throw new InvalidOperationException($"GPU import failed (0x{hr:X8})");
                 if(surface==IntPtr.Zero)
                 {
@@ -50,6 +51,8 @@ public partial class Inspector
                     return;
                 }
                 since=0;
+                if(generation<host.acceptedGeneration)return;
+                host.AppliedFilters(appliedAA);
                 image.SetBackBuffer(D3DResourceType.IDirect3DSurface9,surface);
                 image.AddDirtyRect(new Int32Rect(0,0,image.PixelWidth,image.PixelHeight));
                 if(host.LiveImage.Source!=image){
