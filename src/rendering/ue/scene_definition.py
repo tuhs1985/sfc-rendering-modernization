@@ -21,6 +21,8 @@ class DefinitionPublisher:
         self.session=None
         self.asset_definitions={}
         self.initial_surfaces=set()
+        self.fragment_views=[]
+
         self.surface=None
         if appearance and appearance['values'].get('damage_projection_mode')=='Surface stamps':
             from damage_surface_preparation import SurfacePreparation
@@ -48,6 +50,27 @@ class DefinitionPublisher:
         if len(content)!=64 or any(c not in '0123456789abcdef' for c in content):
             raise ValueError('Invalid source content identity')
         return content,owner,model,source
+
+    def close_fragment_views(self):
+        for view in self.fragment_views:
+            view.close()
+        self.fragment_views.clear()
+
+    def _resident_fragment(self,session,owner,revision,payload):
+        # A fresh session and immutable revision disambiguate concurrently
+        # visible copies. Older readers and cold assets use the file as usual.
+        if os.name!='nt' or len(payload)>65536-36:
+            return
+        import mmap,hashlib,struct
+        try:
+            name=f'{session}_BRK1_{owner}_{revision}'
+            view=mmap.mmap(-1,65536,tagname=name)
+            view.write(struct.pack('<I',len(payload))+hashlib.sha256(payload).digest()+payload)
+            self.fragment_views.append(view)
+            if len(self.fragment_views)>16:
+                self.fragment_views.pop(0).close()
+        except (OSError,ValueError):
+            pass
 
     @classmethod
     def metadata(cls,reader,snapshot,instance,binding=None):
@@ -88,7 +111,7 @@ class DefinitionPublisher:
         if parents and definition['fragment'] and self.deferred_surface:
             try:
                 from prepared_break import initial as prepared
-                initial=prepared(asset,definition,parents)
+                initial=prepared(asset,definition,parents,encoded=True)
             except Exception:
                 pass  # Unknown geometry follows ordinary deferred qualification.
         payloads={}
@@ -156,7 +179,14 @@ class DefinitionPublisher:
                 path=self.folder/filename
                 # The session parent owns this fresh working directory. Publish the
                 # definition only after every required base image is completely written.
-                with path.open('xb') as stream:stream.write(pixels)
+                try:
+                    with path.open('xb') as stream:stream.write(pixels)
+                except FileExistsError:
+                    # The deferred BRK worker may already have atomically published
+                    # this same loose image for another ship. Verify before sharing.
+                    with path.open('rb') as stream:
+                        if stream.read(len(pixels)+1)!=pixels:
+                            raise ValueError('Conflicting session texture')
                 self.images.add(filename)
         path=self.folder/f'{content}-{owner}-{revision}.json'
         if initial:
@@ -167,8 +197,20 @@ class DefinitionPublisher:
                 self.asset_definitions[content]=neutral.name
             definition.update(initial)
             self.initial_surfaces.add(revision)
-        pending=path.with_suffix('.pending');pending.write_text(json.dumps(definition,separators=(',',':')),encoding='utf-8')
+        pending=path.with_suffix('.pending')
+        surface=definition.get('ue_surface_damage')
+        if isinstance(surface,bytes):
+            # Internal canonical JSON from prepared_break.stage, never a raw
+            # input file. Keep the on-disk schema identical for cold loaders.
+            del definition['ue_surface_damage']
+            header=json.dumps(definition,separators=(',',':')).encode()
+            payload=header[:-1]+b',"ue_surface_damage":'+surface+b'}'
+            pending.write_bytes(payload)
+        else:
+            pending.write_text(json.dumps(definition,separators=(',',':')),encoding='utf-8')
         os.replace(pending,path)
+        if isinstance(surface,bytes) and definition.get('asset_reference')==content+'.warm':
+            self._resident_fragment(reader.session,owner,revision,payload)
         self.published[key]=(content,path)
         self.asset_definitions.setdefault(content,path.name)
         self.session=reader.session

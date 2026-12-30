@@ -1,7 +1,7 @@
 ---
 title: SFC Modernization — Status Tracker
-updated: 2026-12-29
-checkpoint: Offline replay and fleet sweeps complete. Isolate the increase in wait and insertion time at 32–64 ships before another gameplay test.
+updated: 2026-12-30
+checkpoint: Fullscreen zoom regression isolated. Lower gameplay clocks, startup misses and second mission reset remain open.
 tags:
   - sfc-modernization
   - project-status
@@ -11,7 +11,11 @@ tags:
 
 # SFC Modernization — Status Tracker
 
-[Standalone bridge simulator](runs/2026-12-29-bridge-simulator.md) reproduced fleet deadline misses without running SFC. GPU and CPU attribution remains open. Timed gameplay requires more evidence headroom.
+[Fullscreen zoom investigation](runs/2026-12-30-extreme-zoom.md#single-mission-regression) reproduced flicker without damage or weapon lights. All 173 steady timeouts occurred at maximum zoom. The former budget covered 167 recorded ready times. Matched two-ship replay missed once in 1,426 requests at higher clocks. Live resolution, two startup misses and the [second mission reset](DIAGNOSTICS.md#extreme-zoom-and-gpu-clocks) remain open.
+
+[Spatial BRK transfer](runs/2026-12-29-spatial-break.md) admitted 5/5 KCL pieces and 76/76 across the eligible fleet for both layouts. Active selection unchanged. [BRK material preload](runs/2026-12-29-brk-materials.md) now covers KCL’s fifth pair. Gameplay passed for KCL. [First-frame membership](runs/2026-12-29-brk-materials.md#first-frame-fragment-binding) passed in isolation. [Sequential trials](runs/2026-12-29-sequential-kcl.md) reproduced the resize miss but not the two delayed UE memberships. [Five-ship replay](runs/2026-12-29-five-ship-kcl.md) reproduced three late pieces with delayed publication. [Viewport verification and activation timing](runs/2026-12-29-fragment-activation.md) closed the resize issue. [Native fragment notifications](runs/2026-12-29-fragment-wake.md) passed 20/20 first insertions in Shipping replay. [Fragment qualification](runs/2026-12-30-fragment-qualification.md) found 4/5 first insertions live. Both offline replays and the [5/5 live retest](runs/2026-12-30-fragment-qualification.md#live-retest-and-safety-audit) passed after the owner publication fix. [Mission startup timing](runs/2026-12-30-mission-startup.md) passed the four- and sixteen-ship offline trials. Larger stress fleets still missed deadlines. [Close zoom](runs/2026-12-30-mission-startup.md#gameplay-and-close-zoom) triggered sustained timeouts after a successful first startup. Live reset verification pending. See [development storage](runs/2026-12-29-artifact-retirement.md) for the archive and limits.
+
+[Damage material updates](runs/2026-12-29-damage-materials.md) passed the [simulator comparison](runs/2026-12-29-bridge-costs.md). UE now keeps the three damage levels ready on each ship. The original missed all 16 simultaneous fleet changes. The selected build delivered all 16, then eight more after installation. Quality, hit timing, deadlines and settings were preserved. Startup misses and occasional incomplete frames remain. The [maximum viewport build](runs/2026-12-29-maximum-viewport.md) is qualified offline, local and uncommitted. The timed and normal launchers pass preflight. The combined gameplay run exposed the KCL fallback described above.
 
 ## Offscreen timing, December 28
 

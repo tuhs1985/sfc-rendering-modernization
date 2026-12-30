@@ -37,6 +37,7 @@ class Recording:
         self.limit = limit
         self.bytes = self.samples = 0
         self.metrics = {}
+        self.zoom = False
 
     def write(self, row):
         raw = (json.dumps(row, separators=(',', ':'), allow_nan=False) + '\n').encode()
@@ -46,11 +47,16 @@ class Recording:
         self.output.flush()
         self.bytes += len(raw)
         self.samples += 1
+        self.zoom = self.zoom or 'zoom' in row
 
         def visit(value, prefix=''):
+            if prefix == 'zoom':
+                # Identifiers, raw scheduling classes and cumulative GPU counters
+                # are for interval joins only, never summary averages.
+                return
             if isinstance(value, dict):
                 for key, item in value.items():
-                    if key not in ('pid', 'creation_ticks', 'monotonic_ns', 'unix_ns'):
+                    if key not in ('pid', 'creation_ticks', 'monotonic_ns', 'unix_ns', 'pstate', 'clock_reasons'):
                         visit(item, f'{prefix}.{key}' if prefix else key)
             elif isinstance(value, list):
                 for index, item in enumerate(value):
@@ -72,11 +78,14 @@ class Recording:
                                 median=statistics.median(values),
                                 p95=ordered[max(0, (95 * len(values) + 99) // 100 - 1)],
                                 max=ordered[-1])
+        scope = ('Zoom reports cumulative per-process Windows 3D engine ticks in 100 ns units. '
+                 'Device clocks and utilization cover all processes. ' if self.zoom else
+                 'No per-process GPU attribution. ')
         report = dict(schema='sfc.performance.v1', stop_reason=reason, error=error,
                       samples=self.samples, bytes=self.bytes, limit_bytes=self.limit, metrics=metrics,
                       scope='Process CPU/RAM: exact opened PID lifetime. GPU/VRAM/power and system totals include other apps. '
                             'GPU memory activity is not VRAM occupancy. CPU core_percent:100=one logical core; '
-                            'machine_percent:100=all logical cores. No per-process GPU attribution. '
+                            'machine_percent:100=all logical cores. ' + scope +
                             'Sample p95 is not frame-time p95; use existing native timing evidence for frames.')
         (self.folder / 'summary.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
         return report
@@ -246,19 +255,21 @@ class Windows:
 
 class StartupCadence:
     """One short burst after first asset capture in the timed export checkout."""
-    def __init__(self, marker):
+    def __init__(self, marker, steady=1):
         self.marker=marker
+        self.steady=steady
         self.end=None
 
     def interval(self, now):
         if self.end is None and self.marker.is_file():
             self.end=now+4
-        return .025 if self.end is not None and now<self.end else 1
+        return .025 if self.end is not None and now<self.end else self.steady
 
 
 def collect(folder, backend, *, interval=1, seconds=330, startup=False):
     folder = Path(folder)
-    cadence=StartupCadence(folder.parent/'gate'/'LIVE-SCENE-001-asset-1.bin') if startup else None
+    cadence=StartupCadence(folder.parent/'gate'/'LIVE-SCENE-001-asset-1.bin',
+                           steady=getattr(backend,'steady_interval',1)) if startup else None
     recording = Recording(folder)
     reason, error = 'deadline', None
     deadline = time.monotonic() + seconds
@@ -291,6 +302,7 @@ def collect(folder, backend, *, interval=1, seconds=330, startup=False):
 class Observer:
     """Own one disposable sampler process; failure never interrupts gameplay."""
     startup=False
+    zoom=False
     def __init__(self, folder):
         self.folder = Path(folder)
         self.folder.mkdir(parents=True, exist_ok=True)
@@ -301,7 +313,7 @@ class Observer:
         try:
             self.process = subprocess.Popen([sys.executable, '-B', str(Path(__file__).resolve()),
                 '--parent', str(os.getpid()), '--output', str(self.folder.resolve())]+
-                (['--startup'] if self.startup else []),
+                (['--startup'] if self.startup else [])+(['--zoom'] if self.zoom else []),
                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                 creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
         except OSError as exc:
@@ -339,7 +351,13 @@ if __name__ == '__main__':
     p.add_argument('--seconds', type=float, default=330)
     p.add_argument('--interval', type=float, default=1)
     p.add_argument('--startup', action='store_true')
+    p.add_argument('--zoom', action='store_true')
     args = p.parse_args()
     if not .1 <= args.interval <= 10 or not .1 <= args.seconds <= 600:
         p.error('Sampling interval .1..10 seconds; bounded duration .1..600 seconds')
-    collect(args.output, Windows(args.parent), interval=args.interval, seconds=args.seconds, startup=args.startup)
+    backend = Windows(args.parent)
+    if args.zoom:
+        from zoom_timing import ZoomSamples, INTERVAL
+        backend = ZoomSamples(backend)
+        args.interval = INTERVAL
+    collect(args.output, backend, interval=args.interval, seconds=args.seconds, startup=args.startup)

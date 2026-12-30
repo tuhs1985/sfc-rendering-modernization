@@ -21,5 +21,25 @@ int main(){try{
     wrong.identity.device=wrong.identity.target=4;
     need(sfc_ue_capture::advances(wrong,p),"Real native device/extent transition rejected");
     need(first.resource_epoch==1&&first.height==1020,"Pending layout mutated immutable prior description");
+    sfc_ue_capture::Generation fleet;
+    p=first;p.flags=sfc_ue_export::Cohort;
+    need(fleet.describe(p),"Cohort init");
+    const auto full=p;
+    p.height=940;p.width=1880;p.viewport_x=20;
+    need(fleet.describe(p)&&sfc_ue_capture::same_resources(full,p),"Viewport retired full-size resources");
+    p.height=980;p.viewport_y=50;
+    need(fleet.describe(p)&&sfc_ue_capture::same_resources(full,p),"KCL resize retired full-size resources");
+    p.viewport_y=0;p.width=1920;p.height=1080;p.viewport_x=0;
+    need(fleet.describe(p)&&sfc_ue_capture::same_resources(full,p),"UI hide retired full-size resources");
+    p.identity.target++;
+    need(fleet.describe(p)&&sfc_ue_capture::advances(p,full),"Real target change retained resources");
+    for(unsigned scale:{100u,125u,150u,200u}){
+        const double w=(1879*scale+99)/100,h=(979*scale+99)/100;
+        const double W=1920*scale/100,H=1080*scale/100;
+        double m[4][4]={{-2,2,7,2},{2,-2,9,2},{0,0,1,2},{0,0,0,0}};
+        sfc_ue_capture::fit_projection(m,w/W,h/H);
+        need(m[0][0]==-2&&m[0][1]==2&&m[1][2]==9&&m[1][3]==2,"Clip origin or depth changed");
+        need(std::abs((m[1][0]+2)*W/4-w)<1e-9&&std::abs((2-m[1][1])*H/4-h)<1e-9,"Crop moved pixels");
+    }
     std::puts("PASS shrink/expand/restore/origin-only, independent epochs and stale native/resource rejection");return 0;
 }catch(const std::exception& error){std::fprintf(stderr,"%s\n",error.what());return 1;}}

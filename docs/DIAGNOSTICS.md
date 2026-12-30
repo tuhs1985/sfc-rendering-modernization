@@ -1,5 +1,23 @@
 # Diagnostic tools reference
 
+## Mission startup timing
+
+In the usual elevated Command Prompt, run `"artifacts\bridge-simulator\transfer52\check.cmd" --two-missions` from the repository for preflight. Append `--execute` for the live test. Use two short skirmishes in one SFC process. Watch the first seconds, zoom in and out, forfeit the first and start the second from the menu. Exit normally after the second observation or at the two beeps. Allow up to 150 seconds including menus after first tactical detection, within the existing workflow limit. Without the option the original 90-second breakup trial is unchanged.
+
+Join native requests with nonzero offered timestamps by frame, sequence and hash. Check adaptive_budget_us for 50000 during the first second and 33333 afterward in each mission. Verify a fresh roster and correlate native timeouts with receiver decisions. Do not infer a mission from a gap alone. [Validation](runs/2026-12-30-mission-startup.md)
+
+### Extreme zoom and GPU clocks
+
+Run `"artifacts\bridge-simulator\transfer52\check.cmd" --two-missions --zoom` from the repository for preflight. Append `--execute` in the usual elevated Command Prompt for the live test. The same temporary selection, flash profile, 150-second maximum observation and shutdown cues apply. The normal launcher and the original breakup test do not collect this trace.
+
+1. Wait five seconds in the main menu. If convenient, switch to the desktop for five seconds and return before starting combat. Skip the focus control if changing windows interferes with fullscreen.
+2. Use FCA versus KFF. Hold the distant view for five seconds, zoom all the way in before damage and hold for five seconds. Fire while close, repeat the close hold after taking damage if practical, then pull back. Note any flashes, shields or UI problems.
+3. Forfeit and start the same matchup without closing SFC. Watch the first five seconds, repeat the zoom and exit normally after the second observation or at two beeps.
+
+`zoom-poses.bin` holds up to 8 MiB of validated view, projection, viewport and owner transforms buffered until shutdown. Inspect `zoom-poses.json` for dropped or malformed poses. Read with `zoom_timing.read_poses` and join by frame, sequence, cohort hash and offered QPC. Do not infer insertion from a missing pose. Use native outcomes and receiver receipts. Distinguish a fresh mission from a pause or lost focus.
+
+The separate performance child samples at 150 ms with the existing first-asset 25 ms burst for four seconds, bounded by the existing 8 MiB sample budget. Use `zoom.foreground` for the active trial role and `notification_state` for the Windows notification heuristic. Compare these with recorded DXGI fullscreen requests. No unrelated window titles or process identities are retained. Device data includes raw P-state, clock reason mask and enforced power limit in mW. Missing readings are unknown. For each stable PID and creation time, difference the cumulative `running_3d_100ns` across complete intervals using the midpoint of the counter read. Exclude absent or regressing counters. This estimates process engine activity, not the GPU duration of a specific frame. Compare the [offline controls](runs/2026-12-30-extreme-zoom.md).
+
 ## Standalone bridge simulator
 
 From the active Windows checkout with the existing Shipping, native receiver, interior shader and captured FCA inputs, run the following commands serially. Close other bridge sessions first. Supply an existing profile and a fresh run name.
@@ -12,6 +30,44 @@ From the active Windows checkout with the existing Shipping, native receiver, in
 Default order is recorded playback then 1, 2, 4, 8, 16, 32 and 64 FCA owners. Append e.g. `--case replay --case 16` to select cases. The captured inputs are pinned in the script and stay local. Missing or changed inputs require reviewing capture provenance. Never substitute unverified assets or regenerate player qualification for this diagnostic.
 
 Read `artifacts/bridge-simulator/runs/<name>/summary.json` and the per-case frame tables and native logs. Check full versus attempted frames, timeouts, AA bypasses and failures before comparing timings. Negative elapsed time is warmup. Cost excludes pacing sleep. A completed run can still have missed frames. The recorded case holds the last pose between updates. See the [first controlled sweep](runs/2026-12-29-bridge-simulator.md) for scope and interpretation.
+
+### Fleet cost controls
+
+To compare an isolated renderer, build with a fresh directory under `artifacts/bridge-simulator/builds`. The optional `--candidate` accepts a local build name and checks its Shipping receipt and executable digest. It leaves the standard package and qualification files in place. Confirm identical engine, cooked content and intended source differences before comparing. Use the same profile, settle interval, damage plan and cases for both halves. Alternate the order on repeat runs.
+
+```powershell
+$py = "$HOME/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe"
+& .\tools\ue_wrapper\build.ps1 -Configuration Shipping -SkipEditor -OutputPath .\artifacts\bridge-simulator\builds\trialA
+$pair = @('-B','tools/ue_wrapper/bridge_simulator.py','--profile','artifacts/rim28/flash.json','--costs','--settle','20','--damage','synchronized','--case','32','--case','64')
+& $py @pair controlSync
+& $py @pair trialSync --candidate trialA
+& $py -B tools/ue_wrapper/bridge_costs.py artifacts/bridge-simulator/runs/trialSync/64 --verify-cycle
+```
+
+Use `-SkipEditor` only for runtime code changes with current cooked inputs. Source-based launcher freshness will reject a different package until the matching source and package are restored or the new package is qualified. Never edit a receipt to bypass that check.
+
+`--verify-cycle` checks the first 120 measured requests of a settled synthetic damage plan, including timeouts. It requires each owner to start at medium on a prepared layout, checks the counts at each level and joins the request by frame, sequence, owner and revision to the applied UE event. A missing, late, duplicate or unexpected event, changing binding or dropped telemetry invalidates the comparison. Compare `incomplete` with `misses`. The first includes all attempts without a full fleet, including those that never reached the queue. The second counts only deadline timeouts. The check excludes replay, the draw-count stress run and early windows while surfaces are still being bound. The event span measures elapsed time between owner records and includes logging and scheduling. Use the separate process samples for CPU cost.
+
+Use a fresh label per command. The default synthetic schedule is the original stress fixture. Its clock counts successful **ship draws**, which advance faster at higher counts. Do not use it alone to estimate a playable fleet limit. The recorded case replays poses, not historical damage. The following controls change synthetic inputs only.
+
+```powershell
+$py = "$HOME/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe"
+$base = @('-B','tools/ue_wrapper/bridge_simulator.py','--profile','artifacts/rim28/flash.json')
+& $py @base controlA --case 16 --case 32 --case 64
+& $py @base costsA --costs --case 16 --case 32 --case 64
+& $py @base areaA --costs --matched-area --settle 12 --case 16 --case 32 --case 64
+& $py @base exportA --costs --watch-export --settle 20 --case 64
+& $py @base quietA --costs --no-damage-log --settle 20 --case 64
+& $py -B tools/ue_wrapper/bridge_costs.py artifacts/bridge-simulator/runs/costsA/64
+foreach ($mode in 'medium','synchronized','staggered') {
+    & $py @base "grid-$mode" --costs --damage $mode --settle 20 --case 32 --case 64
+}
+```
+
+- `--costs` collects process and engine counters, receiver and worker timings, card validations and GPU insertion queries. `--watch-export` adds the existing read-only export observer and UE process/thread cycle samples. Missing phase observations are unknown. The active UE thread with the earliest observed creation time has no guaranteed role name.
+- `--settle` renders for 0–30 extra seconds before the timed window. Check library and surface work in `workers.json` and actual atlas hits. The extra interval alone cannot prove preparation finished. `--matched-area` changes grid depth to approximate the projected area of 16 standard FCAs. Confirm actual covered pixels.
+- `--damage medium` holds a damaged hull throughout. `synchronized` and `staggered` use medium during warmup and alternate medium and heavy every 60 source requests per owner. One changes the fleet together. The other distributes the same number of transitions over 120 requests. Compare full cycles. `legacy` reproduces the original draw-based stress. `--no-damage-log` omits only the diagnostic event file.
+- Compare the changed-owner counts in `frames.csv` with the bounded UE `applied-damage.jsonl` and its dropped-event counter. The former is offered input. The latter can also include material binding updates. GPU insertion is measured for completed submissions. Neither process CPU, GPU busy time nor the time between fence events is interchangeable with wall latency. See the [cost analysis](runs/2026-12-29-bridge-costs.md).
 
 ## UE gameplay window
 

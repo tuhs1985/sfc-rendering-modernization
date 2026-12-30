@@ -76,10 +76,14 @@ class Channel:
             if self.handle and error==183:
                 self.k.CloseHandle(self.handle);self.handle=None
                 raise ValueError('Existing session must never be reused')
+            if self.handle:self._create_notifications(C.byref(sa))
         finally:
             if sid_text:self.k.LocalFree(C.cast(sid_text,C.c_void_p))
             if sd:self.k.LocalFree(sd)
             self.k.CloseHandle(token)
+
+    def _create_notifications(self,security):
+        pass
 
     def read(self, offset, length):
         if not self.view or offset<0 or length<0 or offset+length>self.size: raise ValueError('Channel bounds')

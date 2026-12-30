@@ -10,7 +10,8 @@ from run_cohort_replacement_session import CohortReplacementSession
 class CalibrationTests(unittest.TestCase):
  def test_passive_service_has_no_diagnostic_arguments(self):
   s=CalibrationSession.__new__(CalibrationSession);s.env={};s.receiver=NS();s.pid=1;s.work=Path('work');s.ue_exe=Path('ue.exe')
-  with patch('run_calibration_session.CohortSourceService') as service:s._after_launch()
+  with patch('ue_play.CohortSourceService') as service:s._after_launch()
+  self.assertEqual(set(service.call_args.kwargs),{'replacement','world_offset','environment','consumer'})
   self.assertTrue(service.call_args.kwargs['replacement']);service.return_value.start.assert_called_once()
  def test_calibration_enables_accepted_damage_without_diagnostic_service(self):
   s=CalibrationSession.__new__(CalibrationSession);s.args=NS(damage_textures=False)

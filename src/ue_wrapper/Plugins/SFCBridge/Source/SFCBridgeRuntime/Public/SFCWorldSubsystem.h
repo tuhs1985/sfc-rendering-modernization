@@ -34,7 +34,7 @@ public:
     class UTextureRenderTarget2D* CaptureDiagnosticDepth();
     class UTextureRenderTarget2D* CapturePersistentDepth();
     bool EnsureCaptureExtent(int32 Frame,FString& Error);
-    bool EnsureSourceExtent(const FSFCFrame& Frame,FString& Error,uint32 SpatialPercent=100);
+    bool EnsureSourceExtent(const FSFCFrame& Frame,FString& Error,uint32 SpatialPercent=100,FIntPoint Allocation=FIntPoint::ZeroValue);
     bool RenderReady() const;
     void Stop();
     bool PrepareShadowFixture();
@@ -66,7 +66,7 @@ private:
     void ApplyOwnerDamage(class UStaticMeshComponent* Component,const struct FSFCSourceInstance& Input,FInstance& State);
     void ApplyDamageWeights(class UStaticMeshComponent* Component,const FInstance& State);
     void AdvanceDamageTransitions();
-    void RecordDamage(const struct FSFCSourceInstance& Input,const FInstance& State,bool Qualified);
+    void RecordDamage(const struct FSFCSourceInstance& Input,const FInstance& State,bool Qualified,int32 MaterialsUpdated);
     void FinishDamageTelemetry();
     uint32 DamageSourceFrame=0;
     uint64 DamageSourceSequence=0,DamageTelemetryBytes=0,DamageTelemetryEvents=0,DamageTelemetryDropped=0;

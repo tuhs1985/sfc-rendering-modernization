@@ -100,7 +100,7 @@ class Player(Session):
     def _observe(self):
         while True:
             self.enforce()
-            time.sleep(.005)
+            time.sleep(self.service.poll_interval() if self.service else .005)
 
     def _stop_extensions(self):
         if self.service:

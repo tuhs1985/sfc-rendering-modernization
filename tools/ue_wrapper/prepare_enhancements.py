@@ -269,7 +269,7 @@ def prepare(args, library, stop, emit=prep.emit):
             emit(state='damage',**progress())
             prepared_damage.prepare(build,args.game,settings['values'],materials.observed,check)
             args.compact_cards=True
-            doc=damage.activate(args,library.marker.parent,stop,publish=False,families=families,progress=layout_progress)
+            doc=damage.activate(args,library.marker.parent,stop,publish=False,families=families,progress=layout_progress,full_materials=True)
             check()
             update('Verification',0,1)
             _attach_damage(build,args.game,doc,check)

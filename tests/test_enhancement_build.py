@@ -44,7 +44,8 @@ class Preparation(unittest.TestCase):
         self.args=NS(game=self.game,profile=self.profile,wrapper=self.wrapper,scope='pair',
                      pack=None,variants=1,mod=[],reserve=0,variant=0,label='library')
         self.events=[]
-        def damage(args, directory, stop, *, publish, families,progress=None):
+        def damage(args, directory, stop, *, publish, families,progress=None,full_materials=False):
+            self.assertTrue(full_materials)
             self.assertFalse(publish)
             self.assertEqual(set(self.names),set(families))
             return dict(schema='sfc.ue.damage-selection.v2',name='Original SFC',variants=1,

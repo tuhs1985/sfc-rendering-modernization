@@ -65,7 +65,7 @@ Complete 3.9 and 3.10 before starting 3A.2. Keep the same accepted placements fo
 ## 4. Build incremental offline preparation
 
 - [x] 4.1 Version the identity and index. Test default and adjusted profiles, changed images, feather settings, aliases, model replacements, removals, multiple artwork families and unrelated lighting edits.
-- [x] 4.2 Implement bounded workers, progress, cancel and resume. Verify disk shortage, interrupted writes, malformed files, redirected paths and previous-selection rollback at the real process boundary. [4.1–4.2 index and process evidence](../../../docs/runs/2026-12-14-codex-damage-library-pilot.md). Candidate root only. Active selection deferred to 4.3.
+- [x] 4.2 Implement bounded workers, progress, cancel and resume. Verify disk shortage, interrupted writes, malformed files, redirected paths and previous-selection rollback at the real process boundary. [4.1â€“4.2 index and process evidence](../../../docs/runs/2026-12-14-codex-damage-library-pilot.md). Candidate root only. Active selection deferred to 4.3.
 - [x] 4.3 Extend Prepare & enable and Disable with an independent library selection, progress, cancellation, counts and fallback reasons. Use the three declared Pilot-02 stamps. Verify original art, partial sheets, missing packs, interrupted replacement, shading-only reuse and changed footprints. Keep profiles, live v1 and game files intact. Phase 5 owns live consumption. [Launcher and three-stamp verification](../../../docs/runs/2026-12-15-codex-damage-selection.md).
 - [x] 4.4 Process the complete copied library twice. Reconcile every file, report success and fallback by family, cold and warm costs, verify no unchanged rebuilds and test a synthetic index beyond 65,536 bytes. [Full offline roster results](../../../docs/runs/2026-12-15-codex-damage-roster.md).
 
@@ -90,7 +90,7 @@ Complete 3.9 and 3.10 before starting 3A.2. Keep the same accepted placements fo
 - [x] 5.3 Standalone GPU replay and clean packaged checkout without developer paths or captured inputs. Check wrapper-only writes, rollback and unchanged game and profile hashes. [Installed checks and staged GPU evidence](../../../docs/runs/2026-12-19-enhancement-preparation.md#53-standalone-and-installed-checks).
 - [x] 5.3h Correct the storage estimate for shared data, measured layouts and stations.
 - [x] 5.3i Replace redundant player artwork with a versioned index, preserving legacy reads and inspector compatibility.
-- [x] 5.3j Store eligible roughness in R8 and compare FCA and LPFT image bytes and offline load time. [5.3h–j evidence](../../../docs/runs/2026-12-21-compact-storage.md)
+- [x] 5.3j Store eligible roughness in R8 and compare FCA and LPFT image bytes and offline load time. [5.3hâ€“j evidence](../../../docs/runs/2026-12-21-compact-storage.md)
 The earlier staged checkout is baseline evidence only. Final standalone checkout follows 5P and 5Q below.
 
 
@@ -103,6 +103,21 @@ The earlier staged checkout is baseline evidence only. Final standalone checkout
 
 ## 5Q. Bundled roster layouts before release
 
+- [x] 5Q.B1 Reproduce the KCL failure, prepare spatial BRK transfer and verify the five live piece identities against the selected parent UVs offline.
+- [x] 5Q.B2 Test all remaining models in the same fleet offline. Record coverage, ambiguity, cost and fallback. Check existing variants, unchanged settings, cache reuse and the normal entry point. Leave gameplay separate. [KCL and fleet evidence](../../../docs/runs/2026-12-29-spatial-break.md).
+- [x] 5Q.B3 Remove the fragment percentage cutoff. Verify both layouts, blank unmapped faces, zero-match fallback and unchanged identity checks.
+
+- [x] 5Q.B4 Inventory the eligible roster and prepare BRK-only material resources. Verify both preparation paths and missing or changed inputs.
+- [x] 5Q.B5 Warm the additional resources after intact publication. Replay KCL first, audit fleet coverage and qualify offline without changing the active selection. [Roster and replay evidence](../../../docs/runs/2026-12-29-brk-materials.md).
+- [x] 5Q.B6 Confirm in gameplay that exterior damage follows KCL fragments and fracture art remains visible without a preload flash. [Gameplay evidence](../../../docs/runs/2026-12-29-brk-materials.md#gameplay-result).
+- [x] 5Q.B7 Trace first appearance versus warm resource availability and native membership. Keep identity checks and the deadline intact. [Offline reproduction](../../../docs/runs/2026-12-29-brk-materials.md#first-fragment-admission) complete. Gameplay 151146 showed one missing first return for each of five sequential KCL arrivals.
+- [x] 5Q.B8a [Live viewport verification](../../../docs/runs/2026-12-29-fragment-activation.md) closed after 350 changes, 123 rectangles, one target generation and 20.92 ms median with and without changes. The coincident breakup miss remains under B8. [Offline qualification](../../../docs/runs/2026-12-29-maximum-viewport.md) passed. Keep cohort capture and shared planes at the scaled native target size across UI changes. Preserve exact active pixels, depth, ownership, AA, deadlines and physical target retirement. Check sequential KCL replay, fixed and delayed controls, and viewport transitions before gameplay.
+- [x] 5Q.B8b [Offline timing investigation](../../../docs/runs/2026-12-29-fragment-activation.md#offline-isolation) completed. Isolate first fragment publication, activation, capture, RHI submission and receiver delay offline using the latest KCL order with fixed and changing viewports. Preserve the installed settings, quality and deadline.
+- [x] 5Q.B8c [Signal native capture and streamed publication](../../../docs/runs/2026-12-29-fragment-wake.md) with polling recovery. Verify separate native waits, moving and fixed UI, five-ship controls and installed Shipping replay. Keep existing admission and render budgets.
+- [x] 5Q.B8d Publish fragment liveness before sealing, guard against stale writes and report failed receiver predicates. Verify late owner and both installed replay controls. [Evidence](../../../docs/runs/2026-12-30-fragment-qualification.md)
+- [ ] 5Q.B8 Admit newly arriving fragments before the first cohort submission where budget permits. [Shipping replay and cold control passed](../../../docs/runs/2026-12-29-brk-materials.md#first-frame-fragment-binding). [Timed gameplay and sequential replay](../../../docs/runs/2026-12-29-sequential-kcl.md) found 3/5 first UE returns and 2/5 first insertions live. [Five-ship retest](../../../docs/runs/2026-12-29-five-ship-kcl.md) showed 1/5 first insertions and two fallbacks at a fixed viewport. Receiver trace showed late delivery without rejection. Offline notification tests passed. Recheck live submission tails and first-frame membership with transfer52. Track the existing first-use geometry coverage bypass separately. Preserve quality, identity and deadline.
+
+
 Start after [ship image quality](../improve-ue-ship-image-quality/tasks.md#4-controls-and-delivery) including 4.3. Keep quality-only test staging independent. The [5P handoff](../../../docs/runs/2026-12-22-roster-handoff.md) qualifies development preparation only.
 
 - [ ] 5Q.1 Review redistribution rights, inventory, variant counts, format, integrity and storage budget. Define portable identities and a release allowlist excluding original models, personal settings, captures and machine paths. Record unsupported cases.
@@ -113,12 +128,12 @@ Start after [ship image quality](../improve-ue-ship-image-quality/tasks.md#4-con
 
 ## First standalone release review
 
-Require 5Q.1–5Q.5, 5.4 and 5.5 before distributing any standalone release. Internal test builds remain available. Publishing requires separate authorization.
+Require 5Q.1â€“5Q.5, 5.4 and 5.5 before distributing any standalone release. Internal test builds remain available. Publishing requires separate authorization.
 
 - [ ] 5.4 Sponsor checkout of the combined 5Q.5 build after offline and standalone acceptance. Inspect mixed hulls, struts and nacelles, progression, repair, destruction and fallback with a replaced mod. Record pending observations separately. [Next checkout](../../../docs/runs/2026-12-19-enhancement-preparation.md#sponsor-checkout-pending).
 - [ ] 5.5 Update the owning appearance and interface contracts, dependency review, evidence record, handoff, repository status and Obsidian tracker. Reconcile outstanding proof tasks without declaring untested models supported.
 
-## 6. Deferred follow-up after 5.4 — accumulated hull scuffs
+## 6. Deferred follow-up after 5.4 â€” accumulated hull scuffs
 
 Plan only. Keep this outside the current library acceptance gate. After 5.4, open a separate implementation change for hit capture and per-ship rendering before wiring gameplay. The shared layout describes where a mark can go. Each ship remembers what happened to it.
 
@@ -126,5 +141,5 @@ Plan only. Keep this outside the current library acceptance gate. After 5.4, ope
 - [ ] 6.2 Prove placement separately from hit detection. Prefer a verified hull contact transformed into ship-local space at the time of impact. Check moving and turning ships. Reuse prepared surface lookup, orientation and gap protection. If only the impacted region is known, compare deterministic placement inside that region offline. Require approval before using approximate placement. Never present a random location as a measured hit.
 - [ ] 6.3 Prototype the existing Scuffs-A-01 sheet offline. Its index describes 16 static cells with explicit alpha, DirectX normals, roughness, height and zero emission. Respect its offline-only designation. Require a runtime-approved pack before enabling it. Vary cell and rotation per distinct hit, retain the choice, and keep scuffs independent of progressive scar stages and their coverage targets.
 - [ ] 6.4 Accumulate each confirmed hit once per ship lifetime, including hits while off camera. Keep shared model data immutable. Preserve marks through repair, camera changes, temporary native fallback and renderer reconnection without replaying old hits twice. Start new owners clean even when slots or models are reused. Propose mission-local retention first. Decide campaign persistence and fragment inheritance separately before extending lifetime beyond the intact ship.
-- [ ] 6.5 Composite base hull → accumulated scuffs → current reversible damage. Apply the upper layer's actual coverage to colour, relief, roughness and illumination so opaque damage hides scuffs and feathered edges blend correctly. Transparent pixels must leave the underlying material unchanged. Repair or fade-out reveals the original marks in place. Test by scuffing both before and underneath an existing scar, then repairing to zero. Compare against a scuff-only reference.
+- [ ] 6.5 Composite base hull â†’ accumulated scuffs â†’ current reversible damage. Apply the upper layer's actual coverage to colour, relief, roughness and illumination so opaque damage hides scuffs and feathered edges blend correctly. Transparent pixels must leave the underlying material unchanged. Repair or fade-out reveals the original marks in place. Test by scuffing both before and underneath an existing scar, then repairing to zero. Compare against a scuff-only reference.
 - [ ] 6.6 Compare a bounded per-ship mask allocated on first hit with a compact list of marks baked into that mask in batches. Stress repeated hits to saturation without evicting older wear, delaying first ship display, rebuilding shared assets or accumulating unbounded work. Measure preparation, frame cost and memory with two identical FCAs, a thin hull and a fleet. Verify missing art or unavailable scuff data leaves ordinary damage, repair and replacement working. Require offline, standalone UE and copied-game evidence separately.

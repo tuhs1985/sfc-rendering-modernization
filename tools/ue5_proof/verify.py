@@ -1,10 +1,39 @@
 """Compare packaged UE pixels with a separate source-space software rasterizer."""
 import argparse
+import hashlib
 import json
 from pathlib import Path
+import re
 
 import numpy as np
 from PIL import Image
+
+
+def image_pixels(scene, folder, image):
+    if 'ue_image_pack' not in scene:
+        return (folder / image['file']).read_bytes()
+    pack = scene['ue_image_pack']
+    if (not isinstance(pack, dict) or type(pack.get('version')) is not int or pack['version'] != 1
+            or not isinstance(pack.get('offsets'), dict)):
+        raise ValueError('Unsupported reference image pack')
+    identity = pack.get('parent_content', scene['asset']['content'])
+    if not isinstance(identity, str) or not re.fullmatch('[0-9a-fA-F]{64}', identity):
+        raise ValueError('Invalid reference image pack identity')
+    path = folder / (identity + '.sfcimg')
+    offset = pack['offsets'].get(image['file'])
+    size = pack.get('bytes')
+    if (any(type(x) is not int or x <= 0 for x in (size, image['width'], image['height']))
+            or type(offset) is not int or offset < 0 or path.stat().st_size != size):
+        raise ValueError('Invalid reference image pack metadata')
+    length = 4 * image['width'] * image['height']
+    if offset + length > size:
+        raise ValueError('Reference image exceeds its pack')
+    with path.open('rb') as stream:
+        stream.seek(offset)
+        pixels = stream.read(length)
+    if len(pixels) != length or hashlib.sha256(pixels).hexdigest() != image['sha256'].lower():
+        raise ValueError('Reference image hash mismatch')
+    return pixels
 
 
 def reference(scene, folder, frame_index=0, *, include_depth=False, image_origin='top'):
@@ -22,7 +51,7 @@ def reference(scene, folder, frame_index=0, *, include_depth=False, image_origin
     corners = scene['corners']
     for group in scene['groups']:
         image = scene['images'][group['primary']['filename']]
-        texture = np.frombuffer((folder / image['file']).read_bytes(), dtype=np.uint8)
+        texture = np.frombuffer(image_pixels(scene, folder, image), dtype=np.uint8)
         texture = texture.reshape(image['height'], image['width'], 4)[:, :, [2, 1, 0]]
         if image_origin=='bottom':texture=texture[::-1]
         start, count = group['first_index'], group['index_count']

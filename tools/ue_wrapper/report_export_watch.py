@@ -21,7 +21,7 @@ def requests(folder):
         stage = {x[0]:x for x in rows(folder/'native/stages.csv')}
         for t,frame,start,ready,insert,present,outcome,budget,*_ in rows(folder/'native/hold.csv'):
             ident = stage[frame]
-            yield t/1000,ident[:3],ident[3],outcome,budget
+            yield t/1000,ident[:3],ident[3],outcome,budget,start or ident[3]
         return
     sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'remix_runtime'))
     from native_gate import record
@@ -33,7 +33,7 @@ def requests(folder):
                 start=r['start']
             if r['offered']:
                 key=(r['frame'],r['sequence'],r['hash'])
-                yield (r['offered']-start)/1e7,key,r['offered'],r['outcome'],r['adaptive_budget_us']
+                yield (r['offered']-start)/1e7,key,r['offered'],r['outcome'],r['adaptive_budget_us'],r['start']
 
 
 def report(folder):
@@ -60,7 +60,7 @@ def report(folder):
     matches=0
     sampled=0
     misses=[]
-    for t,key,offer,outcome,budget in requests(folder):
+    for t,key,offer,outcome,budget,frame_start in requests(folder):
         r=received.get(key)
         event=dict(frame=key[0],seconds=round(t,3),budget_us=budget)
         if r is not None:
@@ -72,11 +72,13 @@ def report(folder):
             sampled+=bool(phases)
             event.update(output=r[8],receive_ms=round((r[4]-offer)/1e4,3),
                          pool_ms=round((r[7]-offer)/1e4,3),
+                         gate_to_pool_ms=round((r[7]-frame_start)/1e4,3),
                          observed_ms={k:[round((v-offer)/1e4,3) for v in pair]
                                       for k,pair in phases.items()})
         if outcome!=2:
-            # Sample relative to offer, not the actual display timestamp.
-            cutoff=offer+budget*10
+            # The native clock precedes publication. Recover the two-frame
+            # duration before rounding at the verified 10 MHz QPC frequency.
+            cutoff=frame_start+(333334 if budget==33333 else budget*10)
             if heartbeat:
                 event['deadline_polls']=bisect_right(heartbeat,cutoff)-bisect_left(heartbeat,offer)
             if r is None and by_output:

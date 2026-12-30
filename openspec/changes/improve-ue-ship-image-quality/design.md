@@ -118,4 +118,18 @@ Require exact identity and visibility checks, no new visual defects, no worse fa
 
 ## Bounded player timing
 
-Bind packed-image support to verified package identity across relocation. Benchmark the same FCA asset first. Distinguish preparation, renderer output, transfer and native insertion before adapting the wait. Use recent same-session delivery times to select one absolute deadline per frame, capped at 40 ms for UE replacement. Never renew it on wake or reuse an older image. Preserve Strict and unrelated consumers.
+Bind packed-image support to verified package identity across relocation. Benchmark the same FCA asset first. Distinguish preparation, renderer output, transfer and native insertion before adapting the wait. The prior adaptive 40 ms ceiling is superseded for UE cohort replacement by the mission startup policy below. Never renew it on wake or reuse an older image. Preserve Strict and unrelated consumers.
+
+### Damage changes within one material binding
+
+The [simulator controls](../../../docs/runs/2026-12-29-bridge-costs.md) isolate synchronized changes as a repeatable stall after preparation. Each owner already binds all three levels. Reuse them only for that owner's current materials, damage family and library generation. Reset on material creation or refresh, including layout, model and appearance changes. Preserve the level selection, repair and fade, fragment start, original fallback, emission and roughness paths. Keep damage delivery in the requested frame. Do not stagger updates, skip telemetry or share mutable material state between owners.
+
+Compare the current packaged control with a separate Shipping build using the same cook, hardware, inputs, telemetry, AA and per-request deadline. Use matched steady-state requests at 32 and 64 owners with simultaneous changes, then check steady, staggered, frequent changes, replay and startup separately. Count actual applied changes, binding work, losses and timeouts. Check image and depth parity independently of timing. Keep diagnostic evidence separate from a qualified player build and live gameplay.
+
+During required rebinds, resolve each level's texture triplet once for the specific owner and surface. Use stable parameter names. Keep texture references local to this call so changing families or replacing a library cannot leave stale pointers. Compare with the level-only change separately. Correlation between a warmup miss and a layout arrival alone does not establish causality.
+
+## Mission startup deadline
+
+Use one monotonic clock per replacement session. Start at the first qualified primary request. Only requests inside the first second receive 50 ms from native frame start. After that use two 60 Hz periods, including during zoom. Keep the existing fixed ticket on wakes and across all members. Recognize a new mission from teardown of the prior roster and a tactical scene break followed by fresh intact ownership. A pause, target resize, ship change or fragment alone cannot rearm it. Keep Strict, additive and unrelated adapters unchanged.
+
+Remove the extra checksum inside receiver validation and reuse its validated anchor slot. Keep independent boundary reads and identity, depth, generation, asset and lifetime checks. Compare recorded startup against fixed and historical budgets and exercise GPU transfer offline before live verification.

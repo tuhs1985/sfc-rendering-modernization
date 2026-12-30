@@ -1,5 +1,11 @@
 # SFC renderer interface control document
 
+**UE cohort startup, December 30.** [Mission timing](runs/2026-12-30-mission-startup.md) is installed for UE cohort replacement, pending two-mission gameplay. Native gate mode 2 uses the existing adaptive field. In that mode deliveryUs holds 50000 for the startup allowance or zero for the fixed two-frame budget. The record's upper 16 flag bits indicate the effective microseconds. Only actual requests count. Mode 1 retains the previous estimator for legacy callers. All owners on a frame share the same absolute deadline. No mapping offsets, ticket size, shared textures or suppression rules changed.
+
+**UE damage updates, December 29.** The existing owner, revision and damage payload remain unchanged. UE keeps all three damage levels bound for each owner's current materials, family and library generation. A level change or repair changes that owner's blend in the same request. New or refreshed materials invalidate the binding. When damage recording is enabled, `materials_updated` in `applied-damage.jsonl` counts owned material slots visited by the full damage binding loop. Zero means no slot was rebound for that event. Older records omit the field. The counter does not measure changed GPU resources.
+
+**Standalone fleet measurements, December 29.** The [simulator](DIAGNOSTICS.md#fleet-cost-controls) can measure insertion GPU spans and supply controlled synthetic damage before source publication. Both hooks are confined to generated diagnostic fixture copies. The existing cohort identity, lease, normalization, owner/depth checks, player timing policy and shared layouts are unchanged. The inherited synthetic damage clock counts individual owner draws. Never use that clock to drive in-game damage.
+
 **UE presentation, December 28.** Native additive and replacement services pass
 `-RenderOffscreen` by default for single and multiple ships. SFC presents the result.
 The optional diagnostic window omits that flag for one checkout. The service summary
@@ -10,6 +16,12 @@ The standalone inspector and source-only viewers retain their own presentation.
 **Baseline:** merged alpha `e450c30`, reviewed November 14, 2026. This document is the entry point for renderer integration. The linked code defines the exact layouts and accepted behavior of the pinned build. The current interfaces are experimental and versioned in the repository. A third-party renderer currently needs a source-level adapter.
 
 ## Optional UE damage selection
+
+Explicit preparation writes versioned [spatial BRK transfer records](runs/2026-12-29-spatial-break.md). Deferred staging resolves intact atlas corners and same-face subdivision weights for the selected layout. The existing fragment packet, admission checks and material interface remain unchanged. This affects gameplay breakup preparation only. [BRK-exclusive material warming](runs/2026-12-29-brk-materials.md) uses existing image and pack references on the deferred worker. No packet fields changed.
+
+**UE damage material lifetime, December 29.** The renderer binds the three levels to the owner's material instances together. A change in level or repair updates the same primitive blend weights without walking the material slots again. The owner keeps its own transition clock. Material creation, asset or surface replacement and live material refresh invalidate the family. A family change or new library generation also requires binding. Unqualified inputs still clear toward the undamaged state. A qualified fragment starts at fixed heavy damage. No wire, draw order, AA or deadline changes. The standalone inspection fixture and live renderer share this code.
+
+With damage diagnostics enabled, `applied-damage.jsonl` includes `materials_updated`, the number of owned material slots visited for damage texture and scalar assignment in that event. Zero can mean a level-only update or an invalid family. A missing field in an older recording is unknown. This count excludes primitive weights, asset material creation, hull power and other rendering work. The log remains capped at 2 MiB. Check the dropped count before using event totals.
 
 The v2 selection may specify 1–4 ship variants, default 1. The adapter reserves a layout by session, normalized model path and owner epoch. The existing surface key includes the lookup payload. Preserve distinct keys even when geometry is shared. Retiring an owner releases its reservation while qualified fragments use the exact parent revision. [Procedure and limits](runs/2026-12-16-layout-variants.md).
 

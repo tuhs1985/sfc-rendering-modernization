@@ -57,6 +57,7 @@ bool g_native_gate_diagnostics=false;
 native_gate::Store* g_native_gate=nullptr;native_gate::Dispatch g_native_dispatch=nullptr;
 HMODULE g_native_adapter=nullptr;HANDLE g_native_stop_event=nullptr;volatile LONG g_in_native_gate=0,g_native_committed=0;
 volatile LONG g_in_hook_spans=0;
+native_gate::MissionWindow g_mission_window{};
 native_gate::Ticket g_native_ticket{};bool g_native_comparison=false;
 bool g_native_decided=false,g_native_inserted=false,g_native_blocked=false;
 struct NativeOwnerDecision {DWORD owner=0,revision=0;native_gate::Ticket ticket{};bool decided=false,inserted=false,blocked=false,comparison=false;};
@@ -1319,6 +1320,10 @@ extern "C" void __cdecl RecordHook(DWORD kind, const DWORD* saved) {
                     append_event_locked(retired);
                 });
             }
+            if(g_native_gate&&g_native_gate->header.adaptive==native_gate::MissionTiming){
+                const auto& h=g_native_gate->header;
+                g_mission_window.scene(h.frameStart,h.frequency,g_owners.active_count()==0);
+            }
             append_event_locked(event);
 #ifndef SFC_EFFECT_JOIN_PRODUCER
             if (frame >= g_config.max_frames) signal_saturation();
@@ -1591,7 +1596,10 @@ extern "C" void __cdecl CoordinateAfterCapture(DWORD kind,const DWORD* saved){
     qualified=pending.frame==frame&&(g_native_cohort_mode?member:(pending.anchor==ticket.owner&&pending.revision==ticket.revision))&&native_gate::valid(ticket,g_native_gate->header);
    }
    if(g_native_cohort_mode){for(auto& d:g_native_owners)if(d.owner==ticket.owner){ownerDecision=&d;if(d.revision!=ticket.revision)qualified=false;break;}
-    if(!ownerDecision)for(auto& d:g_native_owners)if(!d.owner){d.owner=ticket.owner;d.revision=ticket.revision;ownerDecision=&d;break;}if(!ownerDecision)qualified=false;}
+    if(!ownerDecision)for(auto& d:g_native_owners)if(!d.owner){d.owner=ticket.owner;d.revision=ticket.revision;ownerDecision=&d;break;}if(!ownerDecision)qualified=false;
+    if(qualified&&primary&&!ownerDecision->decided&&!g_native_gate->header.stop)
+     g_mission_window.request(*g_native_gate,ticket);
+   }
    if(g_native_gate_diagnostics&&!qualified&&!indexed){
     DWORD dc=0,dp=0,ds=0,dv=0,ac=0,al=0,af=0;
     qualificationDetail=(state->model_scope?1u:0u)|(state->copy_depth==1?2u:0u)|(validated_copy_owner(*state)?4u:0u)|
@@ -2264,7 +2272,7 @@ extern "C" DWORD WINAPI M1StartW(void* parameter) {
     g_foreground_notice=nullptr;
     g_insertion_probe=nullptr;
     g_native_gate=nullptr;g_native_dispatch=nullptr;g_native_decided=false;g_native_inserted=false;g_native_blocked=false;g_native_committed=0;
-    g_native_cohort=nullptr;g_native_cohort_mode=native_cohort::requested();for(auto& d:g_native_owners)d={};
+    g_mission_window={};g_native_cohort=nullptr;g_native_cohort_mode=native_cohort::requested();for(auto& d:g_native_owners)d={};
 #ifndef M1_GATE_ONLY
     g_native_gate_requested=native_gate::requested();g_native_additive=native_gate::additive();
     g_native_gate_diagnostics=native_gate_diagnostics::requested();

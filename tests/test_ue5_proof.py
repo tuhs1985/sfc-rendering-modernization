@@ -1,3 +1,4 @@
+import hashlib
 import importlib.util
 import json
 from pathlib import Path
@@ -26,6 +27,36 @@ class UEProofReferenceTests(unittest.TestCase):
                     indices=[0, 1, 2, 2, 1, 3],
                     groups=[dict(first_index=0, index_count=6, primary=dict(filename='source'))],
                     images=dict(source=dict(file='source.bgra', width=2, height=2)))
+
+    def test_packed_image_matches_loose_and_rejects_corrupt_ranges(self):
+        with tempfile.TemporaryDirectory() as name:
+            folder = Path(name)
+            scene = self.fixture(folder)
+            expected = MODULE.reference(scene, folder, include_depth=True)
+            image = scene['images']['source']
+            pixels = (folder / image['file']).read_bytes()
+            image['sha256'] = hashlib.sha256(pixels).hexdigest()
+            image['file'] = image['sha256'] + '.bgra'
+            content = 'a' * 64
+            scene['asset'] = {'content': content}
+            raw = b'lead' + pixels
+            path = folder / (content + '.sfcimg')
+            path.write_bytes(raw)
+            pack = scene['ue_image_pack'] = dict(version=1, bytes=len(raw), offsets={image['file']: 4})
+            for parent in (False, True):
+                if parent:
+                    scene['asset']['content'] = 'b' * 64
+                    pack['parent_content'] = content
+                actual = MODULE.reference(scene, folder, include_depth=True)
+                for a, b in zip(actual, expected):
+                    np.testing.assert_array_equal(a, b)
+            for bad in (dict(bytes=3), dict(version=2), dict(parent_content='../a'), dict(offsets={}),
+                        *(dict(offsets={image['file']: k}) for k in (-1, True, 0, 5))):
+                with self.subTest(bad=bad), self.assertRaises(ValueError):
+                    MODULE.reference(dict(scene, ue_image_pack=pack | bad), folder)
+            path.write_bytes(b'x' * len(raw))
+            with self.assertRaises(ValueError):
+                MODULE.reference(scene, folder)
 
     def test_asymmetric_source_has_original_top_row_and_colour_channels(self):
         with tempfile.TemporaryDirectory() as name:

@@ -2,6 +2,7 @@
 // UE backend receiver worker. No SFC hooks or CPU pixel transport.
 // Optional bounded staging files belong only to standalone qualification.
 #include "ue_export_channel.h"
+#include "ue_capture_layout.h"
 #include "ue_output_normalizer.h"
 #include <d3d11_4.h>
 #include <dxgi1_6.h>
@@ -42,6 +43,28 @@ struct Receiver {
     unsigned diagnosticsWritten=0;
     std::ofstream timing;
     unsigned timingRows=0;
+    // Timed checkout only. Record skipped packets too. Defer file I/O until
+    // teardown so a rare rejection cannot introduce another frame stall.
+    struct Decision {
+        uint64_t frame,sequence,hash,output,received,admitted,submitted,ready,acknowledged;
+        uint32_t x,y,width,height;
+        const char* result;
+        wire::Membership mask;
+        sfc_ue_game::QualificationFailure failure;
+    };
+    std::vector<Decision> decisions;
+    std::ofstream decisionLog;
+    ~Receiver(){
+        if(!decisionLog.is_open())return;
+        decisionLog<<"frame,sequence,hash,output,received,admitted,submitted,ready,acknowledged,x,y,width,height,result,mask,failed_check,expected_owner,owner_slot,observed_owner\n";
+        for(const auto& d:decisions){
+            decisionLog<<d.frame<<','<<d.sequence<<','<<d.hash<<','<<d.output<<','<<d.received<<','
+                <<d.admitted<<','<<d.submitted<<','<<d.ready<<','<<d.acknowledged<<','<<d.x<<','<<d.y<<','
+                <<d.width<<','<<d.height<<','<<d.result<<',';
+            for(auto word:d.mask)decisionLog<<word<<' ';
+            decisionLog<<','<<d.failure.reason<<','<<d.failure.owner<<','<<d.failure.slot<<','<<d.failure.observed<<'\n';
+        }
+    }
     std::filesystem::path diagnosticFolder;
     bool replay=false;
     std::wstring fixture;
@@ -66,6 +89,11 @@ struct Receiver {
             LARGE_INTEGER freq{};QueryPerformanceFrequency(&freq);
             if(timing.tellp()==std::streampos(0))timing<<freq.QuadPart<<'\n';
             else timing.close();
+            if(timing.is_open()){
+                decisionLog.open(std::filesystem::path(folder)/L"receiver-decisions.csv",std::ios::app);
+                if(decisionLog.tellp()==std::streampos(0))decisions.reserve(8192);
+                else decisionLog.close();
+            }
         }
     }
     void duplicate(uint64_t handle,wire::Handle& local){
@@ -92,10 +120,8 @@ struct Receiver {
         auto& slot=slots[p.slot];
         if(slot.initialized){
             const auto& old=slot.admitted;
-            need(p.resource_epoch==old.resource_epoch&&p.identity.device==old.identity.device&&p.identity.target==old.identity.target&&
-                 p.width==old.width&&p.height==old.height&&p.target_width==old.target_width&&p.target_height==old.target_height&&
-                 p.viewport_x==old.viewport_x&&p.viewport_y==old.viewport_y&&p.images[0]==old.images[0]&&p.images[1]==old.images[1]&&p.images[2]==old.images[2]&&
-                 (p.flags&wire::Cohort)==(old.flags&wire::Cohort),"Output resources changed without retirement");
+            need(sfc_ue_capture::same_resources(p,old)&&p.images[0]==old.images[0]&&
+                 p.images[1]==old.images[1]&&p.images[2]==old.images[2],"Output resources changed without retirement");
             return;
         }
         const unsigned planes=(p.flags&wire::Cohort)?3:2;
@@ -104,7 +130,8 @@ struct Receiver {
             hr(device->OpenSharedResource1(handle.value,IID_PPV_ARGS(&slot.sources[plane])),"Import UE raw plane");
         }
         slot.input=normalizer->bind_inputs(slot.sources[0].Get(),slot.sources[1].Get(),slot.sources[2].Get());
-        need(slot.input.width==sfc_spatial::extent(p.width)&&slot.input.height==sfc_spatial::extent(p.height),"Imported raw extent differs");
+        need(slot.input.width==sfc_spatial::extent(sfc_ue_capture::raw_width(p))&&
+             slot.input.height==sfc_spatial::extent(sfc_ue_capture::raw_height(p)),"Imported raw extent differs");
         ID3D11Texture2D* images[3]{};
         for(unsigned plane=0;plane<3;++plane){
             D3D11_TEXTURE2D_DESC d{};d.Width=p.target_width;d.Height=p.target_height;
@@ -139,14 +166,25 @@ struct Receiver {
         }
         hr(context->Wait(ready.Get(),p.ready_value),"GPU wait for paired UE capture");
         output_wire::Packet gamePacket{};game_output::Metadata gameMeta{};int gameSlot=-1;
-        if(gameOutput&&gameOutput->admit(p,gamePacket,gameMeta))gameSlot=gameOutput->reserve(device.Get(),gamePacket,gameMeta,*normalizer);
+        const bool record=trace&&decisionLog.is_open()&&decisions.size()<8192;
+        const auto discarded=record?gameOutput->discarded:0;
+        const auto busy=record?gameOutput->busy:0;
+        const bool accepted=gameOutput&&gameOutput->admit(p,gamePacket,gameMeta);
+        if(accepted)gameSlot=gameOutput->reserve(device.Get(),gamePacket,gameMeta,*normalizer);
+        const auto admitted=record?wire::now():0;
         const bool rendered=!gameOutput||gameSlot>=0;
-        if(rendered)normalizer->draw(context.Get(),slot.input,gameOutput?gameOutput->target(unsigned(gameSlot)):slot.target,sfc_spatial::origin(p.viewport_x),sfc_spatial::origin(p.viewport_y),float(p.p22),float(sfc_ue_units::DepthNumerator(p.p23)),uint32_t(p.identity.owner_epoch),gameOutput?gameOutput->owner_table():nullptr);
+        // Share the maximum allocation, but normalize only this frame's active
+        // top-left texels. The normalizer clears the rest of the native target.
+        auto active=slot.input;
+        active.width=sfc_spatial::extent(p.width);active.height=sfc_spatial::extent(p.height);
+        need(active.width<=slot.input.width&&active.height<=slot.input.height,"Active crop exceeds shared texture");
+        if(rendered)normalizer->draw(context.Get(),active,gameOutput?gameOutput->target(unsigned(gameSlot)):slot.target,sfc_spatial::origin(p.viewport_x),sfc_spatial::origin(p.viewport_y),float(p.p22),float(sfc_ue_units::DepthNumerator(p.p23)),uint32_t(p.identity.owner_epoch),gameOutput?gameOutput->owner_table():nullptr);
         if(fixture==L"hold-before-ack")Sleep(200);
         const bool selected=p.identity.output<=2||p.identity.output==lastOutput-1||p.identity.output==lastOutput;
         const bool dump=rendered&&!diagnosticFolder.empty()&&diagnosticsWritten<4&&selected;
         if(dump)for(unsigned plane=0;plane<3;++plane)context->CopyResource(staging[plane].Get(),gameOutput?gameOutput->image(unsigned(gameSlot),plane):slot.outputs[plane].Get());
         hr(context->Signal(ack.Get(),fixture==L"wrong-ack"?p.ack_value+100:p.ack_value),"GPU acknowledgement after normalization");context->Flush();
+        const auto submitted=record?wire::now():0;
         hr(ack->SetEventOnCompletion(p.ack_value,event.value),"Arm receiver completion");
         HANDLE waits[]{event.value,parent.value,observed.value};
         uint64_t renderReady=0;
@@ -176,6 +214,13 @@ struct Receiver {
         }
 #endif
         if(gameSlot>=0)gameOutput->publish(gameSlot,gamePacket,gameMeta);
+        if(record){
+            const char* reason=gameSlot>=0?"published":accepted?"reserve_unavailable":
+                gameOutput->discarded!=discarded?"qualification_failed":
+                gameOutput->busy!=busy?"activation_busy":"source_unavailable";
+            decisions.push_back({p.identity.frame,p.identity.sequence,p.identity.cohort,p.identity.output,
+                received,admitted,submitted,renderReady,acknowledged,p.viewport_x,p.viewport_y,p.width,p.height,reason,p.members,gameOutput->failure});
+        }
         lastFence=p.ready_value;
         if(trace&&gameSlot>=0){
             const auto published=wire::now();

@@ -23,7 +23,7 @@ def qualification_files():
         'src/rendering/ue/source_reader.py','src/rendering/ue/damage_projection.py',
         'src/rendering/ue/damage_projection_alignment.py','src/rendering/ue/damage_surface.py',
         'src/rendering/ue/damage_footprint.py','src/rendering/ue/curved_layout.py',
-        'src/rendering/ue/break_preload.py','src/rendering/ue/prepared_break.py','src/rendering/ue/deferred_library.py','src/rendering/ue/damage_library.py',
+        'src/rendering/ue/break_materials.py','src/rendering/ue/break_preload.py','src/rendering/ue/prepared_break.py','src/rendering/ue/deferred_library.py','src/rendering/ue/damage_library.py',
         'src/rendering/ue/damage_lookup.py','src/assets/sfc_mod_geometry.py',
         'src/rendering/ue/damage_surface_preparation.py','src/rendering/ue/deferred_surface.py','src/transport/multi_scene.py','src/rendering/ue/appearance_profile.py','src/transport/source_scene_view.h','src/transport/source_target_view.h',
         'src/transport/source_damage_view.h','src/transport/source_damage.py','src/assets/damage_resources.py',
@@ -174,7 +174,11 @@ def run(exe,scene,consumer,fixture,output,*,replacement=False,disconnect=False,l
     if trace_mode not in ('off','cpu','gpu'):raise ValueError('Unknown bounded trace mode')
     if ue_latency not in ('default','no-lag','gpu-complete'):raise ValueError('Unknown UE-only latency experiment')
     if not 0<=passive_ms<=10000:raise ValueError('Passive publication fixture bound0..10000ms')
-    output=output.resolve();output.mkdir(parents=True,exist_ok=False)
+    output=output.resolve()
+    if simulation is None and output.is_relative_to(ROOT/'artifacts'):
+        from experiment_storage import preflight
+        preflight()
+    output.mkdir(parents=True,exist_ok=False)
     if damage_check and (not cohort or not replacement or not appearance_profile):raise ValueError('Damage fixture requires profiled replacement cohort')
     definition=json.loads(scene.read_text(encoding='utf-8-sig'))
     packet=ROOT/definition['source_packet'];mesh=packet.read_bytes();refs=packet.with_suffix('.json').read_bytes();header=struct.unpack_from('<64I',mesh)
@@ -312,6 +316,10 @@ def run(exe,scene,consumer,fixture,output,*,replacement=False,disconnect=False,l
         if pipeline_timing:
             env['SFC_UE_STAGE_TRACE']=str(output.resolve())
             if os.environ.get('SFC_UE_FIXTURE_ZOOM')=='1':env['SFC_UE_FIXTURE_ZOOM']='1'
+        if simulation is not None and simulation.costs:
+            env.update(SFC_UE_STAGE_TRACE=str(output.resolve()),SFC_SIM_COSTS='1')
+        if simulation is not None and simulation.settle:
+            env['SFC_SIM_SETTLE']=str(simulation.settle)
         if viewport:env['SFC_UE_VIEWPORT_FIXTURE']='1'
         if native_admission_probe:env['SFC_NATIVE_GATE_DIAGNOSTICS']='1'
         env.update(SFC_REMIX_CALIBRATION_SCENE=receiver.name,SFC_D3D9_MULTISCENE='1',SFC_D3D9_SOURCE_TIMING='1',SFC_D3D9_LIVE_TIMING='1',
@@ -339,7 +347,8 @@ def run(exe,scene,consumer,fixture,output,*,replacement=False,disconnect=False,l
             if simulation is not None:
                 service.pace_offscreen=True
             args=service.arguments()+['-SFCDiagnostics',f'-SFCOutput={output}']
-            if damage_check or break_models:args.append('-SFCDamageTelemetry')
+            if (damage_check or break_models) and (simulation is None or simulation.damage_log):
+                args.append('-SFCDamageTelemetry')
             if ue_latency!='default':
                 values='r.OneFrameThreadLag=0'+(',r.FinishCurrentFrame=1' if ue_latency=='gpu-complete' else '')
                 args+=[f'-ForceDPCVars={values}',f'-ABSLOG={output/"engine.log"}']
@@ -353,6 +362,8 @@ def run(exe,scene,consumer,fixture,output,*,replacement=False,disconnect=False,l
                 args+=[f'-trace={trace_mode},frame,bookmark',f'-tracefile={output/"runtime.utrace"}','-tracetailmb=16',f'-ABSLOG={output/"engine.log"}']
                 if trace_mode=='cpu':args+=['-statnamedevents']
             service.process=subprocess.Popen(args,env=service.environment,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+            if simulation is not None and simulation.costs:
+                simulation.start(output,native.pid,service.process.pid)
             passive_release=time.monotonic()+passive_ms/1000
             deadline=time.monotonic()+70
             while native.poll() is None:
@@ -362,6 +373,8 @@ def run(exe,scene,consumer,fixture,output,*,replacement=False,disconnect=False,l
                 try:
                     if time.monotonic()>=passive_release:
                         service.poll()
+                        if simulation is not None and simulation.costs:
+                            simulation.observe(service,time.monotonic())
                         if layout_trace:layout_trace.observe(service)
                         feed()
                     if comparison_check and live_control.word(36)>=1 and service.reader.assets:
@@ -408,6 +421,7 @@ def run(exe,scene,consumer,fixture,output,*,replacement=False,disconnect=False,l
             elif env.get('SFC_UE_TRIANGLE_COVERAGE')!='1' and report.get('triangle_draws'):
                 raise ValueError('Triangle coverage ran while disabled')
         if simulation is not None:
+            simulation.stop()
             if report['seen_owners']!=owners or report['service']['ue_presentation']!='offscreen':
                 raise ValueError('Incomplete simulator admission or wrong presentation')
             # Diagnostic trials never update player qualification receipts.

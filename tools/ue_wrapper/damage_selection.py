@@ -118,7 +118,7 @@ def roster(game,scope):
     return dict(sorted(families.items()))
 
 
-def activate(args,directory,stop,*,publish=True,families=None,progress=None):
+def activate(args,directory,stop,*,publish=True,families=None,progress=None,full_materials=False):
     report=progress or prep.emit
     from damage_surface_preparation import SurfacePreparation
     check_stop(stop)
@@ -183,6 +183,13 @@ def activate(args,directory,stop,*,publish=True,families=None,progress=None):
              name=args.pack.parent.name if pack else 'Original SFC',scope=args.scope,
              profile=args.profile.name,custom=custom,unsupported=len(rejected),
              relief=bool(pack and pack.relief),planes=planes)
+    if not full_materials:
+        import break_materials
+        rows = (r for r in lib.entries(directory,marker) if not r['family'] and not r['variant'])
+        key = break_materials.prepare(directory,args.game,rows,profile,lambda:check_stop(stop),
+                                      lambda reason:report(state='break-material-fallback',reason=reason))
+        if key:
+            doc['break_materials']=key
     if pack and compact:
         doc['card_index']=1
     check_stop(stop)

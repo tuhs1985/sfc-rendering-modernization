@@ -26,6 +26,9 @@ class SceneChannel(Channel):
     receiver_write=True  # explicit current-user-only acknowledgements
 
     def __init__(self,*args,asset_budget=None,**kwargs):
+        self.fragment_event=None
+        self.fragment_wakes=0
+        self.fragment_timer=None
         self.assembler=None
         super().__init__(*args,**kwargs)
         if asset_budget is not None:
@@ -35,7 +38,50 @@ class SceneChannel(Channel):
             self.write(OFFSET,capability(asset_budget.mesh_bytes))
             self.assembler=Assembler(asset_budget.mesh_bytes)
 
+    def _create_notifications(self,security):
+        # Optional hint only. The mapping and slot guards remain authoritative.
+        k=self.k
+        k.CreateEventW.argtypes=[ctypes.c_void_p,ctypes.c_int,ctypes.c_int,ctypes.c_wchar_p]
+        k.CreateEventW.restype=ctypes.c_void_p
+        handle=ctypes.c_void_p
+        k.CreateWaitableTimerExW.argtypes=[handle,ctypes.c_wchar_p,ctypes.c_uint32,ctypes.c_uint32]
+        k.CreateWaitableTimerExW.restype=handle
+        k.SetWaitableTimer.argtypes=[handle,ctypes.POINTER(ctypes.c_int64),ctypes.c_int32,handle,handle,ctypes.c_int]
+        k.WaitForMultipleObjects.argtypes=[ctypes.c_uint32,ctypes.POINTER(handle),ctypes.c_int,ctypes.c_uint32]
+        k.WaitForMultipleObjects.restype=ctypes.c_uint32
+        ctypes.set_last_error(0)
+        event=k.CreateEventW(security,False,False,self.name+'_BRK')
+        if event and ctypes.get_last_error()==183:
+            k.CloseHandle(event)
+        else:
+            self.fragment_event=event
+            if event:
+                # High resolution, auto reset. A normal 5 ms kernel timeout
+                # can round up to an entire 15.6 ms system timer tick.
+                self.fragment_timer=k.CreateWaitableTimerExW(None,None,2,0x100002)
+                self.fragment_handles=(handle*2)(event,self.fragment_timer)
+
+    def wait_fragment(self,interval):
+        # Keep the sub-ms timer for worker completions. Bound idle waits by
+        # the usual polling interval even with a legacy or absent sender.
+        due=ctypes.c_int64(-50000)
+        if interval==.005 and self.fragment_timer and self.k.SetWaitableTimer(
+                self.fragment_timer,ctypes.byref(due),0,None,None,False):
+            result=self.k.WaitForMultipleObjects(2,self.fragment_handles,False,5)
+            if result==0:
+                self.fragment_wakes+=1
+                return True
+            if result in (1,258):return False
+        time.sleep(interval)
+        return False
+
     def close(self):
+        if self.fragment_timer:
+            self.k.CloseHandle(self.fragment_timer)
+            self.fragment_timer=None
+        if self.fragment_event:
+            self.k.CloseHandle(self.fragment_event)
+            self.fragment_event=None
         if self.assembler is not None:self.assembler.close()
         super().close()
 

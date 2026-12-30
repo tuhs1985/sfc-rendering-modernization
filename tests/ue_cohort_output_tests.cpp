@@ -26,8 +26,21 @@ int main(){try{
     native_cohort::Manifest out{};
     auto asset=[&](unsigned revision,multi_scene::Asset& value){if(revision<5||revision>6)return false;value=assets[revision-5];return multi_scene::valid(value);};
     auto owner=[&](unsigned index,sfc_source_view::Row& value){if(index>=3)return false;value=state[index];return true;};
-    auto admitted=[&](const sfc_ue_export::Packet& packet){return qualifies_cohort(packet,a,f,t,asset,owner,out);};
+    QualificationFailure failure{};
+    auto admitted=[&](const sfc_ue_export::Packet& packet){return qualifies_cohort(packet,a,f,t,asset,owner,out,false,&failure);};
+    auto missing=[](unsigned,sfc_source_view::Row&){return false;};
+    need(!qualifies_cohort(p,a,f,t,asset,missing,out,false,&failure)&&
+        !std::strcmp(failure.reason,"owner_read")&&failure.owner==4&&failure.slot==1,"Missing owner not attributed");
     need(admitted(p)&&out.count==1&&out.members[0].owner==4&&out.anchor==3,"Sparse subset with omitted anchor rejected");
+    need(!*failure.reason&&!failure.owner,"stale rejection on successful admission");
+    uint32_t slot=999;
+    need(qualifies_cohort(p,a,f,t,asset,owner,out,false,&failure,&slot)&&slot==f.rows[0][45],
+         "Validated anchor slot lost with sparse mask");
+    auto corrupted=f;corrupted.rows[2][45]^=1;slot=999;
+    need(!qualifies_cohort(p,a,corrupted,t,asset,owner,out,false,&failure,&slot)&&
+         !std::strcmp(failure.reason,"frame_checksum")&&slot==999,"Corrupt frozen row admitted");
+    need(!qualifies_cohort(p,a,f,t,asset,missing,out,false,&failure,&slot)&&slot==999,
+         "Failed member leaked an anchor slot");
     need(native_cohort::valid(out,a.session.data()),"Derived native proof invalid");
     auto shifted=p;shifted.flags|=sfc_ue_export::Comparison;
     need(!admitted(shifted),"Comparison without shift accepted");
@@ -43,8 +56,8 @@ int main(){try{
     bad=p;++bad.identity.frame;need(!admitted(bad),"Stale source frame accepted");
     bad=p;++bad.identity.sequence;need(!admitted(bad),"Stale sequence accepted");
     bad=p;bad.identity.asset[0]++;need(!admitted(bad),"Wrong anchor asset accepted");
-    state[1][4]=2;need(!admitted(p),"Retired member accepted");state[1]=f.rows[1];
-    state[1][1]=99;need(!admitted(p),"Recycled member slot accepted");state[1]=f.rows[1];
+    state[1][4]=2;need(!admitted(p)&&!std::strcmp(failure.reason,"owner_inactive"),"Retired member accepted");state[1]=f.rows[1];
+    state[1][1]=99;need(!admitted(p)&&!std::strcmp(failure.reason,"owner_epoch")&&failure.observed==99,"Recycled member slot accepted");state[1]=f.rows[1];
     // A newer observation must not invalidate an already frozen source frame.
     // Only that exact native ticket may consume its proof; a new revision cannot.
     state[1][7]+=10;state[1][5]+=10;state[1][6]+=10;

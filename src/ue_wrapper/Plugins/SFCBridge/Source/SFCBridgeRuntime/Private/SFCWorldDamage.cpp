@@ -7,6 +7,7 @@
 #include "Materials/Material.h"
 #include "Engine/Texture2D.h"
 #include "SFCDamagePreparation.h"
+#include "SFCDamageUpdate.h"
 #include "Components/SceneCaptureComponent2D.h"
 #include "Dom/JsonObject.h"
 #include "Misc/CommandLine.h"
@@ -18,6 +19,21 @@
 namespace {
 double DamageTransitionSeconds(){
     return SFCAppearance().Present?SFCAppearance().Number(TEXT("damage_transition_seconds")):sfc_ue_damage::Transition::Seconds;
+}
+
+struct FDamageParameters {
+    FName Image,Emission,Roughness,UseEmission,UseRoughness;
+    explicit FDamageParameters(int32 Level)
+        :Image(*FString::Printf(TEXT("DamageTexture%d"),Level)),
+         Emission(*FString::Printf(TEXT("DamageEmissionTexture%d"),Level)),
+         Roughness(*FString::Printf(TEXT("DamageRoughnessTexture%d"),Level)),
+         UseEmission(*FString::Printf(TEXT("UseDamageEmission%d"),Level)),
+         UseRoughness(*FString::Printf(TEXT("UseDamageRoughness%d"),Level)){}
+};
+
+const FDamageParameters& DamageParameters(int32 Level){
+    static const FDamageParameters Parameters[]={FDamageParameters(0),FDamageParameters(1),FDamageParameters(2)};
+    return Parameters[Level];
 }
 }
 
@@ -60,6 +76,8 @@ void USFCWorldSubsystem::BindOwnerMaterials(UStaticMeshComponent* Component,cons
         else if(Mode==TEXT("Triplanar"))ProjectionMaterial=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Bridge/SourceLitTriplanar.SourceLitTriplanar"));
     }
     State.SurfaceBound=Surface&&ProjectionMaterial&&!Asset.Materials.IsEmpty();
+    auto* Lookup=State.SurfaceBound?Source->DamageLookup(State.SurfaceLayoutKey):nullptr;
+    const float LookupMode=Lookup?(Source->DamageLookup(State.SurfaceLayoutKey,0)?2.f:1.f):0.f;
     for(int32 G=0;G<Asset.Materials.Num();++G){
         auto* Original=Asset.Materials[G].Get();
         if(!Own||!Original){State.SurfaceBound=false;Component->SetMaterial(G,Original);continue;}
@@ -72,12 +90,11 @@ void USFCWorldSubsystem::BindOwnerMaterials(UStaticMeshComponent* Component,cons
         // overrides from the shared asset MID; keep a static material parent.
         Instance->CopyInterpParameters(Original);Instance->SetScalarParameterValue(TEXT("UseDamage"),0);
         for(int32 Tier=0;Tier<3;++Tier){
-            Instance->SetScalarParameterValue(*FString::Printf(TEXT("UseDamageEmission%d"),Tier),0);
+            Instance->SetScalarParameterValue(DamageParameters(Tier).UseEmission,0);
         }
         if(ProjectionMaterial&&Surface){
-            auto* Lookup=Source->DamageLookup(State.SurfaceLayoutKey);
             if(Lookup)Instance->SetTextureParameterValue(TEXT("DamageLookup"),Lookup);
-            Instance->SetScalarParameterValue(TEXT("DamageLookupEnabled"),Lookup?(Source->DamageLookup(State.SurfaceLayoutKey,0)?2.f:1.f):0.f);
+            Instance->SetScalarParameterValue(TEXT("DamageLookupEnabled"),LookupMode);
             Instance->SetTextureParameterValue(TEXT("DamageSurfaceMap"),Surface);
             Instance->SetScalarParameterValue(TEXT("DamageSurfaceMapWidth"),Surface->GetSizeX());
             Instance->SetScalarParameterValue(TEXT("DamageSurfaceMapHeight"),Surface->GetSizeY());
@@ -115,27 +132,27 @@ void USFCWorldSubsystem::ApplyOwnerDamage(UStaticMeshComponent* Component,const 
     const int Family=Fixed?State.FixedBreakDamageFamily:Qualified?int(Input.Damage.family):INDEX_NONE;
     UTexture2D* Primary=Qualified&&Tier>=0?Source->DamageTexture(Family*3+Tier):nullptr;
     const int Applied=Primary?Tier:-1;
-    if(State.DamageTier==Applied&&State.DamageFamily==Family&&State.DamageGeneration==Source->DamageGeneration)return;
-    if(Family>=0){
+    const auto Update=sfc_ue_damage::material_update(State.DamageFamily,State.DamageGeneration,State.DamageTier,
+                                                     Family,Source->DamageGeneration,Applied);
+    if(Update==sfc_ue_damage::MaterialUpdate::Unchanged)return;
+    int32 MaterialsUpdated=0;
+    if(Update==sfc_ue_damage::MaterialUpdate::Bind){
         if(State.DamageBlendFamily!=Family){State.DamageBlend={};State.DamageBlendFamily=Family;}
+        sfc_ue_damage::LevelTextures<UTexture2D> Textures[3];
+        sfc_ue_damage::resolve_levels(Textures,*Source,State.SurfaceLayoutKey,State.SurfaceBound,Family);
         for(int32 G=0;G<Component->GetNumMaterials();++G)if(auto* Material=Cast<UMaterialInstanceDynamic>(Component->GetMaterial(G))){
             if(Material->GetOuter()!=Component)continue;
             for(int32 Level=0;Level<3;++Level){
-                auto* Image=Source->DamageTexture(Family*3+Level);
-                auto* SI=Source->DamageTexture(Family*3+Level,true);
-                auto* Rough=Source->DamageRoughnessTexture(Family*3+Level);
-                if(State.SurfaceBound&&Family==0&&Source->DamageLookup(State.SurfaceLayoutKey,0)){
-                    Image=Source->DamageLookup(State.SurfaceLayoutKey,3*Level);
-                    SI=Source->DamageLookup(State.SurfaceLayoutKey,3*Level+1);
-                    Rough=Source->DamageLookup(State.SurfaceLayoutKey,3*Level+2);
-                }
-                if(Rough)Material->SetTextureParameterValue(*FString::Printf(TEXT("DamageRoughnessTexture%d"),Level),Rough);
-                Material->SetScalarParameterValue(*FString::Printf(TEXT("UseDamageRoughness%d"),Level),Rough?1:0);
-                if(Image)Material->SetTextureParameterValue(*FString::Printf(TEXT("DamageTexture%d"),Level),Image);
-                if(SI)Material->SetTextureParameterValue(*FString::Printf(TEXT("DamageEmissionTexture%d"),Level),SI);
-                Material->SetScalarParameterValue(*FString::Printf(TEXT("UseDamageEmission%d"),Level),SI?1:0);
+                const auto& T=Textures[Level];
+                const auto& Names=DamageParameters(Level);
+                if(T.roughness)Material->SetTextureParameterValue(Names.Roughness,T.roughness);
+                Material->SetScalarParameterValue(Names.UseRoughness,T.roughness?1:0);
+                if(T.image)Material->SetTextureParameterValue(Names.Image,T.image);
+                if(T.emission)Material->SetTextureParameterValue(Names.Emission,T.emission);
+                Material->SetScalarParameterValue(Names.UseEmission,T.emission?1:0);
             }
             Material->SetScalarParameterValue(TEXT("UseDamage"),1);
+            ++MaterialsUpdated;
         }
     }
     if(Fixed){
@@ -144,7 +161,7 @@ void USFCWorldSubsystem::ApplyOwnerDamage(UStaticMeshComponent* Component,const 
     }else State.DamageBlend.target(Applied,GetWorld()->GetTimeSeconds(),DamageTransitionSeconds());
     State.DamageBlend.advance(GetWorld()->GetTimeSeconds());ApplyDamageWeights(Component,State);
     State.DamageTier=Applied;State.DamageFamily=Family;State.DamageGeneration=Source->DamageGeneration;
-    RecordDamage(Input,State,Qualified);
+    RecordDamage(Input,State,Qualified,MaterialsUpdated);
 }
 
 void USFCWorldSubsystem::ApplyDamageWeights(UStaticMeshComponent* Component,const FInstance& State){
@@ -169,12 +186,12 @@ FString DamageLogRoot(){
     static FString Root;if(Enabled&&Root.IsEmpty())FParse::Value(FCommandLine::Get(),TEXT("SFCOutput="),Root);return Enabled?Root:FString();
 }
 }
-void USFCWorldSubsystem::RecordDamage(const FSFCSourceInstance& Input,const FInstance& State,bool Qualified){
+void USFCWorldSubsystem::RecordDamage(const FSFCSourceInstance& Input,const FInstance& State,bool Qualified,int32 MaterialsUpdated){
     const FString Root=DamageLogRoot();if(Root.IsEmpty())return;
     ++DamageTelemetryEvents;
-    const FString Text=FString::Printf(TEXT("{\"frame\":%u,\"sequence\":%llu,\"owner\":%u,\"revision\":%u,\"scalar_bits\":%u,\"family\":%u,\"qualified\":%s,\"applied_tier\":%d,\"native_fixed_heavy\":%s,\"applied_family\":%d,\"library_generation\":%u,\"surface_bound\":%s,\"surface_layout_key\":\"%s\",\"observed_seconds\":%.9f}\n"),
+    const FString Text=FString::Printf(TEXT("{\"frame\":%u,\"sequence\":%llu,\"owner\":%u,\"revision\":%u,\"scalar_bits\":%u,\"family\":%u,\"qualified\":%s,\"applied_tier\":%d,\"native_fixed_heavy\":%s,\"applied_family\":%d,\"library_generation\":%u,\"surface_bound\":%s,\"surface_layout_key\":\"%s\",\"materials_updated\":%d,\"observed_seconds\":%.9f}\n"),
         DamageSourceFrame,DamageSourceSequence,Input.Owner,Input.Revision,Input.Damage.scalar,Input.Damage.family,Qualified?TEXT("true"):TEXT("false"),State.DamageTier,State.FixedBreakDamageFamily>=0?TEXT("true"):TEXT("false"),State.DamageFamily,State.DamageGeneration,
-        State.SurfaceBound?TEXT("true"):TEXT("false"),*State.SurfaceLayoutKey,FPlatformTime::Seconds());
+        State.SurfaceBound?TEXT("true"):TEXT("false"),*State.SurfaceLayoutKey,MaterialsUpdated,FPlatformTime::Seconds());
     const uint64 Bytes=FTCHARToUTF8(*Text).Length();if(DamageTelemetryBytes+Bytes>2*1024*1024){++DamageTelemetryDropped;return;}
     IFileManager::Get().MakeDirectory(*Root,true);
     if(FFileHelper::SaveStringToFile(Text,*(Root/TEXT("applied-damage.jsonl")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM,&IFileManager::Get(),FILEWRITE_Append))DamageTelemetryBytes+=Bytes;

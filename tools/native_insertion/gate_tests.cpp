@@ -32,8 +32,44 @@ static void budgetTests(){
  r.generation=2;observeDelivery(h,r);test(!h.deliveryUs);
  h.deliveryUs=25000;r.generation=1;r.ready=r.start-1;observeDelivery(h,r);test(!h.deliveryUs);
 }
+static void missionTests(){
+ auto require=[](bool ok){if(!ok)throw std::runtime_error("Mission timing regression");};
+ Store s{};auto& h=s.header;h.policy=DWORD(Policy::ExtraFrame);h.frequency=10000000;h.adaptive=MissionTiming;
+ MissionWindow window{};
+ auto request=[&](uint64_t offered,DWORD owner,bool reachedWait=true){
+  Ticket t{};t.frameStart=h.frameStart=offered-100;t.offered=offered;t.owner=owner;
+  t.deadline=deadline(h,t.frameStart);s.current.flags=7;
+  window.request(s,t);
+  if(reachedWait)InterlockedIncrement(&h.requests);
+  require(t.deadline==deadline(h,t.frameStart)&&(s.current.flags&65535)==7);
+  require((s.current.flags>>16)==(t.deadline-t.frameStart)*1000000/h.frequency);
+  return t.deadline-t.frameStart;
+ };
+ window.scene(1,h.frequency,true); // menus before any request
+ require(request(10000000,2,false)==500000); // peer still loading
+ require(request(30000000,2,false)==500000);
+ require(request(50000000,2)==500000);
+ require(request(59999999,3)==500000);
+ require(request(60000000,3)==333334);
+ require(request(60010000,0x80000001)==333334);
+ ++h.generation;require(request(61000000,4)==333334);
+ window.scene(62000000,h.frequency,false);
+ window.scene(92000000,h.frequency,false); // pause with live roster
+ require(request(92001000,5)==333334);
+ window.scene(92100000,h.frequency,true); // transient empty roster
+ require(request(92101000,6)==333334);
+ window.scene(192100000,h.frequency,true);
+ require(request(192101000,0x80000002)==333334); // debris cannot restart
+ require(request(192201000,6)==333334); // same epoch
+ window.scene(192300000,h.frequency,false);
+ window.scene(292300000,h.frequency,true);
+ require(request(292301000,7)==500000);
+ require(request(302301000,7)==333334);
+ h.policy=DWORD(Policy::Strict);require(deadline(h,0)==166667);
+ std::cout<<"Mission startup boundary, teardown, pause, arrival, fragment and resize PASS\n";
+}
 int main(int argc,char** argv){
- budgetTests();
+ budgetTests();missionTests();
  if(argc==2){
   std::ifstream file(argv[1],std::ios::binary);test(bool(file));
   Header h{};h.frequency=10000000;h.policy=DWORD(Policy::ExtraFrame);h.adaptive=1;h.generation=1;
@@ -83,6 +119,20 @@ int main(int argc,char** argv){
  test(result==Result::Timeout&&now()-began<s->header.frequency/5);
  t=ticket(*s,7);std::thread recycled([&]{Sleep(2);InterlockedIncrement(reinterpret_cast<volatile LONG*>(&s->header.generation));SetEvent(e.ready);});
  result=acquire(t,*s,e,process,[]{return false;});recycled.join();test(result==Result::Invalid&&s->header.active==0);
+ // Reproduce an already elapsed 36 ms on the real wait path. No intentional
+ // sleep before acquisition, so the comparison does not depend on timer jitter.
+ MissionWindow window{};
+ s->header.adaptive=MissionTiming;
+ auto delayed=[&](DWORD frame){
+  auto request=ticket(*s,frame);
+  request.frameStart-=s->header.frequency*36/1000;
+  s->header.frameStart=s->current.start=request.frameStart;
+  window.request(*s,request);
+  return acquire(request,*s,e,process,[]{return true;});
+ };
+ test(delayed(8)==Result::Acquired);
+ window.firstOffer-=s->header.frequency;
+ test(delayed(9)==Result::Timeout);
  // Deterministic deadline arithmetic/replay:600 source frames per policy, with
  // identical ready/continuation costs and no backlog hidden by resetting time.
  for(Policy p:{Policy::Strict,Policy::ExtraFrame}){

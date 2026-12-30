@@ -54,6 +54,18 @@ class Watch(unittest.TestCase):
         self.assertEqual(w.bounds(events,(87,37,98,41),105,155),{})
 
 
+    def test_live_deadline_counts_from_frame_start(self):
+        with tempfile.TemporaryDirectory(dir=Path(__file__).resolve().parents[1]/'artifacts') as tmp:
+            folder=Path(tmp)
+            frame=struct.pack('<12IQ2I8Q',87,1,2,2,3,1,1,0,0,0,0,50000<<16,
+                              5000,0,0,1000,5100,502000,0,502001,502010,37,99)
+            (folder/'NATIVE-GATE-001.bin').write_bytes(frame)
+            (folder/'receiver-timing.csv').write_text('10000000\n87,37,99,0,50000,51000,501000,502000,41\n')
+            (folder/'export-qpc.bin').write_bytes(struct.pack('<3Q',5000,501000,502000))
+            event=report(folder)['misses'][0]
+            self.assertEqual(event['deadline_polls'],2)
+            self.assertEqual(event['gate_to_pool_ms'],50.1)
+
     def test_missed_request_and_partial_samples(self):
         with tempfile.TemporaryDirectory(dir=Path(__file__).resolve().parents[1]/'artifacts') as tmp:
             folder=Path(tmp)

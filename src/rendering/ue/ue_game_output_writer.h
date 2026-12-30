@@ -19,6 +19,7 @@ class Writer {
     uint32_t targetGeneration=0,activationSlot=0;
     output_target::Notice admittedTarget{},allocatedTarget{};
 public:
+    QualificationFailure failure{};
     uint64_t published=0,discarded=0,busy=0;
     explicit Writer(bool replay):allowReplay(replay){
         output.nativePixels=true;
@@ -28,6 +29,7 @@ public:
             native_cohort::requested(),replay),"UE replacement requires a live qualified native gate");
     }
     bool admit(const sfc_ue_export::Packet& p,output_wire::Packet& packetOut,game_output::Metadata& meta){
+        failure={};
         if((p.flags&sfc_ue_export::Comparison)&&(!comparisonAllowed||!cohortMode||allowReplay))return false;
         auto* base=reinterpret_cast<BYTE*>(output.source.mailbox)-sfc_calibration::Offset;
         auto* scene=reinterpret_cast<multi_scene::Store*>(base+multi_scene::Offset);
@@ -47,16 +49,23 @@ public:
             output_target::Notice target{};
             if(!output_target::read(*reinterpret_cast<output_target::Store*>(base+output_target::Offset),target))return false;
             std::memcpy(&frame,&sourceFrame,sizeof(frame));
+            uint32_t anchorSlot=0;
             if(cohortMode){
+                using Status=sfc_source_view::Status;
+                Status sample=Status::Ready;
                 if(!qualifies_cohort(p,candidate,frame,target,
                     [&](uint32_t revision,multi_scene::Asset& item){return multi_scene::read(scene->assets[revision-1],item);},
-                    [&](uint32_t slot,sfc_source_view::Row& item){return sfc_source_view::owner_state(base,sfc_source_view::MappingBytes,slot,item)==sfc_source_view::Status::Ready;},
-                    members,allowReplay)){++discarded;return false;}
+                    [&](uint32_t slot,sfc_source_view::Row& item){
+                        sample=sfc_source_view::owner_state(base,sfc_source_view::MappingBytes,slot,item);
+                        return sample==Status::Ready;
+                    },members,allowReplay,&failure,&anchorSlot)){
+                    if(sample==Status::Empty)failure.reason="owner_empty";
+                    if(sample==Status::Retry)failure.reason="owner_changing";
+                    ++discarded;return false;
+                }
                 owners={};owners.count=frame.count;
                 for(uint32_t n=0;n<frame.count;++n)if(sfc_ue_export::member(p.members,n))owners.ids[n]=frame.rows[n][1];
-            }else if(!qualifies(p,candidate,frame,target,allowReplay)){++discarded;return false;}
-            const auto* row=sfc_source_view::find(frame,owner,revision,candidate.model,candidate.source);
-            if(!row||(*row)[45]>=sfc_source_view::Owners)return false;
+            }else if(!qualifies(p,candidate,frame,target,allowReplay,false,&failure,&anchorSlot)){++discarded;return false;}
             if(bound&&pid!=activation.game)return false;
             if(bound&&(candidate.owner!=activation.owner||candidate.revision!=activation.revision||candidate.asset!=activation.asset)){
                 if(!cohortMode&&candidate.owner!=activation.owner){
@@ -67,7 +76,7 @@ public:
                 BYTE content[32]{};std::memcpy(content,candidate.asset.data(),32);
                 if(!output.try_rebind(content)){++busy;return false;}
             }
-            activation=candidate;activationSlot=(*row)[45];admittedTarget=target;
+            activation=candidate;activationSlot=anchorSlot;admittedTarget=target;
         }
         if(pid!=activation.game)return false;
         if(!bound){

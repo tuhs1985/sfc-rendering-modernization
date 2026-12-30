@@ -14,6 +14,22 @@ int wmain(int argc,wchar_t** argv){
     check_mesh(journal.lifecycle[0][4]==2 && journal.lifecycle[255][4]==1,"transition ordering preserved through saturation");
     check_mesh(argc==3,"scene channel and output required");
     check_mesh(scene.start(argv[1],argv[2]),"scene worker start/current-user mapping");
+    if(scene.fragmentPublished){
+        check_mesh(scene.fragmentReady!=nullptr,"BRK worker wake paired");
+        std::vector<BYTE> buffer(kSceneData+512);
+        journal.view=buffer.data();
+        journal.fragmentPublished=CreateEventW(nullptr,FALSE,FALSE,nullptr);
+        auto& wakePacket=journal.assets[0];
+        wakePacket.encodedMesh="mesh";wakePacket.encodedRefs="refs";wakePacket.revision=1;
+        wakePacket.mesh.header[MeshOwner]=0x80000001u;
+        std::array<DWORD,4> sent{};bool fault=false;DWORD transfers=0;
+        journal.sendStream(wakePacket,sent,fault,transfers);
+        check_mesh(WaitForSingleObject(journal.fragmentPublished,0)==WAIT_OBJECT_0&&
+            sent[0]==1&&buffer[256]==1&&buffer[kSceneData]=='m',"BRK stream signals committed payload");
+        journal.sendStream(wakePacket,sent,fault,transfers);
+        check_mesh(WaitForSingleObject(journal.fragmentPublished,0)==WAIT_TIMEOUT,"unacknowledged slot stays quiet");
+        CloseHandle(journal.fragmentPublished);journal.fragmentPublished=nullptr;journal.view=nullptr;
+    }
     Memory x;x.id.frame=1;x.id.elapsed=34;
     x.word(0x2154,0x50000);x.word(0x8000,0x21);x.word(0x8014,1);x.word(0x8018,0);x.word(0x801c,2);x.word(0x8020,8);
     std::memcpy(x.data.data()+0x2014,"Assets/Models/test/test.mod",27);
@@ -103,6 +119,6 @@ int wmain(int argc,wchar_t** argv){
     Sleep(100);check_mesh(scene.stop(),"worker drains and joins before unmap");
     check_mesh(!calibration.active,"calibration deactivated before producer storage removed");
     check_mesh(directStore.header.stopped==1,"live raw storage stopped before source view removal");
-    check_mesh(!scene.worker&&!scene.mapping&&!scene.view,"native scene handles closed");
+    check_mesh(!scene.worker&&!scene.mapping&&!scene.view&&!scene.fragmentReady&&!scene.fragmentPublished,"native scene handles closed");
     std::cout<<"Fresh scene native capture/multi-owner/bounds/worker tests passed\n";
 }

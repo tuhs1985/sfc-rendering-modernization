@@ -62,6 +62,18 @@ struct SourceTimingFixture {
     for(DWORD i=0;i<rows.size();++i){
      if(cohortLifetimes&&i!=phaseRows[cohortPhase][0]&&i!=phaseRows[cohortPhase][1])continue;
      if(lifetimes&&i!=lifetime)continue;
+#ifdef SFC_TEST_FRAGMENT_ARRIVAL
+     // Only the dedicated two-owner replay. Do not announce a child pose
+     // during parent warm-up. The feed keeps its final slot descriptor.
+     if(i==1&&(rows[i][1]&0x80000000u)){
+      bool released=false;
+      for(unsigned slot=0;slot<4;++slot){
+       const auto* words=reinterpret_cast<const volatile DWORD*>(base+256+64*slot);
+       if(words[0]&&words[4]==rows[i][1]&&words[5]==rows[i][7])released=true;
+      }
+      if(!released)continue;
+     }
+#endif
      const DWORD stateIndex=cohortLifetimes?(i==phaseRows[cohortPhase][0]?0:1):(lifetimes?0:i);
      if(lateAssetFixture&&i==2&&InterlockedCompareExchange(reinterpret_cast<LONG*>(base+11*1024*1024+128*1024+512),0,0)<120)continue;
      auto row=rows[i];row[2]=frame;row[45]=stateIndex;row[47]=GetCurrentThreadId();row[94]=row[95]=0;

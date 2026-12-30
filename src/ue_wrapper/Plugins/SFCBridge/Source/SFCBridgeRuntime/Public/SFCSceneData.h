@@ -68,6 +68,6 @@ struct FSFCImageReadStats {
     double JsonSeconds=0,ImageSeconds=0;
 };
 bool LoadSFCPreparedScene(const FString& Filename,FSFCSceneData& Out,FString& Error,bool MetadataOnly,
-                          const FSFCTextureSnapshot& Retained,FSFCImageReadStats& Stats);
+                          const FSFCTextureSnapshot& Retained,FSFCImageReadStats& Stats,const FString* Resident=nullptr);
 // Offline proof input facade, not a new source wire. No UObject work here.
 bool LoadSFCScene(const FString& Filename, FSFCSceneData& Out, FString& Error,bool MetadataOnly=false);

@@ -103,6 +103,14 @@ int wmain(int argc,wchar_t** argv){try{
   }
   const bool inserted=fixture->frame(source.cohort.pending,depthView.Get(),fixture->target.Get(),(lifecycle||viewport)?committed%12<2:(committed<2||(replacementMode&&((committed>=20&&committed<22)||(committed>=40&&committed<42)))));
   receiver->step(fixture->target.Get());
+#ifdef SFC_TEST_FRAGMENT_ARRIVAL
+  static bool recorded=false;
+  const auto& offered=source.cohort.pending;
+  if(!recorded&&offered.count==2&&(offered.rows[1][1]&0x80000000u)){
+   recorded=true;
+   std::cout<<"BRK_FIRST "<<offered.frame<<" "<<offered.sequence<<" "<<offered.checksum<<" "<<fixture->frameOwnerCount<<" "<<gate.current.outcome<<'\n';
+  }
+#endif
   if(pipelineTiming&&frames<=3600){
    const auto& r=gate.current;
    stages<<r.frame<<','<<r.sequence<<','<<r.hash<<','<<r.offered<<','<<r.inserted<<','<<r.presented<<','<<committed<<'\n';

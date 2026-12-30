@@ -1,4 +1,4 @@
-"""Compile BRK slices offline. Resolve only materials actually present on the live parent."""
+"""Compile BRK slices offline. Reuse parent and independently prepared fracture materials."""
 import hashlib
 import json
 from pathlib import PurePosixPath
@@ -69,7 +69,7 @@ def compile_mesh(raw, lod, child, pieces):
     return lib.encode(dict(points=child.points,pieces=result))
 
 
-def definitions(compiled, parent, asset, meta):
+def definitions(compiled, parent, asset, meta, *, partial=False):
     # BRK material IDs can be reordered. Match names, roles and original image hashes.
     by_name = {}
     for row in asset.groups:
@@ -81,6 +81,8 @@ def definitions(compiled, parent, asset, meta):
         by_name[key]=row
     source = {v['group']:v for v in parent['groups']}
     for piece in compiled['pieces']:
+        if partial and any((p,s) not in by_name for _,_,p,s,_ in piece['materials']):
+            continue
         groups, indices, binding = [],[],[]
         for m,flags,primary,secondary,order in piece['materials']:
             row = by_name[primary,secondary]
@@ -102,7 +104,7 @@ def definitions(compiled, parent, asset, meta):
         yield content,definition
 
 
-def publish(folder, stem, meta, asset, atlas):
+def publish(folder, stem, meta, asset, atlas, publisher=None):
     if not getattr(atlas,'preload',None):
         return []
     parent = json.loads((folder/(stem+'.json')).read_bytes())
@@ -113,8 +115,15 @@ def publish(folder, stem, meta, asset, atlas):
         parent=json.loads(path.read_bytes())
     if parent['asset']['content']!=asset.content or parent['session']!=meta['session']:
         raise ValueError('Unexpected parent identity')
+    compiled=json.loads(atlas.preload)
+    if publisher and hasattr(atlas,'break_sources'):
+        import break_materials
+        try:
+            parent,asset=break_materials.extend(folder,parent,asset,atlas,compiled,publisher)
+        except break_materials.store.INVALID:
+            pass  # The original parent still qualifies for independent pieces.
     result=[]
-    for content,definition in definitions(json.loads(atlas.preload),parent,asset,meta):
+    for content,definition in definitions(compiled,parent,asset,meta,partial=True):
         path=folder/(content+'.warm')
         if not path.exists():
             lib.atomic(path,lib.encode(definition))

@@ -14,6 +14,7 @@ public:
     bool Start(const FString& Receiver,const FString& SourceMap,const SFCSource::Point& WorldOffset,FString& Error,bool Cohort=false);
     bool BeforeCapture(USFCWorldSubsystem* World,USFCSessionSubsystem* Session,const FSFCLiveSource& Source,bool& Capture,FString& Error);
     bool AfterCapture(USFCWorldSubsystem* World,FString& Error);
+    bool AwaitingFragment(uint64 Sequence)const{return DeferredSequence&&DeferredSequence==Sequence&&LastSequence!=Sequence;}
     void Stop(){Producer.Stop();Prepared=false;}
     ~FSFCGameOutput(){Stop();}
 private:
@@ -27,7 +28,8 @@ private:
     std::array<uint64_t,2> Session{};
     SFCSource::Point Offset{};
     sfc_ue_export::Packet Pending;
-    uint64 LastSequence=0;
+    uint64 LastSequence=0,DeferredSequence=0;
+    TSet<uint64> PreviousFragments, PendingFragments;
     uint32 BoundOwner=0,BoundRevision=0,BoundModel=0,BoundSource=0;
     bool Started=false,Prepared=false,CohortMode=false;
 };

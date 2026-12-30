@@ -24,6 +24,48 @@
 #include "Widgets/Text/STextBlock.h"
 #include "Styling/SlateBrush.h"
 
+#include "Windows/WindowsHWrapper.h"
+#include "Windows/AllowWindowsPlatformTypes.h"
+#include <bcrypt.h>
+#include "Windows/HideWindowsPlatformTypes.h"
+
+namespace {
+// Immutable, optional copy of an already published fragment definition.
+// No file opens, background waits, mesh creation or texture decoding here.
+bool ResidentFragment(const FString& SessionName,uint32 Pid,const sfc_source_view::Asset& A,
+                      USFCSessionSubsystem* Session,FSFCAssetPreparation::FResult& Result){
+    const FString Content=FSFCAssetPreparation::Content(A);
+    if(!Session->Asset(Content))return false;
+    const FString Name=FString::Printf(TEXT("%s_BRK1_%u_%u"),*SessionName,A.owner,A.revision);
+    constexpr uint32 Capacity=65536,Header=36;
+    HANDLE Mapping=OpenFileMappingW(FILE_MAP_READ,false,*Name);
+    if(!Mapping)return false;
+    const auto* View=static_cast<const uint8*>(MapViewOfFile(Mapping,FILE_MAP_READ,0,0,Capacity));
+    CloseHandle(Mapping);
+    if(!View)return false;
+    uint32 Size=0;FMemory::Memcpy(&Size,View,sizeof(Size));
+    TArray<uint8> Copy;
+    if(Size&&Size<=Capacity-Header)Copy.Append(View+4,Size+32);
+    UnmapViewOfFile(View);
+    uint8 Hash[32];
+    if(Copy.IsEmpty()||BCryptHash(BCRYPT_SHA256_ALG_HANDLE,nullptr,0,Copy.GetData()+32,Size,Hash,32)!=0||
+       FMemory::Memcmp(Hash,Copy.GetData(),32))return false;
+    const FUTF8ToTCHAR Decoded(reinterpret_cast<const ANSICHAR*>(Copy.GetData()+32),Size);
+    const FString Text(Decoded.Length(),Decoded.Get());
+    auto& Data=Result.Data;
+    if(!LoadSFCPreparedScene(FString(),Data,Result.Error,true,Session->TextureSnapshot(),Result.Images,&Text)||
+       Data.Session!=SessionName||Data.SourcePid!=Pid||Data.OwnerEpoch!=A.owner||Data.Revision!=A.revision||
+       Data.Content!=Content||Data.ModelIdentity!=A.model||Data.SourceIdentity!=A.source||
+       !Data.FragmentRelationship.IsValid()||!Data.DamageProjection.Qualified||Data.SurfaceLayoutKey.IsEmpty()||
+       Data.GeometryContent!=Session->Asset(Content)->Data.GeometryContent)return false;
+    uint64 Prefix=0;
+    for(int32 I=0;I<8;++I)Prefix|=uint64(FCString::Strtoi(*Data.PacketHash.Mid(I*2,2),nullptr,16))<<(8*I);
+    if((Prefix?Prefix:1)!=A.replay_hash)return false;
+    Result.Descriptor=A;Result.Loaded=true;
+    return true;
+}
+}
+
 bool ASFCInspectionMode::TickRegistry(){
     const uint64 TickStarted=FPlatformTime::Cycles64();
     FString Error;bool Changed=false,Stopped=false;
@@ -46,8 +88,17 @@ bool ASFCInspectionMode::TickRegistry(){
     const auto& Snapshot=LiveSource->Snapshot();
     if(!AssetPreparation)AssetPreparation=MakeShared<FSFCAssetPreparation>();
     for(uint32 Epoch:Snapshot.Retirements){Session->Retire(Epoch);AssetPreparation->CancelOwner(Epoch);}
+    auto Completed=AssetPreparation->Collect();
+    int32 InlineBudget=4;
     for(const auto& Descriptor:LiveSource->NewAssets()){
         if(Session->IsRetired(Descriptor.owner)){++Session->RegistryLateDiscards;continue;}
+        if(GameOutput&&(Descriptor.owner&0x80000000u)&&InlineBudget>0){
+            --InlineBudget;
+            FSFCAssetPreparation::FResult Ready;
+            if(ResidentFragment(SourceMap,LiveSource->Pid(),Descriptor,Session,Ready)){
+                Completed.Add(MoveTemp(Ready));continue;
+            }
+        }
         AssetPreparation->Enqueue(Descriptor);
     }
     for(const auto& Descriptor:LiveSource->SurfaceUpdates()){
@@ -55,7 +106,7 @@ bool ASFCInspectionMode::TickRegistry(){
     }
     bool Admitted=false;
     // Completed results may be collected out of order; never wait during Tick.
-    for(auto& Prepared:AssetPreparation->Collect()){
+    for(auto& Prepared:Completed){
         const auto& Descriptor=Prepared.Descriptor;
         auto TraceAdmission=[&](const TCHAR* Stage){
             const bool AdmissionProbe=Diagnostics&&FParse::Param(FCommandLine::Get(),TEXT("SFCAdmissionProbe"));
@@ -119,7 +170,12 @@ bool ASFCInspectionMode::TickRegistry(){
             const auto* Binding=Session->Binding(A.owner,A.revision,A.model,A.source);
             return Binding&&Binding->Pid==LiveSource->Pid()&&Binding->Content==FSFCAssetPreparation::Content(A);
         },Session->TextureSnapshot());
-    if(Diagnostics&&RegistryDiagnosticCounter!=LiveSource->CatalogPublications()+AssetPreparation->Completed){
+    // Don't synchronously rewrite two diagnostic files between dispatch and
+    // collection of a new BRK binding. Flush on a subsequent quiet tick.
+    const bool FragmentWork=GameOutput&&Diagnostics&&(
+        LiveSource->NewAssets().ContainsByPredicate([](const auto& A){return (A.owner&0x80000000u)!=0;})||
+        (Admitted&&Snapshot.Instances.ContainsByPredicate([](const auto& I){return (I.Owner&0x80000000u)!=0;})));
+    if(Diagnostics&&!FragmentWork&&(!GameOutput||!GameOutput->AwaitingFragment(Snapshot.Sequence))&&RegistryDiagnosticCounter!=LiveSource->CatalogPublications()+AssetPreparation->Completed){
         RegistryDiagnosticCounter=LiveSource->CatalogPublications()+AssetPreparation->Completed;
         const auto& Images=AssetPreparation->Images;
         FFileHelper::SaveStringToFile(FString::Printf(TEXT("built=%u hits=%u misses=%u"),AssetPreparation->WarmBuilt,AssetPreparation->WarmHits,AssetPreparation->WarmMisses),*(OutputDirectory/TEXT("break-preload.txt")));
@@ -142,7 +198,7 @@ bool ASFCInspectionMode::TickRegistry(){
     if(!SceneWorld||!Snapshot.Sequence)return true;
     if((Changed||Admitted)&&!SceneWorld->Synchronize(Snapshot,Error)){Fail(Error);return false;}
     RegistryDirty|=Changed||Admitted;
-    if(!SceneWorld->EnsureSourceExtent(Snapshot.Camera,Error,GameOutput?sfc_spatial::percent():100)){
+    if(!GameOutput&&!SceneWorld->EnsureSourceExtent(Snapshot.Camera,Error)){
         if(!Error.IsEmpty()){Fail(Error);return false;}return true;
     }
     if(GameOutput){

@@ -62,7 +62,9 @@ int main(){
     };
     catalogue(0);catalogue(1);
     auto asset=[&](uint32_t revision,multi_scene::Asset& a){if(!revision||revision>assets.size())return false;a=assets[revision-1];return multi_scene::valid(a);};
+    bool mappedFragment=false;
     auto owner=[&](uint32_t slot,sfc_source_view::Row& row){
+        if(mappedFragment&&slot==0)return sfc_source_view::owner_state(scene.view,kSceneBytes,slot,row)==sfc_source_view::Status::Ready;
         if(slot>=scene.owner_count)return false;memcpy(row.data(),scene.pending[slot].data(),sizeof(row));return true;
     };
     auto admit=[&](const multi_scene::Frame& native){
@@ -86,6 +88,34 @@ int main(){
     const auto old=scene.cohort.pending;
     check_mesh(admit(old),"actual live producer cohort must pass existing receiver admission");
     check_mesh(old.rows[0][45]==0&&old.rows[1][45]==1,"source rows identify independent owner-table slots");
+    // Let a BRK transfer and pose beat the next state-worker tick. Use
+    // the actual guarded owner slot, never the producer's pending mailbox.
+    auto breakup=old;
+    auto& fragment=breakup.rows[0];
+    fragment[1]=0x80000002u;
+    breakup.checksum=sfc_source_view::hash(&breakup,offsetof(multi_scene::Frame,checksum));
+    const auto original=assets[0];
+    assets[0].owner=fragment[1];assets[0].checksum=multi_scene::checksum(assets[0]);
+    scene.view=static_cast<BYTE*>(VirtualAlloc(nullptr,kSceneBytes,MEM_RESERVE|MEM_COMMIT,PAGE_READWRITE));
+    check_mesh(scene.view!=nullptr,"test owner mapping");
+    mappedFragment=true;
+    check_mesh(!admit(breakup),"empty owner state must fail closed");
+    scene.offer(0,fragment);
+    mappedFragment=false;check_mesh(admit(breakup),"fixture rejected independently of state slot");mappedFragment=true;
+    check_mesh(admit(breakup),"new BRK owner missing before next worker tick");
+    check_mesh(!admit(old),"retired owner cannot authorize its old frame");
+    auto stale=fragment;stale[0]=scene.owners[0].sequence-1;stale[1]=1;
+    AcquireSRWLockExclusive(&scene.mailbox);
+    scene.publishOwnerLocked(0,stale);
+    ReleaseSRWLockExclusive(&scene.mailbox);
+    check_mesh(admit(breakup),"delayed worker overwrote first pose");
+    auto retired=fragment;retired[4]=2;
+    scene.offer(0,retired);
+    check_mesh(!admit(breakup),"retired fragment authorized");
+    fragment[1]++;scene.offer(0,fragment);
+    check_mesh(!admit(breakup),"recycled fragment authorized");
+    mappedFragment=false;assets[0]=original;
+    VirtualFree(scene.view,0,MEM_RELEASE);scene.view=nullptr;
     uint64_t watermark=0;DWORD malformed=0;live_owner::Packet raw{};
     check_mesh(live_owner::take(direct.input,direct.header,raw,watermark,malformed)&&raw.row==old.rows[1]&&raw.row[45]==1,"nonzero anchor slot identical across direct and cohort seals");
     scene.retire(1,4,136);scene.directSource.begin(4);scene.updatePersistent(x.id.manager,4,136,read);

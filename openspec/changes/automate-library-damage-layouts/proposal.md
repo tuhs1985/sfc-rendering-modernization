@@ -4,6 +4,8 @@ The appearance launcher can prepare two retained examples. Its inputs still incl
 
 ## What Changes
 
+- Transfer intact damage UVs onto verified breakup surfaces during explicit preparation, including ships with changed texture coordinates. Retain the existing fallback for unqualified fragments.
+
 - Run a read-only full roster census before bulk layout generation, covering ships, pseudo-fighters and stations and accounting for excluded scenery and specials.
 - Establish a mathematical baseline on FCA and test its transfer to other shapes. Separate surface area, visibility and artwork coverage before choosing a placement policy.
 - Inventory every model under the selected game copy's model root, classify variants and report an outcome for each file.
@@ -42,3 +44,7 @@ Affects the appearance launcher, offline model and texture readers, surface prep
 ## Phase 4.3 artwork choice
 
 Offer original SFC art and an optional local damage pack during explicit preparation. Keep the three-stamp Pilot-02 case and use the selected sheet, including Progressive-01, to drive ship placement and coverage from the first candidate. Preserve the original path without a usable pack. No game launch or artwork authoring is part of preparation.
+
+## Fracture artwork
+
+Prepare and preload BRK-specific textures without coupling original fracture art to inherited exterior damage.

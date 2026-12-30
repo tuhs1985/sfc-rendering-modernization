@@ -76,6 +76,8 @@ class SourceService:
         appearance=load_appearance(self.appearance_snapshot) if self.appearance_snapshot else None
         self.publisher=DefinitionPublisher(self.folder/'definitions',deferred_surface=True,enhancements=enhancements,
             packed_images=supports_image_pack(executable),appearance=appearance)
+        if getattr(receiver,'break_models',False):
+            self.publisher.warm_break_image=self.reader.warm_break_image
         if self.publisher.deferred_surface:
             self.surfaces=DeferredSurface(self.publisher,self.reader.session)
         self.process=None;self.executable=Path(executable);self.published=set();self.last=None
@@ -117,6 +119,14 @@ class SourceService:
 
     def choose_anchor(self,candidates):
         return next((r for r in candidates if (r[1],r[7])==self.anchor),candidates[0] if candidates else None)
+
+    def poll_interval(self):
+        # Drain decode and definition completions without two full idle
+        # intervals. Workers stay off the IPC thread and never block it.
+        if self.reader.fragment_jobs or any(self.reader.origins.get(rev,{}).get('fragment')
+                                            for rev in self.definition_jobs.pending):
+            return .0005
+        return .005
 
     def poll(self):
         if self.process is not None and self.process.poll() is not None:
@@ -216,6 +226,7 @@ class SourceService:
         self.definition_queue.clear()
         # Stop jobs before receiver mapping/resource teardown. No worker owns IPC.
         self.definition_jobs.close()
+        self.publisher.close_fragment_views()
         if self.surfaces:self.surfaces.close()
         if self.triangles:self.triangles.close()
         self.reader.close()

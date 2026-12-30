@@ -1,6 +1,5 @@
 """Offline BRK correspondence. Only exact packet matches may use a prepared slice."""
-from collections import defaultdict
-from itertools import product, groupby
+from itertools import groupby
 from struct import pack, unpack_from
 import hashlib
 import json
@@ -49,61 +48,40 @@ def decode(raw, lod):
     return read(data)[lod], groups[lod]
 
 
-def oriented(g, key):
-    faces = defaultdict(list)
-    for _, start in g.polygons:
-        for r in range(3):
-            ids = tuple(start+(r+k)%3 for k in range(3))
-            faces[tuple(key(g.corners[j]) for j in ids)].append(ids)
-    return faces
+def transfer(parent, child):
+    """Only explicit preparation imports the spatial solver."""
+    from spatial_break import solve
+    return solve(parent, child)
 
 
-def correspondence(parent, child):
-    """Estimate uniform rest transform, then verify each oriented triangle in 3D."""
-    import numpy as np
-    def signature(c):
-        return tuple(round(x, 5) for x in (*c[1], *c[2]))
-    refs = oriented(parent, signature)
-    pairs = []
-    for _, j in child.polygons:
-        hits = refs.get(tuple(map(signature, child.corners[j:j+3])), ())
-        if len(hits) == 1:
-            pairs.extend((parent.points[parent.corners[i][0]], child.points[child.corners[j+k][0]])
-                         for k, i in enumerate(hits[0]))
-    if len(pairs) < 9:
-        raise ValueError('Insufficient matching anchors')
-    x, y = np.array(pairs).transpose(1, 0, 2)
-    dx, dy = x-x.mean(0), y-y.mean(0)
-    if not (dy*dy).sum():
-        raise ValueError('Degenerate breakup geometry')
-    scale = float((dx*dy).sum()/(dy*dy).sum())
-    offset = x.mean(0)-scale*y.mean(0)
-    eps = np.ptp(parent.points, axis=0).max()*1e-6
-    if not (eps > 0 and 0 < scale < float('inf')):
-        raise ValueError('Invalid breakup transform')
-    def cell(pt):
-        return tuple(int(v//eps) for v in pt)
-    bins = defaultdict(set)
-    for p in parent.points:
-        bins[cell(p)].add(p)
-    points = []
-    for p in np.asarray(child.points)*scale+offset:
-        near = set()
-        for key in product(*(range(v-1,v+2) for v in cell(p))):
-            for q in bins.get(key, ()):
-                if max(abs(a-b) for a,b in zip(p,q)) <= eps:
-                    near.add(q)
-        points.append(near.pop() if len(near)==1 else None)
-    refs = oriented(parent, lambda c: parent.points[c[0]])
-    mapping = []
-    for _, j in child.polygons:
-        hits = refs.get(tuple(points[c[0]] for c in child.corners[j:j+3]), ())
-        mapping.extend(hits[0] if len(hits)==1 else (-1,-1,-1))
-    return scale, offset.tolist(), mapping
+def piece_uv(piece, uv):
+    """Apply the stored correspondence to the selected variant without a search."""
+    import math
+    indices = piece['indices']
+    if len(indices)!=3*piece['count'] or any(type(i)!=int or i < -1 or i >= len(uv) for i in indices):
+        raise ValueError('Invalid prepared corner index')
+    result = [uv[i] if i>=0 else [-1.,-1.] for i in indices]
+    seen = set()
+    for start, rows in piece.get('weights', ()):
+        if (type(start)!=int or start%3 or not 0<=start<len(indices) or start in seen or len(rows)!=3):
+            raise ValueError('Invalid subface offset')
+        seen.add(start)
+        first = indices[start]
+        if first<0 or first%3 or indices[start:start+3]!=[first,first+1,first+2]:
+            raise ValueError('Subface crosses a chart boundary')
+        corners = uv[first:first+3]
+        for k,weights in enumerate(rows):
+            if len(weights)!=3 or not all(0<=w<=1 for w in weights) or not math.isclose(sum(weights),1):
+                raise ValueError('Invalid subface weights')
+            if all(0<=value<1 for pt in corners for value in pt):
+                result[start+k] = [sum(w*q[axis] for w,q in zip(weights,corners)) for axis in (0,1)]
+            else:
+                result[start+k] = [-1.,-1.]
+    return result
 
 
-def cache_path(directory, source, lod, brk):
-    return directory/(lib.digest(lib.encode(['break.1',source,lod,brk]))+'.break')
+def cache_path(directory, source, lod, brk, version='break.2'):
+    return directory/(lib.digest(lib.encode([version,source,lod,brk]))+'.break')
 
 
 def prepare(directory, game, row, parent):
@@ -128,7 +106,7 @@ def prepare(directory, game, row, parent):
     except (OSError,ValueError,TypeError,KeyError,RecursionError):
         pass
     child, ids = decode(raw, row['lod'])
-    scale, offset, mapping = correspondence(parent, child)
+    scale, offset, mapping, sparse = transfer(parent, child)
     pieces = []
     first = 0
     for label, group in groupby(ids):
@@ -140,6 +118,9 @@ def prepare(directory, game, row, parent):
         matched = sum(i>=0 for i in indices)//3
         pieces.append(dict(first=first,count=count,matched=matched,indices=indices,
                            identity=fingerprint(child.points, child.corners[sl])))
+        weights = [[i-sl.start,sparse[i]] for i in range(sl.start,sl.stop,3) if i in sparse]
+        if weights:
+            pieces[-1]['weights'] = weights
         first += count
     import break_preload
     import struct
@@ -160,7 +141,10 @@ def stage(directory, game, binding, atlas):
     brk = lib.safe(path.with_name(path.stem+'_brk.mod'))
     if not brk.is_file():
         return
-    target = lib.safe(cache_path(directory,binding.source,binding.lod,lib.digest(brk.read_bytes())))
+    digest = lib.digest(brk.read_bytes())
+    target = lib.safe(cache_path(directory,binding.source,binding.lod,digest))
+    if not target.is_file():
+        target = lib.safe(cache_path(directory,binding.source,binding.lod,digest,'break.1'))
     if not target.is_file() or target.stat().st_size > 32*1024**2:
         return
     raw = target.read_bytes()
@@ -170,10 +154,9 @@ def stage(directory, game, binding, atlas):
     if data['key'] != target.stem:
         return
     for piece in data['pieces']:
-        indices = piece.pop('indices')
-        if len(indices)!=3*piece['count'] or any(i < -1 or i >= len(atlas.uv) for i in indices):
-            raise ValueError('Invalid prepared corner index')
-        piece['uv'] = [atlas.uv[i] if i>=0 else [-1.,-1.] for i in indices]
+        piece['uv'] = piece_uv(piece,atlas.uv)
+        del piece['indices']
+        piece.pop('weights',None)
     atlas.breakup = data
     if data.get('preload'):
         key=lib.checked(data['preload'])
@@ -182,9 +165,18 @@ def stage(directory, game, binding, atlas):
             raw=path.read_bytes()
             if lib.digest(raw)==key:
                 atlas.preload=raw
+                # Cache only owner-independent data on this particular layout.
+                # Matching the live piece, range and parent remains mandatory.
+                compiled=json.loads(raw)
+                if len(compiled['pieces'])==len(data['pieces']):
+                    for piece,mesh in zip(data['pieces'],compiled['pieces']):
+                        geometry=mesh['geometry']
+                        if piece['matched'] and len(piece['uv'])==len(mesh['corners']):
+                            piece['prepared_surface']=(geometry,lib.encode(surface_body(geometry,piece,atlas)))
+                atlas.break_sources=(game,binding.model,directory,getattr(binding,'break_materials',''))
 
 
-def initial(asset, meta, parents):
+def initial(asset, meta, parents, *, encoded=False):
     fragment = meta['fragment']
     index = fragment['index']
     if not 0 <= index < fragment['piece_count'] or fragment['owner_epoch'] != meta['owner_epoch']:
@@ -196,8 +188,9 @@ def initial(asset, meta, parents):
         if not data or len(data['pieces'])!=fragment['piece_count'] or data['total']!=fragment['total']:
             continue
         piece = data['pieces'][index]
+        # Fracture caps have no parent UVs. Their triangle count cannot veto a verified hull face.
         if (piece['first']==fragment['first'] and piece['count']==fragment['count']
-                and piece['identity']==identity and piece['matched']*2>=piece['count']):
+                and piece['identity']==identity and piece['matched']>0):
             matches.append((revision, atlas, data, piece))
     if len(matches)!=1:
         return None
@@ -209,8 +202,18 @@ def initial(asset, meta, parents):
                  parent_revision=revision, scale=data['scale'], offset=data['offset'],
                  reason='prepared oriented breakup faces',
                  seed=int.from_bytes(hashlib.sha256(f'{session}:{root}'.encode()).digest()[:4],'little'))
-    body = dict(schema='sfc.ue.surface-damage.v1',source_geometry=meta['asset']['geometry_content'],
+    geometry=meta['asset']['geometry_content']
+    cached=piece.get('prepared_surface')
+    if encoded and cached and cached[0]==geometry:
+        body=cached[1]
+    else:
+        body=surface_body(geometry,piece,atlas)
+    return dict(ue_damage_projection=frame,ue_surface_damage=body)
+
+
+def surface_body(geometry,piece,atlas):
+    body = dict(schema='sfc.ue.surface-damage.v1',source_geometry=geometry,
                 uv=piece['uv'], regions=[0]*len(piece['uv']), stats=dict(accepted=1,matched=piece['matched']),
                 **atlas.payload)
     body['geometry_key'] = lib.digest(lib.encode(body))
-    return dict(ue_damage_projection=frame,ue_surface_damage=body)
+    return body

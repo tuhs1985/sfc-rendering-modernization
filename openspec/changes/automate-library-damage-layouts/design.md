@@ -1,5 +1,14 @@
 # Design
 
+## BRK-only textures
+
+Use the existing enhancement material builder for fracture art. Full generations already inventory the BRK model. Damage-only preparation needs the same verified images and optional roughness for additional material pairs. Resolve them in the existing deferred worker, after intact admission. Reuse a shared session pack for fragments needing additional images. Keep geometry checks and per-face transfer independent of speculative warming. Never select an offline trial library for the player automatically.
+
+
+## Spatial transfer on destruction
+
+The December 29 KCL has 350 intact and 403 breakup faces. Its texture coordinates and normals give no unique anchor triangles. Use oriented geometry to recover a rest transform offline. Keep exact corner indices and add sparse barycentric coordinates for verified subfaces. Match the selected layout at staging so a single transfer serves every variant. Reject ambiguous transforms, backfaces, gaps, caps and cross-chart interpolation. Preserve fingerprint, owner and piece checks, fixed heavy damage, preload and the current deadline. Version the preparation output and read existing exact records. No gameplay fitting, profile edits or automatic roster activation.
+
 ## 3A.5 decision, December 14
 
 Select the lookup atlas for persistent scars and 3B card trials. Preserve ordinary mapping for unavailable or unsupported data. No hybrid is justified for persistent damage. Keep temporary impacts separate. [Evidence, tradeoffs and reopening criteria](../../../docs/runs/2026-12-14-codex-ue-damage-fleet.md#3a5-decision). Live integration remains pending.

@@ -24,7 +24,7 @@ def qualify(baseline,strict,extra):
         proofs.append(dict(folder=folder.relative_to(ROOT).as_posix(),policy=policy,baseline=base,timing=g))
     out=native_gate.RECEIPT.parent
     for arch in (32,64):
-        if 'Native gate core PASS 1216 checks' not in (out/f'core{arch}.txt').read_text():raise ValueError('Core native deadline tests incomplete')
+        if 'Native gate core PASS 1232 checks' not in (out/f'core{arch}.txt').read_text():raise ValueError('Core native deadline tests incomplete')
         if 'Replacement offline PASS 85 checks' not in (ROOT/f'artifacts/remix-runtime/replacement-bin/replacement{arch}.stdout.txt').read_text():raise ValueError('Native compositor tests incomplete')
     if 'Pinned native flush PASS 12300 checks' not in (out/'flush.txt').read_text():raise ValueError('Native flush ABI incomplete')
     component=out/'m1_player_replacement_component_tests.txt'

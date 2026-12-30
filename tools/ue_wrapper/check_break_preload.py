@@ -15,7 +15,7 @@ import qualify_native_gate as gate
 import check_progressive_gpu as gpu
 
 
-def trial(run, profile, folder, revision, warm):
+def trial(run, profile, folder, revision, warm, *, renderer=None, arrival_fixture=None):
     base=selection.prep.ROOT/'artifacts/ue-foundation'
     definitions=run/'ue-source/definitions'
     packet=run/f'gate/LIVE-SCENE-001-asset-{revision}.bin'
@@ -55,6 +55,25 @@ def trial(run, profile, folder, revision, warm):
 
         times={}
         original=gate.FixtureFeed.__call__
+        if arrival_fixture:
+            from break_membership import BreakTrace
+            trace=BreakTrace()
+            offered={}
+            poll=gate.CohortSourceService.poll
+            def observe_return(service):
+                # The slot can be written midway through a previous frame.
+                # Deny the decoder that head start until the child pose exists.
+                if 'release' in times and 'pose' not in times:
+                    row=service.receiver.channel.sample_owner(1)
+                    if not row or row[1]!=relation['owner_epoch']:
+                        return
+                    times['pose']=row[2]
+                poll(service)
+                if service.last:
+                    offered[service.last['frame']]=service.last['offered']
+                trace.observe(service)
+        else:
+            observe_return=gate.CohortSourceService.poll
         def observe(feed):
             if 'start' not in times:
                 times['start']=time.perf_counter()
@@ -70,13 +89,15 @@ def trial(run, profile, folder, revision, warm):
             except (OSError,ValueError):
                 pass
 
-        with (patch.object(library,'directory_for_session',return_value=folder),
+        with (patch.object(gate.CohortSourceService,'pace_offscreen',bool(arrival_fixture)),
+              patch.object(gate.CohortSourceService,'poll',observe_return),
+              patch.object(library,'directory_for_session',return_value=folder),
               patch.object(gpu,'FirstApplied',Wait),
               patch.object(gate.FixtureFeed,'__call__',observe),
               patch.object(break_preload,'publish',break_preload.publish if warm else lambda *a:[]),
               (dest/'log').open('w') as log,contextlib.redirect_stdout(log)):
-            gate.run(base/'Shipping/package/Windows/SFCUEWrapper.exe',scene(parent_rev),
-                     base/'gpu-exchange/ue_output_receiver.exe',base/'gpu-exchange/ue_native_gate_fixture.exe',
+            gate.run(renderer or base/'Shipping/package/Windows/SFCUEWrapper.exe',scene(parent_rev),
+                     base/'gpu-exchange/ue_output_receiver.exe',arrival_fixture or base/'gpu-exchange/ue_native_gate_fixture.exe',
                      out,cohort=True,replacement=True,owners=2,damage_check=True,break_models=True,
                      secondary_scene=scene(revision),late_member=True,appearance_profile=profile)
         report=json.loads((out/'qualified.json').read_bytes())
@@ -86,7 +107,32 @@ def trial(run, profile, folder, revision, warm):
         assert first['surface_bound'] and first['applied_tier']==2
         assert f'hits={int(warm)} misses={int(not warm)}' in counts
         assert report['commits'] and not report['partial'] and not report['invalid']
-        return dict(piece=relation['index'],warm=warm,cache=counts,commits=report['commits'],
+        admission={}
+        if arrival_fixture:
+            child=relation['owner_epoch']
+            desc,=[json.loads(f.read_bytes()) for f in (out/'service/definitions').glob(f'*-{child}-*.json')
+                   if not f.name.endswith('.surface.json')]
+            frame=desc['frames'][0]['source_frame']
+            assert frame==times['pose'],(frame,times['pose'])
+            member=(child,desc['asset']['revision'])
+            receipt,=[line for line in (out/'native.log').read_text().splitlines() if line.startswith('BRK_FIRST ')]
+            native_frame,sequence,checksum,insertions,outcome=map(int,receipt.split()[1:])
+            assert native_frame==frame
+            returned={row['frame']:row['members'] for row in trace.outputs
+                      if row['frame']!=frame or (row['sequence'],row['hash'])==(sequence,checksum)}
+            assert not trace.error and frame in returned,(trace.error,frame,sorted(returned))
+            joined=min(k for k,v in returned.items() if member in v)
+            stamp=trace.fragments[member[1]]
+            from ctypes import windll,c_longlong,byref
+            freq=c_longlong()
+            assert windll.kernel32.QueryPerformanceFrequency(byref(freq))
+            def age(ns):
+                return round(ns/1e6-offered[frame]*1000/freq.value,2)
+            admission=dict(insertions=insertions,outcome=outcome,decode_ms=age(stamp['observed_ns']),catalog_ms=age(stamp['published_ns']),
+                           output_ms=age(next(row['observed_ns'] for row in trace.outputs if row['frame']==frame)),
+                           source=frame,joined=joined,delay=joined-frame,first_members=returned[frame],
+                           misses_after_first=report['misses_after_first'])
+        return dict(**admission,piece=relation['index'],warm=warm,cache=counts,commits=report['commits'],
                     intact_frame=events[0]['frame'],first_commit_ms=report['first_commit_ms'],
                     intact_ms=round((times['parent']-times['start'])*1000,1),
                     fragment_ms=round((times['child']-times['release'])*1000,1),
@@ -99,9 +145,15 @@ if __name__=='__main__':
     parser.add_argument('--profile',required=True,type=Path)
     parser.add_argument('--label',required=True)
     parser.add_argument('--pieces',type=int,nargs='+',required=True)
+    parser.add_argument('--arrival-fixture',type=Path,help='Dedicated SFC_TEST_FRAGMENT_ARRIVAL fixture')
+    parser.add_argument('--renderer',type=Path,help='Isolated candidate Shipping launcher')
     args=parser.parse_args()
     if args.label=='library':
         parser.error('Use a separate proof selection')
     for i,rev in enumerate(args.pieces):
         for enabled in ((False,True) if i%2==0 else (True,False)):
-            print(json.dumps(trial(args.run,args.profile.resolve(),selection.prep.output(args.label),rev,enabled)),flush=True)
+            result=trial(args.run,args.profile.resolve(),selection.prep.output(args.label),rev,enabled,
+                         renderer=args.renderer,arrival_fixture=args.arrival_fixture)
+            print(json.dumps(result),flush=True)
+            if args.arrival_fixture and enabled and (result['delay'] or result['insertions']!=2 or result['outcome']!=2):
+                raise RuntimeError('Warm fragment missed the first source frame')

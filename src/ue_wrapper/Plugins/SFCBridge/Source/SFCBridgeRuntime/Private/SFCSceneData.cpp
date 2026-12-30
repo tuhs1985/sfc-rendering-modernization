@@ -43,16 +43,18 @@ FString FSFCSceneData::FImage::DescriptorIdentity(bool Roughness)const{
     return TextureIdentity(Roughness)+TEXT(":")+OriginalHash;
 }
 bool LoadSFCPreparedScene(const FString& Filename,FSFCSceneData& Out,FString& Error,bool MetadataOnly,
-                          const FSFCTextureSnapshot& Retained,FSFCImageReadStats& Stats){
+                          const FSFCTextureSnapshot& Retained,FSFCImageReadStats& Stats,const FString* Resident){
     // Fresh temporary means a failed admission never mutates a retained asset.
     FSFCSceneData S;
     auto Fail=[&](const TCHAR* Why) { Error=Why; return false; };
     const auto& Budget=SFCAssetBudget();if(!Budget.Valid)return Fail(TEXT("Invalid source preparation budget"));
-    const int64 Size=IFileManager::Get().FileSize(*Filename);
+    if(Resident&&!MetadataOnly)return false;
+    const int64 Size=Resident?Resident->Len():IFileManager::Get().FileSize(*Filename);
     if(Size<=0||uint64(Size)>Budget.definition_bytes) return Fail(TEXT("Missing or oversized source scene"));
     const double JsonStart=FPlatformTime::Seconds();
     FString Text; TSharedPtr<FJsonObject> O;
-    if(!FFileHelper::LoadFileToString(Text,*Filename)||!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text),O)||!O.IsValid()) return Fail(TEXT("Invalid source JSON"));
+    if(Resident)Text=*Resident;
+    if((!Resident&&!FFileHelper::LoadFileToString(Text,*Filename))||!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text),O)||!O.IsValid()) return Fail(TEXT("Invalid source JSON"));
     if(O->HasField(TEXT("asset_reference"))){
         FString Reference;
         if(!O->TryGetStringField(TEXT("asset_reference"),Reference)||Reference.IsEmpty()||Reference!=FPaths::GetCleanFilename(Reference)||
@@ -199,6 +201,7 @@ bool LoadSFCPreparedScene(const FString& Filename,FSFCSceneData& Out,FString& Er
                     if(!(*Surface)->TryGetStringField(Field,Hash)||Hash.Len()!=64)return false;
                     for(TCHAR Ch:Hash)if(!FChar::IsHexDigit(Ch))return false;
                     if(Retained&&Retained->Contains(TEXT("surface:")+Hash))return true;
+                    if(Resident)return false; // Never perform file I/O on the inline path.
                     const FString File=FPaths::GetPath(Filename)/(Hash+TEXT(".surfacebin"));
                     TUniquePtr<FArchive> Stream(IFileManager::Get().CreateFileReader(*File));
                     if(!Stream||Stream->TotalSize()!=Bytes||Bytes<=0||Bytes>MAX_int32)return false;

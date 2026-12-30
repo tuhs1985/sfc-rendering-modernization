@@ -16,6 +16,7 @@
 namespace native_gate {
 using Microsoft::WRL::ComPtr;
 struct Fixture {
+ MissionWindow missionWindow{};
 #ifdef SFC_STANDALONE_TRIANGLE_PROBE
  const bool probeAA=ship_triangle::requested()||GetEnvironmentVariableW(L"SFC_TEST_AA_CHANNEL",nullptr,0)>0;
  struct SwitchTest {
@@ -141,6 +142,7 @@ Texture2D<float4> image:register(t0);float4 copy(float4 p:SV_Position):SV_Target
     wrong=t;++wrong.revision;check(dispatch(DWORD(Action::Acquire),&wrong,&reply)!=DWORD(Result::Acquired),"Wrong asset revision admitted");
     rejectedTickets=true;std::cout<<"NATIVE_GATE_REJECTIONS wrong_cohort_generation_frame_revision=1\n";
    }
+   if(valid(t,store->header))missionWindow.request(*store,t);
    if(valid(t,store->header)&&dispatch(DWORD(Action::Acquire),&t,&reply)==DWORD(Result::Acquired)){
     // Snapshot expected triplet while the acquired lease prevents overwrite.
     // GPU copies precede Commit's read fence;CPU readback happens after Present.

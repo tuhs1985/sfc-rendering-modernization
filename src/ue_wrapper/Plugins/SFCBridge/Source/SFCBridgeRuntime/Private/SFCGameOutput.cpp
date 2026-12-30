@@ -1,4 +1,5 @@
 #include "SFCGameOutput.h"
+#include "ue_spatial.h"
 #include "SFCAppearance.h"
 #include "SFCSessionSubsystem.h"
 #include "SFCWorldSubsystem.h"
@@ -76,6 +77,10 @@ bool FSFCGameOutput::BeforeCapture(USFCWorldSubsystem* World,USFCSessionSubsyste
     Packet.width=uint32(Camera.Viewport[2]);Packet.height=uint32(Camera.Viewport[3]);
     Packet.target_width=Target.width;Packet.target_height=Target.height;
     Packet.p22=Camera.Projection[2][2];Packet.p23=Camera.Projection[2][3];
+    if(!World->EnsureSourceExtent(Camera,Error,sfc_spatial::percent(),
+        CohortMode?FIntPoint(Target.width,Target.height):FIntPoint::ZeroValue)){
+        TraceReadiness(TEXT("target-allocation"));return Error.IsEmpty();
+    }
     if(!CaptureGeneration.describe(Packet)){Error=TEXT("UE capture resource epoch exhausted");return false;}
     if(!BoundOwner){
         if(!Producer.Prepare(Packet,Error))return false;
@@ -108,6 +113,26 @@ bool FSFCGameOutput::BeforeCapture(USFCWorldSubsystem* World,USFCSessionSubsyste
             }
             TraceReadiness(TEXT("cohort-draw-readiness"));return Error.IsEmpty();
         }
+        // A successful submission seals membership for this sequence. Give
+        // first-seen BRK rows a chance to bind on another registry tick.
+        // One shared window from the original offer, never per piece or retry.
+        PendingFragments.Reset();
+        bool MissingNewFragment=false;
+        for(const auto& Input:Snapshot.Instances){
+            if(!(Input.Owner&0x80000000u)||!Input.PoseQualified)continue;
+            const uint64 Key=(uint64(Input.Owner)<<32)|Input.Revision;
+            PendingFragments.Add(Key);
+            if(!sfc_ue_export::member(Packet.members,Input.SourceRow)&&!PreviousFragments.Contains(Key))
+                MissingNewFragment=true;
+        }
+        if(MissingNewFragment&&Snapshot.Offered){
+            const uint64 Now=FPlatformTime::Cycles64();
+            // Reserve the bulk of the 33.33 ms frame for rendering and return.
+            if(Now>=Snapshot.Offered&&FPlatformTime::ToMilliseconds64(Now-Snapshot.Offered)<12.0){
+                DeferredSequence=Snapshot.Sequence;
+                TraceReadiness(TEXT("fragment-admission"));return true;
+            }
+        }
     }else if(!World->PrepareDiagnosticOwner(*Selected,Offset,Error))return Error.IsEmpty();
     World->UpdateWeaponLights(Snapshot,DisplayOffset);
     TraceReadiness(TEXT("capture"));Pending=Packet;Prepared=true;Capture=true;return true;
@@ -119,6 +144,9 @@ bool FSFCGameOutput::AfterCapture(USFCWorldSubsystem* World,FString& Error){
     auto* Owners=CohortMode?World->CaptureOwnerIndices(Error):nullptr;
     if(CohortMode&&!Owners){TraceReadiness(TEXT("owner-image-allocation"));return Error.IsEmpty();}
     const bool Sent=Producer.Submit(Pending,World->Target(),Depth,Error,0,Owners);
-    if(Sent)LastSequence=Pending.identity.sequence;
+    if(Sent){
+        LastSequence=Pending.identity.sequence;
+        if(CohortMode)Swap(PreviousFragments,PendingFragments);
+    }
     return Error.IsEmpty();
 }

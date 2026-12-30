@@ -11,6 +11,10 @@ def definitions(folder):
         if 'asset_reference' in data:
             asset=json.loads((folder/data['asset_reference']).read_text(encoding='utf-8-sig'))
             for name in ('positions','corners','indices','groups','images'):data[name]=asset[name]
+            if 'ue_image_pack' in asset:
+                if data['asset']['content']!=asset['asset']['content']:
+                    raise ValueError('Packed asset identity mismatch')
+                data['ue_image_pack']=asset['ue_image_pack']
         result[data['owner_epoch'],data['asset']['revision']]=data
     return result
 

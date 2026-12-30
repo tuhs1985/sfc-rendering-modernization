@@ -82,6 +82,7 @@ class SourceReader:
         self.pending_retirements = []
         self.unavailable_assets = {}
         self.preparation = None
+        self.fragment_jobs = set()
         self._image_cache = ImageCache()
         self._frame_checksum = self._mesh_checksum = None
         self._budget_lock = Lock()
@@ -100,6 +101,16 @@ class SourceReader:
 
     def _image(self, filename):
         return self._image_cache.get(filename,lambda:self._load_image(filename))
+
+    def warm_break_image(self, filename):
+        # Reuse the live path (resolution, source check, decode and image
+        # single-flight). Never spend a capped session budget speculatively.
+        if self.asset_budget.image_session_bytes or self.asset_budget.source_session_bytes:
+            return
+        try:
+            self._image(filename)
+        except (OSError,ValueError):
+            pass  # ImageCache evicts failed reads. Live admission can retry.
 
     def _load_image(self, filename):
         from PIL import Image as PillowImage
@@ -294,6 +305,7 @@ class SourceReader:
             return
         if self.source_header() is None:return
         for (slot,generation,revision),(identity,mesh,prepared) in self.preparation.ready():
+            self.fragment_jobs.discard(revision)
             if self.source_header() is None:return
             previous=self.receiver.revisions.get(revision)
             if previous is not None and previous!=identity:raise ValueError('Reused asset revision')
@@ -308,8 +320,10 @@ class SourceReader:
             if transfer is None:continue
             generation,revision,owner,mesh,refs=transfer
             # Bytes copied from a stable transport slot; workers never read IPC.
-            self.preparation.submit((slot,generation,revision),
+            submitted=self.preparation.submit((slot,generation,revision),
                 lambda owner=owner,mesh=mesh,refs=refs:self._prepare_transfer(owner,mesh,refs))
+            if submitted and owner & 0x80000000:
+                self.fragment_jobs.add(revision)
 
     def source_header(self):
         if self.receiver.name != self.session:

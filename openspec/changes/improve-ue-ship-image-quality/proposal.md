@@ -42,3 +42,7 @@ After release, investigate the battlefield/UI boundary, skybox, planets and aste
 ## Timing regression before acceptance
 
 Restore packed loading for relocated player builds and reduce whole-ship flashes at Ultra. Keep saved profiles and fallback unchanged.
+
+Reduce CPU work when many ships take damage together. Reuse each owner's existing damage textures during level changes and repairs. Test under the [bridge simulator](../add-sfc-bridge-simulator/tasks.md) before any player checkout.
+
+Allow a one-second startup window on the first replacement request per mission. Consolidate duplicate receiver work and measure dispatch and GPU submission separately. Keep subsequent UE cohort waits at the fixed two-frame budget.

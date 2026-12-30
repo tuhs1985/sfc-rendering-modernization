@@ -6,6 +6,108 @@ The tracker is a sponsor-facing summary; the newest authoritative checkpoint bel
 
 Parallel work is recorded in the [roster preparation handoff](runs/2026-12-22-roster-handoff.md). It leaves the graphics checkpoint below in effect.
 
+## December 30 - Native presentation checkpoint
+
+Preserve this point on `codex/damage-layout-variants` for comparison with the proposed UE presentation experiment. The checkpoint includes the storage safeguards in `c59896b`, simulator, damage materials, spatial breakup transfer, fragment activation, viewport handling, mission timing and zoom diagnostics. Keep the branch unmerged. The separate experiment starts from this checkpoint and does not promote the current build to a release.
+
+All 104 tests from the 14 changed Python test modules passed on Windows, including cross-process events and hardlinks. The four affected OpenSpec changes validated strictly. Both native gate replay builds and the untimed and two-mission zoom preflights passed. No new live or GPU run was part of this checkpoint. The [latest regression](runs/2026-12-30-extreme-zoom.md#single-mission-regression), startup misses, second mission reset and the previously recorded stale local contact fixture remain open. Use the preserved settings and timings for comparisons. See the [quality tasks](../openspec/changes/improve-ue-ship-image-quality/tasks.md) before resuming the existing path. Obsidian sync remains pending.
+
+## December 30 - Single-mission zoom regression isolated
+
+[Live trace and matched replay](runs/2026-12-30-extreme-zoom.md#single-mission-regression) on `codex/damage-layout-variants` at `0820732`. In the undamaged fullscreen run, all 173 steady misses were at maximum zoom. UE published both owners. Wider hull coverage increased GPU completion time. The new fixed 33.33 ms steady cutoff exposed 167 arrivals within the former rolling window. Replay of all 836 poses with both ships at higher clocks missed once in 1,426 requests. Separate startup misses on frames 45–46. No settings, quality, power policy, runtime or deadline changes.
+
+Next isolate the fullscreen clock difference with an approved, reversible SFC-only power profile comparison. Shipping already has Prefer maximum performance. No driver change authorized yet. Keep 3Z.4m, 3Z.5, 3SR.5 and 4.3 open. The second mission reset still needs live verification. Obsidian sync remains pending while the desktop app is unavailable.
+
+## December 30 - Extreme zoom checkout ready
+
+Local uncommitted work on `codex/damage-layout-variants` at `0820732`. [Clock and submission investigation](runs/2026-12-30-extreme-zoom.md) rechecked the overnight trace, compared fullscreen requests across 14 runs and matched both live ships and layouts offline. The clocks track SFC presentation in the logs. Coverage increases the wait for GPU completion. Weapon lights add a separate delay before receipt. Neither a causal driver mechanism nor a fix has been established. No quality, power policy, appearance or deadline changes.
+
+Next use the [two-mission zoom checkout](DIAGNOSTICS.md#extreme-zoom-and-gpu-clocks) with the sponsor. First-mission startup passed earlier. Confirm the second mission really rearms 50 ms for one second before returning to 33.33 ms. Correlate camera, focus, clock state, GPU class, 3D time, light events and timed fallback. Leave 3Z.4m, 3Z.5, 3SR.5 and 4.3 open. All three preflights passed. One old damage test requires the relocated texture root for a separate rerun. Obsidian desktop was unavailable. Sync the Status Tracker and overnight note when the CLI reconnects.
+
+## December 30 - Parked overnight
+
+### Restart Brief
+
+Resume on codex/damage-layout-variants at 0820732 with uncommitted work preserved. The first mission delivered 36/36 startup frames. The later close-up yielded 169 timeouts, including 24 consecutive frames. The FCA damage atlas stayed bound. Eight matched simulator trials showed similar costs with and without light damage. GPU clock differences are a lead, not a confirmed cause.
+
+Start in C:/Project/SFC Modernization/SFC-Modernize Engine with `git status --short --branch`. Read the [timing audit](runs/2026-12-30-mission-startup.md#gameplay-and-close-zoom) and rerun its final audit command against the preserved trace. Compare gameplay and simulator GPU power state, scheduling, submission and screen coverage before requesting another test. Preserve user settings, image quality and the 50 ms first second followed by 33.33 ms. Sync this note and the tracker when the Obsidian desktop CLI is available.
+
+### Session Summary
+
+- First mission rollover verified. Second mission reset remains open under 3Z.4m.
+- 3Z.5 and 4.3 remain open. No changes to driver settings or deadline policy during diagnosis.
+- Local diagnostics in `artifacts/bridge-simulator/zoom49`. No commit or push.
+
+## December 30 - Extreme zoom fallback confirmed
+
+[Live and paired offline results](runs/2026-12-30-mission-startup.md#gameplay-and-close-zoom). First second 36/36, then 169 timeouts including 24 consecutive frames. Same FCA damage tier and artwork. Matched close-up controls passed without sustained loss. Live GPU clocks were much lower than standalone even with the Shipping profile confirmed. Investigate live GPU scheduling, power state and screen coverage before another general gameplay trial. No changes to settings, rendering or timing. 3Z.4m second mission reset and 3Z.5 remain open. Obsidian sync pending while closed.
+
+## December 30 - Mission startup window ready for gameplay
+
+[Offline checks and audit](runs/2026-12-30-mission-startup.md). UE49 verified all four installed gates. First actual wait starts one second at 50 ms, then fixed 33.33 ms. First version expired during loading and is superseded. Run transfer52/check.cmd --two-missions --execute for 3Z.4m. Confirm roster teardown and a second budget window. Review later misses separately, particularly large fleets. No changes to profile, AA or renderer pixels. Obsidian sync pending while closed.
+
+## December 30 - KCL first-frame live pass and safety audit
+
+[Live results and safety checks](runs/2026-12-30-fragment-qualification.md#live-retest-and-safety-audit). All five pieces inserted on arrival through frame 2140. Two startup misses at 44 and 47, zero receiver rejections. Next isolate startup latency before receipt and through fence completion. Preserve live validation. No runtime edits. Obsidian sync pending while closed.
+
+## December 30 - Fragment identity publication ready for gameplay
+
+[Fragment qualification](runs/2026-12-30-fragment-qualification.md) records 4/5 live first insertions and a generic rejection on frame 1764. Independent owner publication now precedes fragment sealing. Both installed replays passed 5/5. Use transfer52 with ue48 qualifications and inspect the new receiver check fields. Startup misses remain separate. Obsidian sync pending while closed.
+
+## December 29 - BRK wake ready for timed gameplay
+
+[Native and GPU comparison](runs/2026-12-29-fragment-wake.md). Component and four gate qualifications renewed, rollback in ue47. Same UE45 renderer, receiver46 and appearance. Installed replay 20/20 first insertions. Next run artifacts/bridge-simulator/transfer52/check.cmd --execute with visible KCL breakup. Check queue observations, wake count and first insertion against UE submission tails. Existing Geometry AA first-use bypass remains separate. Obsidian sync pending while closed.
+
+## December 29 - Viewport closed, fragment wake investigated offline
+
+[Live and simulator evidence](runs/2026-12-29-fragment-activation.md). One allocation generation across 350 viewport changes. Three of five pieces inserted immediately live. Offline session cadence gave 12/20 after-poll insertions and simulated early wake gave 20/20. No player change. Next under 5Q.B8 test a real transfer wake, same-frame membership and submission tails before another gameplay trial. Keep UE45, receiver46, settings, quality and deadlines. Obsidian sync pending while closed.
+
+## December 29 - Five-ship KCL receiver trace ready
+
+[Five-ship investigation](runs/2026-12-29-five-ship-kcl.md) reproduced three late memberships by delaying fixture packets, but neither whole-frame failure with warm assets. Use the timed transfer52 launcher. Inspect receiver-decisions.csv for skips and delay before submission alongside the native and membership logs. UE45 Shipping unchanged. Receiver rollback and renewed qualifications in ue46. Obsidian sync pending while closed.
+
+## December 29 - Maximum viewport staged
+
+[Offline qualification](runs/2026-12-29-maximum-viewport.md) passed 35/35 first arrivals. The paired Shipping renderer and receiver are staged with rollback in artifacts/ue45. Next run the timed transfer52 launcher for KCL and UI changes. Keep 5Q.B8 open for live membership and track the separate simulator Geometry AA bypass. Obsidian sync pending while closed.
+
+## December 29 - Sequential KCL replay
+
+[Controlled results](runs/2026-12-29-sequential-kcl.md) isolate the stall to viewport resizing. All 14 size changes missed one frame. All six fixed-size controls passed. Live first-frame insertion remains 2/5. Trace target readiness and separate membership and Geometry AA gaps before another gameplay run. No player changes. Obsidian sync pending while the app is closed.
+
+## December 29 - Development artifact maintenance
+
+[Archived graphics experiments and storage policy](runs/2026-12-29-artifact-retirement.md). The latest gameplay checkpoint below remains active. Keep the 20 GB evidence guard separate from the 50 GiB artifacts ceiling. Restore historical replay inputs from the archive only when revisiting a retired trial. Obsidian tracker sync pending while closed.
+
+## December 29 - First-frame KCL admission passed offline
+
+5Q.B7 confirmed all five children joined one frame late. [5Q.B8 Shipping replay](runs/2026-12-29-brk-materials.md#first-frame-fragment-binding) passed each warm piece on its first return. Pending live breakup via artifacts/bridge-simulator/transfer52/check.cmd --execute after space preflight. Compare first source and first inserted membership for each child. Obsidian sync pending while closed.
+
+## December 29 - BRK art accepted, admission diagnostic ready
+
+5Q.B6 passed. [KCL membership investigation](runs/2026-12-29-brk-materials.md#first-fragment-admission) reproduced a warm owner joining a later output. Run artifacts/bridge-simulator/transfer52/check.cmd --execute for 5Q.B7. Inspect break-membership.json against the native gate and first applied events. Obsidian sync pending while closed.
+
+## December 29 - BRK-only art ready for gameplay
+
+[5Q.B4–B5 offline results and trial](runs/2026-12-29-brk-materials.md). Use the dedicated transfer52/check.cmd --execute for KCL, not the unchanged FCA/LPFT selection. All KCL pieces hit offline. Check the first visible breakup frame and fracture illumination in gameplay before closing 5Q.B6. No new live run. Obsidian sync pending while closed.
+
+## December 29 - Spatial BRK transfer verified offline
+
+[Recorded KCL replay and fleet check](runs/2026-12-29-spatial-break.md) passed for both layouts, including all 76 pieces after removing the half-fragment cutoff. The active library still covers FCA and LPFT. Keep the offline 15-model selection separate. KCL needs BRK-only material resolution for optional early preload before testing timing. Verify in gameplay with KCL actually prepared. Both preflights and four Shipping gates passed. Obsidian sync pending while closed.
+
+## December 29 - Damage material update ready for gameplay
+
+[Offline results and exact launcher](runs/2026-12-29-damage-materials.md) supersede the proposed experiment and storage blocker below. Local uncommitted work on `codex/damage-layout-variants` over `0820732` includes the earlier simulator instrumentation. Ship quality 3Z.4h–j and simulator 3.5 passed offline. Within a binding, change the blend only. Resolve all three texture levels once per necessary owner rebind. The original missed 16/16 synchronized bursts. The selected candidate missed 0/16 in isolation and 0/8 after installation. No deadline or quality change. The shared Inspector code and prepared-layout inputs were exercised offline. Its standalone app was not replaced.
+
+The internal Shipping renderer is `6d99273528ee`. All four qualifications match. Rollback, source copies and six checkouts are in `artifacts/ue42`. Keep the active simulator build `tier02`. Both timed paths and normal untimed preflight passed after archival. All profiles matched. Next run `artifacts\ue34\check.cmd --execute` for the 90-second combined 3Z.5, 3SR.5 and 4.3 gameplay check. Compare first appearance, maximum zoom, target changes, shields, UI and simultaneous damage. Check for unoffered frames as well as deadline misses. Separate late preparation and insertion costs remain. No new gameplay result, commit or merge. Obsidian tracker and restart sync pending while the desktop app is closed.
+
+## December 29 - Fleet CPU and GPU isolation
+
+[Measured costs and damage controls](runs/2026-12-29-bridge-costs.md) supersede the attribution question below. The original fixture advances damage by successful *owner draws* and changes every ship together. In the first matched 120 requests, the 64-ship synchronized run missed four and the staggered run missed zero for 128 transitions each. The existing adaptive policy chose different budgets. The worst receiver publication times were 74.28 vs 36.23 ms. GPU insertion alone cost about 11 ms for 64 owners. Repeated validation of one legacy damage pack is a separate startup cost. No production or gameplay changes.
+
+Next proposed experiment is to avoid redundant per-material damage binding when only the tier changes, retaining same-frame weights, repair, breakup, changed surfaces and layout invalidation. Use [the simulator controls](DIAGNOSTICS.md#fleet-cost-controls) before any gameplay request. Keep real hits at their source times. The previous gameplay captures do not establish that the same synthetic burst occurred in a battle. Obsidian CLI sync remains pending while the desktop app is closed.
+
+Keep early admission separate. The final 64-ship early sample missed 71/89 with only 35 atlas hits. Two repeats missed 44/105 and 47/106. Most synchronized damage changes were late, but additional misses during startup remain unexplained. Timed gameplay still needs 44,656,707 bytes of evidence headroom. No cleanup or player run was performed.
+
 ## December 29 - Standalone simulator replay and fleet sweep
 
 [Simulator evidence](runs/2026-12-29-bridge-simulator.md) supersedes the request for another cold FCA run as the immediate next step. The prior gameplay runs included a larger fleet. Both isolated sweeps reproduce missed deadlines at 32 and 64 owners with a shared FCA geometry. Profile the wait before output readiness and final insertion separately. Keep the existing deadline and quality. The simulator cannot assign CPU versus GPU causality. See [diagnostics](DIAGNOSTICS.md#standalone-bridge-simulator). Replacement qualification passed. Timed gameplay preflight is blocked by 44.7 MB of evidence headroom. Existing captures retained. Obsidian tracker sync pending because the desktop app was closed.

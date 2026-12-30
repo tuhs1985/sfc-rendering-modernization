@@ -89,11 +89,18 @@ class ReadOnlySession(Session):
         print('Move/turn and switch cameras. No replacement or enhanced lighting in SFC. Exit SFC normally after a short check.',flush=True)
 
     def _observe(self):
-        while True:self.enforce();time.sleep(.005)
+        while True:
+            self.enforce()
+            if self.service:
+                self.service.receiver.channel.wait_fragment(self.service.poll_interval())
+            else:time.sleep(.005)
 
     def _stop_extensions(self):
         if self.service:
-            try:self.service.stop();self.inspection_summary=self.service.summary()
+            try:
+                self.service.stop()
+                self.inspection_summary=self.service.summary()
+                self.inspection_summary['fragment_wakes']=self.service.receiver.channel.fragment_wakes
             except Exception as exc:self.error=(self.error+'; ' if self.error else '')+'UE shutdown: '+str(exc)
 
     def _report(self):

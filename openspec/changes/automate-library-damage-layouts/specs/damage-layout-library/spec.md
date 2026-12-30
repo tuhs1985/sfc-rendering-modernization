@@ -31,6 +31,23 @@ The wrapper SHALL apply a layout only to a verified correspondence between prepa
 - **THEN** each matching variant uses its own verified mapping and only qualified pieces inherit parent damage
 - **AND** ambiguous geometry uses ordinary fallback independently
 
+#### Scenario: Spatial transfer during breakup preparation
+
+- **WHEN** a BRK mesh differs in scale, vertex order, normals or artwork coordinates
+- **THEN** explicit preparation SHALL use a verified positive uniform rest transform and oriented surface correspondence to transfer intact damage coordinates, preserving the selected parent variant and atlas
+- **AND** a changed triangulation may interpolate only within a single proven parent face
+- **AND** ambiguous, reversed, disconnected or new interior faces receive no projected scar, and an unqualified fragment retains ordinary fallback
+- **AND** a uniquely verified fragment inherits every matched hull face regardless of its share of the fragment, with fallback for zero matches
+
+#### Scenario: Fracture materials are independent of damage
+
+- **WHEN** a fragment uses diffuse or active illumination textures absent from its intact parent
+- **THEN** explicit preparation SHALL resolve those materials independently and prepare enabled roughness using existing policies
+- **AND** the background worker SHALL reuse verified images after intact publication without projecting scars onto new cut faces
+- **AND** stale or unresolved resources SHALL bypass speculative loading only for dependent fragments without changing the live identity check or parent layout
+
+- **AND** existing compatible caches remain readable and gameplay performs no spatial search or atlas rebuild
+
 ### Requirement: Automatic surface continuity
 
 The generator SHALL continue painted damage across verified exposed intersections independently of material and UV seams while preserving physical gaps and original geometry.

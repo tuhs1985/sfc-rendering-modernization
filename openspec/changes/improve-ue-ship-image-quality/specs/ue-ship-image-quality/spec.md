@@ -182,10 +182,23 @@ The player SHALL retain verified packed loading across relocation and bound UE r
 - **WHEN** a verified packed renderer moves with its receipt
 - **THEN** the player uses matching packed textures and retains compatibility fallback for unsupported renderers
 
-#### Scenario: Slow zoom
-- **WHEN** recent UE delivery times rise during zoom
-- **THEN** the player may adjust the next frame budget up to 40 ms and SHALL retain native rendering on timeout or identity failure
+#### Scenario: Mission startup and steady replacement
+- **WHEN** the first qualified UE cohort replacement request arrives in a mission
+- **THEN** the player SHALL allow 50 ms from frame start for requests in the first second and two 60 Hz periods thereafter, retaining native rendering on timeout or identity failure
+
+#### Scenario: Same mission continuity
+- **WHEN** an owner changes, a ship arrives, a fragment spawns, a viewport changes, or a wait wakes
+- **THEN** the gate SHALL NOT restart the window or renew an issued deadline, and a subsequent mission SHALL have its own window
 
 #### Scenario: Diagnostic checkout
 - **WHEN** bounded diagnostics are enabled
 - **THEN** the checkout distinguishes startup and delivery timing and reports unavailable measurements explicitly
+
+#### Scenario: Fleet damage changes together
+- **WHEN** owners change levels or repair with the same bound materials, damage family and library generation
+- **THEN** the renderer SHALL update each affected owner's transition in that request without reassigning the unchanged damage textures or extending the frame deadline
+- **AND** duplicate states SHALL retain transition progress
+
+#### Scenario: Damage resources change
+- **WHEN** an owner receives new materials, a different surface layout or family, or a refreshed library
+- **THEN** the renderer SHALL bind the current resources before using them, preserving original-texture fallback and immediate fixed heavy damage on qualified break pieces

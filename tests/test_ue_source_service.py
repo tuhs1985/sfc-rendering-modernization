@@ -13,6 +13,38 @@ from source_reader import SourceReader
 
 
 class SourceServiceTests(unittest.TestCase):
+    def test_fragment_definition_exchange_is_bounded_and_exact(self):
+        import os,hashlib,mmap,uuid
+        if os.name!='nt':self.skipTest('Windows named mappings')
+        from scene_definition import DefinitionPublisher
+        publisher=DefinitionPublisher(ROOT)
+        session='Local\\SFCBridge_'+uuid.uuid4().hex
+        data=b'{"example":"resident"}'
+        try:
+            publisher._resident_fragment(session,1,1,b'x'*65536)
+            self.assertEqual(publisher.fragment_views,[])
+            for n in range(20):
+                publisher._resident_fragment(session,2147483649,n,data)
+            self.assertEqual(len(publisher.fragment_views),16)
+            with mmap.mmap(-1,65536,tagname=session+'_BRK1_2147483649_19',access=mmap.ACCESS_READ) as view:
+                self.assertEqual(view[:36+len(data)],struct.pack('<I',len(data))+hashlib.sha256(data).digest()+data)
+        finally:
+            publisher.close_fragment_views()
+        self.assertEqual(publisher.fragment_views,[])
+
+    def test_only_fragment_work_shortens_idle_polling(self):
+        from source_service import SourceService
+        reader=NS(fragment_jobs=set(),origins={2:dict(fragment=None),3:dict(fragment={'index':0})})
+        service=NS(reader=reader,definition_jobs=NS(pending={2:object()}))
+        self.assertEqual(SourceService.poll_interval(service),.005)
+        reader.fragment_jobs.add(3)
+        self.assertLess(SourceService.poll_interval(service),.005)
+        reader.fragment_jobs.clear()
+        service.definition_jobs.pending={3:object()}
+        self.assertLess(SourceService.poll_interval(service),.005)
+        service.definition_jobs.pending.clear()
+        self.assertEqual(SourceService.poll_interval(service),.005)
+
     def test_busy_owner_retries_once_without_reusing_stale_state(self):
         import multi_scene as wire
         header=struct.pack('<16I',wire.MAGIC,3,wire.STORE_BYTES,42,*([0xaaaaaaaa]*4),*([0]*8))

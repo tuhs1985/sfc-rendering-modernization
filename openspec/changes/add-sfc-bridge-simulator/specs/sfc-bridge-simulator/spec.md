@@ -30,3 +30,23 @@ The simulator SHALL protect user settings, qualification receipts and the game a
 #### Scenario: Diagnostic execution
 - **WHEN** a trial completes or fails
 - **THEN** its results stay in a distinct local diagnostic directory and the simulator neither launches SFC nor promotes a player qualification
+
+### Requirement: Isolated CPU and GPU measurements
+The simulator SHALL distinguish CPU work and GPU activity from elapsed waiting and insertion intervals using bounded observations from the same measured workload, without changing graphics settings or the gate deadline.
+
+#### Scenario: Instrumented fleet
+- **WHEN** the developer enables cost measurements
+- **THEN** results separate process CPU, GPU engine activity, submission, receiver fence observation and native insertion, identify missing or unreliable observations, and account for misses independently of successful frames
+
+#### Scenario: Controlled comparison
+- **WHEN** reporting scaling conclusions
+- **THEN** repeat larger fleets, compare against controls with instrumentation off and similar aggregate visible area, verify owner coverage and quality, and distinguish observed costs from unproven causes
+
+#### Scenario: Isolate the synthetic damage clock
+- **WHEN** damage progression is correlated with missed tickets
+- **THEN** compare the inherited workload with fixed and source-paced damage, record actual transitions, and separate optional event logging from the rendered damage without editing game settings
+
+#### Scenario: Compare isolated damage updates
+- **WHEN** a developer selects a candidate build for a matched damage comparison
+- **THEN** the simulator SHALL check the local Shipping receipt and renderer digest and leave the installed build and player qualifications untouched
+- **AND** verification SHALL match the full settled cycle to each owner's prepared layout, revision and requested level, reject incomplete telemetry, and distinguish timeouts from other incomplete frames

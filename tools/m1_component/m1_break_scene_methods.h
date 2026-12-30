@@ -81,7 +81,9 @@ template<class Read>void observeBreak(DWORD child,DWORD manager,DWORD count,DWOR
                read(child+0x15c,&family,4)&&family<3)a.breakDamageFamily=family;
             a.revision=++revisions;o.revision=a.revision;
             if(!breaks.asset(child,o.breakEpoch,e->visual,e->piece,o.revision)){o.failed=true;++capture_failures;return;}
-            MemoryBarrier();InterlockedExchange(&a.ready,1);return;
+            MemoryBarrier();InterlockedExchange(&a.ready,1);
+            if(fragmentReady)SetEvent(fragmentReady);
+            return;
         }
         return; // Busy transfer storage postpones capture; native drawing continues.
     }
@@ -108,7 +110,9 @@ template<class Read>void appendBreakRows(const std::array<DWORD,40>& camera,DWOR
         if(directSource.prepare(r,anchor))anchorPrepared=true;
         if(slot<sfc_calibration::Owners&&!sfc_calibration::offer(calibration,slot,r))++calibrationMisses;
         cohort.offer(r); // Debris has no qualified intact-ship damage layer.
-        if(!o.sequence||elapsed-o.last_ms>=34){o.last_ms=elapsed;offer(slot,r);}
+        // A recycled slot inherits the sequence, but not the sampling clock.
+        // Leave the clock untouched on contention so the next pose can retry.
+        if((!o.last_ms||elapsed-o.last_ms>=34)&&offer(slot,r))o.last_ms=elapsed;
         ++persistentPublications;
     }
 }

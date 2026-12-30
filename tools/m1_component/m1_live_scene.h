@@ -70,8 +70,17 @@ struct LiveScene {
     std::array<SceneAsset,kSceneAssets> assets{};
     std::array<SceneOwner,kSceneOwners> owners{};
     std::array<std::array<DWORD,96>,kSceneOwners> pending{};
+    // Only touched under mailbox. The worker still logs inline publications.
+    std::array<DWORD,kSceneOwners> publishedSequence{};
     SRWLOCK mailbox=SRWLOCK_INIT;
     HANDLE mapping=nullptr,worker=nullptr,stop_event=nullptr;
+    HANDLE fragmentReady=nullptr,fragmentPublished=nullptr;
+    bool waitForWork(){
+        if(!fragmentReady)return WaitForSingleObject(stop_event,10)==WAIT_TIMEOUT;
+        HANDLE events[]={stop_event,fragmentReady};
+        const auto state=WaitForMultipleObjects(2,events,FALSE,10);
+        return state==WAIT_TIMEOUT||state==WAIT_OBJECT_0+1;
+    }
     BYTE* view=nullptr;
     std::wstring output;
     DWORD owner_count=0,revisions=0,last_capture_frame=0xffffffffu;
@@ -128,6 +137,8 @@ struct LiveScene {
         for(DWORD i=0;i<4;++i)if(h[4+i]!=std::stoul(hex.substr(i*8,8),nullptr,16)){close();return false;}
         output=directory;stop_event=CreateEventW(nullptr,TRUE,FALSE,nullptr);
         if(!stop_event){close();return false;}
+        fragmentPublished=OpenEventW(EVENT_MODIFY_STATE,FALSE,(name+L"_BRK").c_str());
+        if(fragmentPublished)fragmentReady=CreateEventW(nullptr,FALSE,FALSE,nullptr);
         wchar_t calibration_name[128]{};
         if(GetEnvironmentVariableW(L"SFC_REMIX_CALIBRATION_SCENE",calibration_name,128) && name==calibration_name){
             calibration=reinterpret_cast<sfc_calibration::Mailbox*>(view+sfc_calibration::Offset);
@@ -186,6 +197,8 @@ struct LiveScene {
         effectLights=nullptr;sharedLights=nullptr;
 #endif
         if(view){UnmapViewOfFile(view);view=nullptr;}if(mapping){CloseHandle(mapping);mapping=nullptr;}
+        if(fragmentReady){CloseHandle(fragmentReady);fragmentReady=nullptr;}
+        if(fragmentPublished){CloseHandle(fragmentPublished);fragmentPublished=nullptr;}
         if(stop_event){CloseHandle(stop_event);stop_event=nullptr;}
         for(auto& a:assets){a.budgetMesh.reset();a.encodedMesh.clear();a.encodedRefs.clear();a.streamSlot=0xffffffffu;a.streamOffset=0;}
         assetBudget=0;}
@@ -197,15 +210,31 @@ struct LiveScene {
         if(!worker){close();return true;}
         SetEvent(stop_event);if(WaitForSingleObject(worker,5000)!=WAIT_OBJECT_0)return false;
         CloseHandle(worker);worker=nullptr;close();return true;}
-    void offer(DWORD index,std::array<DWORD,96> r){
-        if(!TryAcquireSRWLockExclusive(&mailbox)){++dropped;return;}
+    // Hold the existing nonblocking mailbox lock through the guarded copy.
+    // A worker that sampled an older epoch must never overwrite a new one.
+    void publishOwnerLocked(DWORD index,const std::array<DWORD,96>& r){
+        if(!view||r[0]<=publishedSequence[index])return;
+        auto* guard=reinterpret_cast<LONG*>(view+scene_capacity::StateOffset+index*scene_capacity::StateStride);
+        InterlockedIncrement(guard);
+        std::memcpy(guard+1,r.data(),sizeof(r));
+        MemoryBarrier();InterlockedIncrement(guard);
+        auto* high=reinterpret_cast<LONG*>(view+128);
+        if(DWORD(*high)<index+1)InterlockedExchange(high,LONG(index+1));
+        publishedSequence[index]=r[0];
+    }
+    bool offer(DWORD index,std::array<DWORD,96> r){
+        if(!TryAcquireSRWLockExclusive(&mailbox)){++dropped;return false;}
         r[0]=++owners[index].sequence;r[45]=index;
         const auto& previous=pending[index];
         if(lifecycleCapture && (r[1]!=previous[1] || r[4]!=previous[4] || r[7]!=previous[7])){
             if(lifecycleWrite-lifecycleRead<lifecycle.size())lifecycle[lifecycleWrite++%lifecycle.size()]=r;
             else ++lifecycleDropped;
         }
-        pending[index]=r;ReleaseSRWLockExclusive(&mailbox);
+        // The BRK packet worker can wake before the first simulation pose.
+        // Publish the independent liveness proof before sealing this cohort.
+        if((r[1]&0x80000000u)&&(previous[1]!=r[1]||previous[4]!=r[4]))
+            publishOwnerLocked(index,r);
+        pending[index]=r;ReleaseSRWLockExclusive(&mailbox);return true;
     }
     void retire(DWORD owner,DWORD frame,DWORD elapsed){
         if(!enabled)return;
@@ -403,6 +432,7 @@ struct LiveScene {
         d[2]=n;d[3]=mesh;d[4]=owner;d[5]=a.revision;d[6]=refs;d[7]=offset;d[8]=total;d[9]=a.revision;
         d[10]=(offset+n==total)?1u:0u;d[11]=1;for(DWORD i=12;i<16;++i)d[i]=0;
         a.streamOffset+=n;MemoryBarrier();InterlockedExchange(reinterpret_cast<LONG*>(d),++generations[slot]);
+        if((owner&0x80000000u)&&fragmentPublished)SetEvent(fragmentPublished);
     }
     static DWORD WINAPI run(void* raw){
         auto& b=*static_cast<LiveScene*>(raw);
@@ -480,6 +510,7 @@ struct LiveScene {
                     std::memcpy(base,m.data(),m.size());std::memcpy(base+m.size(),r.data(),r.size());
                     d[2]=static_cast<DWORD>(m.size());d[3]=static_cast<DWORD>(r.size());d[4]=a.mesh.header[MeshOwner];d[5]=a.revision;
                     MemoryBarrier();InterlockedExchange(reinterpret_cast<LONG*>(d),++generations[slot]);++transfers;
+                    if((d[4]&0x80000000u)&&b.fragmentPublished)SetEvent(b.fragmentPublished);
                     const auto stem=b.output+L"\\LIVE-SCENE-001-asset-"+std::to_wstring(a.revision);
                     std::ofstream mf(stem+L".bin",std::ios::binary),rf(stem+L".json",std::ios::binary);
                     mf.write(m.data(),static_cast<std::streamsize>(m.size()));rf.write(r.data(),static_cast<std::streamsize>(r.size()));
@@ -489,11 +520,12 @@ struct LiveScene {
             }
             for(DWORD i=0;i<kSceneOwners;++i){
                 std::array<DWORD,96> r{};
-                if(TryAcquireSRWLockExclusive(&b.mailbox)){r=b.pending[i];ReleaseSRWLockExclusive(&b.mailbox);}
+                if(TryAcquireSRWLockExclusive(&b.mailbox)){
+                    r=b.pending[i];
+                    if(r[0]>last[i])b.publishOwnerLocked(i,r);
+                    ReleaseSRWLockExclusive(&b.mailbox);
+                }
                 if(r[0]<=last[i])continue;last[i]=r[0];
-                auto* guard=reinterpret_cast<LONG*>(b.view+scene_capacity::StateOffset+i*512);
-                InterlockedIncrement(guard);std::memcpy(b.view+scene_capacity::StateOffset+4+i*512,r.data(),sizeof(r));MemoryBarrier();InterlockedIncrement(guard);
-                auto* high=reinterpret_cast<LONG*>(b.view+128);if(DWORD(*high)<i+1)InterlockedExchange(high,LONG(i+1));
                 if(b.performance)continue; // Latest state is functional;JSONL is optional.
                 if(failed || counts[i]>=((b.lightTuning&&!b.lifecycleCapture)?100u:2700u))continue;
                 // 20Hz detail spans the full120s watchdog; event journal is independent.
@@ -503,7 +535,7 @@ struct LiveScene {
                 if(bytes+text.size()>16*1024*1024){saturated=true;continue;}
                 log<<text;if(!log)failed=true;bytes+=static_cast<DWORD>(text.size());++counts[i];++records;loggedMs[i]=r[3];
             }
-        }while(WaitForSingleObject(b.stop_event,10)==WAIT_TIMEOUT);
+        }while(b.waitForWork());
         drainLifecycle(); // producer disabled and callbacks drained by caller before stop
         log.close();if(b.lifecycleCapture)events.close();
 #ifdef SFC_NATIVE_LIGHT_DISCOVERY

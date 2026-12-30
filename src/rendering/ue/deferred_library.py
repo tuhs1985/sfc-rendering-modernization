@@ -24,6 +24,7 @@ class Binding:
     planes: str = ''
     cells: tuple = ()
     relief: bool = False
+    break_materials: str = ''
 
 
 def _custom(directory,ref,row,faces,relief=False,placement=None,planes=None):
@@ -133,7 +134,7 @@ def resolve(game,model,asset,family,profile,choose=None,*,selection=None,verifie
             pass  # Original atlas was verified independently.
     if not selection and lookup.selected(directory)!=doc:
         return None
-    return Binding(name,lod,family,source,row['layout'],atlas,pack,stamps,lookup_key,planes,cells,bool(pack and doc.get("relief")))
+    return Binding(name,lod,family,source,row['layout'],atlas,pack,stamps,lookup_key,planes,cells,bool(pack and doc.get("relief")),doc.get("break_materials",""))
 
 
 def stage(binding,faces,folder,*,directory=None):

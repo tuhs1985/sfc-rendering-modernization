@@ -1,7 +1,9 @@
 # Compile only the diagnostic front end against the existing receiver and shader build.
+param([switch]$BreakSequence)
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $out=Join-Path $root 'artifacts/bridge-simulator/bin'
+if($BreakSequence){$out=Join-Path $root 'artifacts/bridge-simulator/sequence-bin'}
 New-Item -ItemType Directory -Force -Path $out | Out-Null
 $vc='C:\Program Files\Microsoft Visual Studio\18\Community\VC\Auxiliary\Build'
 $detours=Join-Path $root 'artifacts/remix-runtime/deps/detours/Detours-e4bfd6b03e50de46b47abfbd1e46b384f0c5f833'
@@ -12,6 +14,19 @@ $inc=Join-Path $root 'tools/native_insertion'
 $source=Get-Content -LiteralPath (Join-Path $inc 'gate_fixture.h') -Raw
 if ([regex]::Matches($source,'\+\+quantizationChecks>96\|\|').Count -ne 1) {throw 'Review fixture replay budget'}
 Set-Content -LiteralPath (Join-Path $out 'simulator_gate.h') -Value ($source.Replace('++quantizationChecks>96||','++quantizationChecks>512||')) -Encoding utf8
-$command=$command.Replace('cl /nologo',('cl /nologo /I"{0}" /I"{1}"' -f $out,$inc))
+# Place the diagnostic end timestamp before the last lease signal submits
+# that owner's commands. A post-signal marker can sit until the next frame.
+$runtime=Join-Path $root 'tools/remix_runtime'
+# Keep the original draw-count fixture available. Substitute source damage
+# only in the simulator copy, before the cohort is sealed and published.
+$fixture=Get-Content -LiteralPath (Join-Path $runtime 'source_timing_fixture.h') -Raw
+$offer='cohort.offer(row,damage);'
+if ([regex]::Matches($fixture,[regex]::Escape($offer)).Count -ne 1) {throw 'Review source damage boundary'}
+Set-Content -LiteralPath (Join-Path $out 'simulator_source.h') -Value ($fixture.Replace($offer,'::simulatorDamage(i,damage);'+$offer+'if(::holdSecondOwner && row[7]==5)continue;')) -Encoding utf8
+$receiver=Get-Content -LiteralPath (Join-Path $runtime 'd3d9_game_receiver.h') -Raw
+$marker='item.lease.signal(fencedContext.Get(),cohortGate);'
+if ([regex]::Matches($receiver,[regex]::Escape($marker)).Count -ne 1) {throw 'Review lease timing boundary'}
+Set-Content -LiteralPath (Join-Path $out 'simulator_receiver.h') -Value ($receiver.Replace($marker,'::simulatorBeforeSignal();'+$marker)) -Encoding utf8
+$command=$command.Replace('cl /nologo',('cl /nologo /I"{0}" /I"{1}" /I"{2}"' -f $out,$inc,$runtime))
 & $env:ComSpec /d /s /c $command
 if($LASTEXITCODE){throw 'Simulator compilation failed'}

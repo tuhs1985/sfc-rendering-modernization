@@ -7,6 +7,58 @@ import bridge_simulator as sim
 
 
 class SimulatorTests(unittest.TestCase):
+    def test_mission_deadlines_exclude_loading_and_never_rearm(self):
+        def row(offered,budget,outcome=2):
+            start=offered-5
+            return dict(offered=offered,start=start,deadline=start+budget,outcome=outcome)
+        rows=[row(0,333334,0),row(20000000,500000),row(29999999,500000,3),
+              row(30000000,333334),row(90000000,333334)]
+        self.assertEqual(sim.mission_budgets(rows,10000000),
+                         dict(startup=2,startup_timeouts=1,steady=2,steady_timeouts=0))
+        for i in (1,4):
+            bad=rows.copy()
+            bad[i]=row(rows[i]['offered'],333334 if i==1 else 500000)
+            with self.assertRaises(ValueError):
+                sim.mission_budgets(bad,10000000)
+
+    def test_shared_owner_reference_retains_verified_pack_identity(self):
+        import json
+        from qualify_cohort_pixels import definitions
+        with tempfile.TemporaryDirectory(dir=sim.LAB if sim.LAB.exists() else sim.ROOT/'tests') as d:
+            folder=Path(d)
+            asset=dict(content='a'*64,revision=4)
+            pack=dict(version=1,bytes=4,offsets={'x.bgra':0})
+            source=dict(asset=asset,owner_epoch=3,positions=[],corners=[],indices=[],
+                        groups=[],images={},ue_image_pack=pack)
+            (folder/'first.json').write_text(json.dumps(source))
+            other=dict(asset=dict(asset,revision=5),owner_epoch=4,asset_reference='first.json')
+            (folder/'next.json').write_text(json.dumps(other))
+            self.assertEqual(definitions(folder)[4,5]['ue_image_pack'],pack)
+            other['asset']['content']='b'*64
+            (folder/'next.json').write_text(json.dumps(other))
+            with self.assertRaises(ValueError):definitions(folder)
+
+    def test_candidate_is_a_local_shipping_build_with_pinned_binary(self):
+        import json
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory(dir=sim.LAB if sim.LAB.exists() else sim.ROOT/'tests') as d,patch.object(sim,'LAB',Path(d)):
+            root=Path(d)/'builds/tier01'
+            exe=root/'package/Windows/SFCUEWrapper/Binaries/Win64/SFCUEWrapper-Win64-Shipping.exe'
+            exe.parent.mkdir(parents=True)
+            exe.write_bytes(b'candidate')
+            receipt=dict(configuration='Shipping',image_pack_version=1,renderer_sha256=sim.sha(exe))
+            path=root/'build-receipt.json'
+            path.write_text(json.dumps(receipt))
+            self.assertEqual(sim.candidate_renderer('tier01'),exe.resolve())
+            for bad in ('..','../Shipping','c:/ue','a/b',''):
+                with self.assertRaises(ValueError):sim.candidate_renderer(bad)
+            for bad in (dict(configuration='Development'),dict(image_pack_version=0),dict(renderer_sha256='')):
+                path.write_text(json.dumps(receipt|bad))
+                with self.assertRaises(ValueError):sim.candidate_renderer('tier01')
+            path.write_text(json.dumps(receipt))
+            exe.write_bytes(b'changed')
+            with self.assertRaises(ValueError):sim.candidate_renderer('tier01')
+
     def test_receipt_paths_round_trip(self):
         with tempfile.TemporaryDirectory(dir=sim.LAB if sim.LAB.exists() else sim.ROOT/'tests') as d:
             p=Path(d)/'receipt'

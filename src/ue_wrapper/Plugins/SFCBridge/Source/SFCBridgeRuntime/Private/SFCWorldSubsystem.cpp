@@ -1,4 +1,5 @@
 #include "SFCWorldSubsystem.h"
+#include "ue_capture_layout.h"
 #include "Dom/JsonObject.h"
 #include "SFCAppearance.h"
 #include "SFCSessionSubsystem.h"
@@ -172,12 +173,24 @@ bool USFCWorldSubsystem::EnsureCaptureExtent(int32 Frame,FString& Error){
     if(!Source||!Source->Data().Frames.IsValidIndex(Frame)||!Output){Error=TEXT("Missing capture extent source");return false;}
     return EnsureSourceExtent(Source->Data().Frames[Frame],Error);
 }
-bool USFCWorldSubsystem::EnsureSourceExtent(const FSFCFrame& Frame,FString& Error,uint32 SpatialPercent){
+bool USFCWorldSubsystem::EnsureSourceExtent(const FSFCFrame& Frame,FString& Error,uint32 SpatialPercent,FIntPoint Allocation){
     if(!Output){Error=TEXT("Missing capture target");return false;}
     const auto& View=Frame.Viewport;
     if(View[2]!=FMath::FloorToDouble(View[2])||View[3]!=FMath::FloorToDouble(View[3])){Error=TEXT("Fractional capture extent unsupported");return false;}
     if(View[2]<1||View[3]<1||View[2]>4096||View[3]>4096||SpatialPercent<100||SpatialPercent>200){Error=TEXT("Invalid spatial capture dimensions");return false;}
-    const int32 W=(int32(View[2])*int32(SpatialPercent)+99)/100,H=(int32(View[3])*int32(SpatialPercent)+99)/100;
+    const auto Scale=[SpatialPercent](int32 N){return (N*int32(SpatialPercent)+99)/100;};
+    const int32 ActiveW=Scale(int32(View[2])),ActiveH=Scale(int32(View[3]));
+    int32 W=ActiveW,H=ActiveH;
+    if(Allocation!=FIntPoint::ZeroValue){
+        if(!Camera||Allocation.X<1||Allocation.Y<1||Allocation.X>4096||Allocation.Y>4096||
+            View[0]<0||View[1]<0||View[0]+View[2]>Allocation.X||View[1]+View[3]>Allocation.Y){
+            Error=TEXT("Invalid cohort capture rectangle");return false;
+        }
+        W=Scale(Allocation.X);H=Scale(Allocation.Y);
+        // Rebuild from the source on every retry. Numeric captures copy this exact matrix.
+        Camera->CustomProjectionMatrix=Matrix(SFCSource::ProjectionToUERow(Frame.Projection));
+        sfc_ue_capture::fit_projection(Camera->CustomProjectionMatrix.M,double(ActiveW)/W,double(ActiveH)/H);
+    }
     bool Changed=false;
     if(Output->SizeX!=W||Output->SizeY!=H){Output->ResizeTarget(W,H);Changed=true;}
     if(DiagnosticDepth&&(DiagnosticDepth->SizeX!=W||DiagnosticDepth->SizeY!=H)){DiagnosticDepth->ResizeTarget(W,H);Changed=true;}

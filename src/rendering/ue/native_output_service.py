@@ -88,7 +88,7 @@ class ReplacementSourceService(AdditiveSourceService):
 def cohort_environment(original,*,replacement=False):
     env=(replacement_environment if replacement else additive_environment)(original)
     env['SFC_NATIVE_INSERTION_ALL_SHIPS']='1'
-    env['SFC_NATIVE_UE_ADAPTIVE']='1' if replacement else '0'
+    env['SFC_NATIVE_UE_ADAPTIVE']='2' if replacement else '0'  # first second, then fixed two-frame budget
     from appearance_profile import load,spatial_scale,triangle_coverage,interior_aa,live_channel
     env['SFC_UE_LIVE_AA']='1' if replacement and live_channel(env) else '0'
     path=env.get('SFC_UE_APPEARANCE_PROFILE')

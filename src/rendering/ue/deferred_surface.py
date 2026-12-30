@@ -124,7 +124,7 @@ class DeferredSurface:
                     content=meta['asset']['content']
                     if content not in self.warm:
                         self.warm[content]=break_preload.publish(self.publisher.folder,stem,meta,
-                                                                inputs.assets[content],atlas[1])
+                                                                inputs.assets[content],atlas[1],self.publisher)
                     patch['ue_break_preload']=self.warm[content]
                 except Exception as exc:
                     self.preload_errors[revision]=str(exc)[:160]
