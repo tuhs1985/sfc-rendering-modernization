@@ -8,7 +8,20 @@ import tempfile
 
 import numpy as np
 from qualify_ship_surfaces import BASE, LAB
-from check_smaa import read_input
+from check_smaa import read_input as read_capture
+
+
+def read_input(lab, scale, tick):
+    # Feed the original qualified parser an unmodified frame, even on repeat runs.
+    path = lab/f'scale{scale}'/f'frame-{tick}.bin'
+    if path.is_file() or not (path.parent/'frames.zip').is_file():
+        return read_capture(lab, scale, tick)
+    from experiment_storage import frame_bytes
+    with tempfile.TemporaryDirectory(dir=lab) as tmp:
+        dst = Path(tmp)/path.parent.name
+        dst.mkdir()
+        (dst/path.name).write_bytes(frame_bytes(path))
+        return read_capture(Path(tmp), scale, tick)
 
 ROOT = LAB.parent/'ue-taa-audit'
 PROJECT = ROOT/'src/ue_wrapper/SFCUEWrapper.uproject'
@@ -72,6 +85,8 @@ def clean_experiment_cache(project):
 def capture(engine, name, scale):
     source = SHIPS/'bow' if name.startswith('bow') else BASE
     folder = ROOT/name/f'scale{scale}'
+    from experiment_storage import preflight
+    preflight(1024**3)
     folder.mkdir(parents=True)
     scene, profile = source/'fca/scene.json', source/'sample16.json'
     flags = ['-game','-unattended','-NoSplash','-nosound','-RenderOffscreen','-NoP4',

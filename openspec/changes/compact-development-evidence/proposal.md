@@ -26,3 +26,7 @@ None. The UE insertion plan remains independently 17/30.
 Development-only tools/tests and maintenance records. No renderer, material,
 timing, application launch or wire changes. The 20 GB evidence allowance and
 logical-path accounting remain unchanged. No automatic deletion during play.
+
+## December 29 extension
+
+Include every local artifact in a separate development budget. Archive reviewed obsolete experiment output to the project archive on D: and verify each member before removal. Retire raw AA inputs automatically only after successful offline analysis. Preserve launcher settings, active builds, rollback and the existing 20 GB recording guard.

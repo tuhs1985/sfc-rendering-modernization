@@ -114,6 +114,9 @@ if __name__=='__main__':
     args=parser.parse_args()
     if args.verify:
         verify()
+        from experiment_storage import retire
+        for case in ('baseline-off','repeat-off','aft','aft-off'):
+            retire(ROOT/case/'scale150')
     elif args.prepare:
         prepare()
     elif args.engine:

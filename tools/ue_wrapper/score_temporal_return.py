@@ -2,6 +2,7 @@
 import json
 import numpy as np
 from replay_temporal_return import split, rgb
+from experiment_storage import frame_bytes, retire
 from audit_temporal_return import ROOT, SHIPS, BASE
 from score_internal_smaa import receipt, interiors, neighbours, KEYS, TICKS, W
 
@@ -20,7 +21,7 @@ def motion():
     speeds = {1:[],2:[]}
     exposed = []
     for t in TICKS:
-        a,b = [np.fromfile(d/f'frame-{t}.bin','<u4').reshape(-1,3)
+        a,b = [np.frombuffer(frame_bytes(d/f'frame-{t}.bin'),'<u4').reshape(-1,3)
                for d in (ROOT/'cross-off/scale150',path)]
         np.testing.assert_array_equal(a[:,::2],b[:,::2])
         r=read(path/f'history-{t}.json')
@@ -53,7 +54,7 @@ def motion():
     for name in ['aft','aft-reset']:
         p=ROOT/name/'scale150'
         r=read(p/'history-68.json')
-        a,b=[np.fromfile(d/'frame-68.bin','<u4').reshape(-1,3) for d in (BASE/'scale150',p)]
+        a,b=[np.frombuffer(frame_bytes(d/'frame-68.bin'),'<u4').reshape(-1,3) for d in (BASE/'scale150',p)]
         np.testing.assert_array_equal(a[:,::2],b[:,::2])
         print(name,'cut',r['actual_cut'],'off delta',np.abs(rgb(a)-rgb(b)).mean())
 
@@ -134,3 +135,6 @@ if __name__=='__main__':
     still()
     motion()
     scores()
+    for case in ('aft','bow','aft-reset','cross','cross-off'):
+        for scale in ((150,200) if case in ('aft','bow') else (150,)):
+            retire(ROOT/case/f'scale{scale}')

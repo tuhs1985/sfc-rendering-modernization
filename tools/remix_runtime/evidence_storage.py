@@ -15,28 +15,18 @@ def storage():
 
 
 def development_storage(artifacts):
-    total=0
-    for sub in ('remix-runtime/runs','remix-runtime/archives','d3d9-proof','d3d9-intercept/runs','d3d9-intercept/reference','d3d9-intercept/capabilities','d3d9-intercept/direct64-runs','player-replacement'):
-        for p in (artifacts/sub).rglob('*'):
-            try:
-                if p.is_file():total+=p.stat().st_size
-            except FileNotFoundError:pass # Native latest-light packets are atomically renamed.
-    return total
+    from evidence_budget import inventory, check_total
+    total, legacy, _ = inventory(artifacts)
+    check_total(total, 544*1024**2)
+    return legacy
 
 
 def require_ue_space(artifacts, reserve=544*1024**2):
     """Development checks always count the host tree, even under staged Python."""
-    from evidence_budget import AGGREGATE_BYTES
-    used=development_storage(artifacts)
-    for folder in (artifacts/'ue-foundation').iterdir():
-        if not folder.is_dir() or folder.name in ('Development','Shipping'):
-            continue
-        for path in folder.rglob('*'):
-            try:
-                if path.is_file():
-                    used+=path.stat().st_size
-            except FileNotFoundError:
-                pass  # Another session may atomically replace a temporary file.
+    from evidence_budget import AGGREGATE_BYTES, inventory, check_total
+    total, legacy, ue = inventory(artifacts)
+    check_total(total, reserve)
+    used = legacy + ue
     if used+reserve>AGGREGATE_BYTES:
         raise ValueError(f'UE evidence allowance exceeded. Used {used:,} bytes, '
                          f'need {reserve:,} bytes, limit {AGGREGATE_BYTES:,} bytes.')

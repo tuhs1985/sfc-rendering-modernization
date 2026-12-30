@@ -105,6 +105,8 @@ def capture(engine, name, repeat):
 def capture_raw(engine, name, repeat, scratch):
     bias, samples = SETTINGS[name]
     output = LAB/f'{name}-{repeat}'
+    from experiment_storage import preflight
+    preflight()
     output.mkdir(exist_ok=False)
     exe = engine/'Binaries/Win64/UnrealEditor.exe'
     scene, profile = BASE/'fca/scene.json', BASE/'sample16.json'

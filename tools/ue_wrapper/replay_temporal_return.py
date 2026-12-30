@@ -6,9 +6,8 @@ import tempfile
 from pathlib import Path
 
 import numpy as np
-from audit_temporal_return import ROOT, SHIPS, BASE
+from audit_temporal_return import ROOT, SHIPS, BASE, read_input
 from check_internal_smaa import unpack
-from check_smaa import read_input
 from measure_player_return import packet, shared_geometry
 from score_internal_smaa import load_frame, receipt, TICKS
 
@@ -74,10 +73,13 @@ def replay(name, scale):
             mixed = a.copy()
             mixed[keep,1] = b[keep,1]
             path = work/f'scale{scale}/frame-{tick}.bin'
-            mixed.tofile(path)
             packed,baseline = load_frame(old,tick,'internal' if scale==150 else 'large',meta)
             pose = header+packet(source,scene,tick)
-            taa = render(raw,scale,tick,pose,packed,dest)
+            # The native replay accepts raw filenames only. Materialize one
+            # verified frame in the existing scratch directory for both paths.
+            b.tofile(path)
+            taa = render(work,scale,tick,pose,packed,dest)
+            mixed.tofile(path)
             guarded = render(work,scale,tick,pose,packed,dest) if keep.any() else baseline[:,0]
             path.unlink()
             edge_delta = (rgb(b)-rgb(a))[edge]

@@ -31,3 +31,18 @@ raise the evidence limit or change its logical-path accounting.
 - **WHEN** the existing read-only launch preflight runs after maintenance
 - **THEN** it validates the current application without invoking the maintenance
   tool or modifying retained user packages
+
+### Requirement: Bound development artifacts and retire completed experiments
+Development preflight SHALL account for the whole artifacts directory independently of the existing evidence limit. Automatic retirement SHALL only remove verified redundant outputs of successful offline experiments.
+
+#### Scenario: Previously uncounted experiment
+- **WHEN** a new experiment directory would exceed the project allowance including its reservation
+- **THEN** preflight refuses the allocation without deleting anything or changing player preferences
+
+#### Scenario: Complete offline capture
+- **WHEN** a supported offline analysis finishes successfully
+- **THEN** it automatically retires its known raw frame duplicates only after lossless archive verification and preserves local readback
+
+#### Scenario: Unsafe retirement
+- **WHEN** a capture fails, paths are linked or verification fails
+- **THEN** the tool preserves the original inputs

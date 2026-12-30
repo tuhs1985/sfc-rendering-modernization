@@ -43,3 +43,9 @@ rechecked against the reviewed manifest after sharing. Launcher preflight and
 protected package hashes are verified. No GPU/gameplay campaign is needed for
 a development-only file maintenance tool; current runtime boundaries are not
 modified. Detailed results belong to the linked cleanup run record.
+
+## Whole-tree guard and completed experiments
+
+Use a 50 GiB development ceiling for the artifacts tree including applications, caches and private data. Leave room for a capture before it starts. Count logical paths without following reparse points. Check at development preflight and offline producer boundaries, never in frame processing. The existing 20 GB evidence check remains independent. Normal play never initiates cleanup or needs the archive drive.
+
+For repeatable offline AA workflows, compress known completed frame sets locally after scoring or probe verification. Check each member against its original before retiring raw duplicates. Retain scores, profiles, failure evidence and compiled applications. Refuse linked paths. The separate one-time retirement uses external ZIPs and SHA-256 manifests for reviewed historical files.
