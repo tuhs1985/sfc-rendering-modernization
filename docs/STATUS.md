@@ -1,7 +1,7 @@
 ---
 title: SFC Modernization — Status Tracker
 updated: 2026-12-30
-checkpoint: Fullscreen zoom regression isolated. Lower gameplay clocks, startup misses and second mission reset remain open.
+checkpoint: UE engine pairing planned from native checkpoint 8fc82b5. No change to normal play.
 tags:
   - sfc-modernization
   - project-status
@@ -10,6 +10,8 @@ tags:
 [Ship quality results](runs/2026-12-21-ship-quality.md) · [Compact storage comparison](runs/2026-12-21-compact-storage.md)
 
 # SFC Modernization — Status Tracker
+
+[Engine pairing](../openspec/changes/evaluate-ue-engine-pairing/proposal.md) has a [seven-phase plan](../openspec/changes/evaluate-ue-engine-pairing/tasks.md) on `codex/ue-engine-pairing`. The original branch remains available at `8fc82b5`. Next is a baseline audit before testing whether UE can display the native game and later compose the ships. The plan does not resolve the zoom regression or qualify a release.
 
 [Fullscreen zoom investigation](runs/2026-12-30-extreme-zoom.md#single-mission-regression) reproduced flicker without damage or weapon lights. All 173 steady timeouts occurred at maximum zoom. The former budget covered 167 recorded ready times. Matched two-ship replay missed once in 1,426 requests at higher clocks. Live resolution, two startup misses and the [second mission reset](DIAGNOSTICS.md#extreme-zoom-and-gpu-clocks) remain open.
 

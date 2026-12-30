@@ -6,6 +6,12 @@ The tracker is a sponsor-facing summary; the newest authoritative checkpoint bel
 
 Parallel work is recorded in the [roster preparation handoff](runs/2026-12-22-roster-handoff.md). It leaves the graphics checkpoint below in effect.
 
+## December 30 - Engine pairing planned
+
+`codex/ue-engine-pairing` starts at the verified GitHub checkpoint `8fc82b507353b5625100d5e5076f3a6189bb672b` on `codex/damage-layout-variants`. Keep both branches unmerged. The [proposal](../openspec/changes/evaluate-ue-engine-pairing/proposal.md), [presentation requirements](../openspec/changes/evaluate-ue-engine-pairing/specs/ue-paired-presentation/spec.md), [comparison design](../openspec/changes/evaluate-ue-engine-pairing/design.md) and [seven-phase task list](../openspec/changes/evaluate-ue-engine-pairing/tasks.md) cover planning only. Strict validation passed. Implementation has not started.
+
+On authorization, begin at 1.1 with the unchanged native baseline, profile and binary hashes and read-only preflights. Reuse the latest zoom evidence before live tests. Keep the maximum-zoom regression, two startup misses and second mission reset open. A power-profile trial requires separate permission. Do not change the ordinary launch path, release order or acceptance thresholds. The Obsidian desktop app was unavailable. Sync the dated checkpoint and restart note when its CLI reconnects.
+
 ## December 30 - Native presentation checkpoint
 
 Preserve this point on `codex/damage-layout-variants` for comparison with the proposed UE presentation experiment. The checkpoint includes the storage safeguards in `c59896b`, simulator, damage materials, spatial breakup transfer, fragment activation, viewport handling, mission timing and zoom diagnostics. Keep the branch unmerged. The separate experiment starts from this checkpoint and does not promote the current build to a release.
