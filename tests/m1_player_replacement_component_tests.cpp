@@ -12,6 +12,17 @@ static DWORD WINAPI fakeGate(DWORD action,const native_gate::Ticket* t,native_ga
  if(action==DWORD(native_gate::Action::Commit)){++gateCommits;test(r->token==44);r->result=native_gate::Result::Inserted;}
  return DWORD(r->result);
 }
+// The pairing fixture observes the real player coordinator with an immediate
+// keep-original reply. This never acquires a renderer or changes the batch.
+static std::array<native_gate::Ticket,2> observed{};
+static unsigned observedCount=0;
+static DWORD WINAPI observeOnly(DWORD action,const native_gate::Ticket* t,native_gate::Reply* r){
+ test(action==DWORD(native_gate::Action::Acquire)&&t&&r&&native_gate::valid(*t,g_native_gate->header));
+ test(observedCount<observed.size()&&g_lock.RecursionCount==0&&g_in_recorders==0);
+ observed[observedCount++]=*t;
+ r->result=native_gate::Result::Original;
+ return DWORD(r->result);
+}
 // Real hook stubs CALL the recorder; do not inline its capture scratch into main.
 static __declspec(noinline) void invokeRecorder(const DWORD* saved){RecordHook(kWrapper,saved);}
 static __declspec(noinline) void collect(ThreadState* state,const EventRecord& event){state->wrapper_pending=1;observe_mesh_export(state,event,1,[](DWORD a,void* p,DWORD n){if(a==0xC69FF0||a==0xC69FF4||a==0xC74058){memset(p,0,n);return true;}return safe_copy(a,p,n);});state->wrapper_pending=0;}
@@ -108,6 +119,53 @@ int main(){
  test(diagnostic.hooks==4&&diagnostic.qualified==4&&diagnostic.dispatches==2&&!diagnostic.receiverCalls);
  g_native_gate_diagnostics=false;
  g_native_additive=false;
+ // Same mesh, two owners. Count what the wrapper and receiver each
+ // actually see, preserving both native lists and pending work.
+ {
+  start(104);g_native_dispatch=&observeOnly;
+  const auto previousCalls=g_wrapper_total;
+  const auto firstList=g_wrapper_outcomes[1],secondList=g_wrapper_outcomes[2];
+  const auto oldManager=manager;
+  const auto oldCommits=gateCommits;
+  for(unsigned i=0;i<2;++i){
+   state->owner_id=firstOwner+i;
+   state->ship=reinterpret_cast<DWORD>(i?otherShip.data():ship.data());
+   state->visual=reinterpret_cast<DWORD>(i?otherVisual.data():visual.data());
+   for(DWORD caller:{0x0042e55du,0x0042e626u}){
+    stack[0]=caller;stack[1]=1;
+    const auto beforeStack=stack;
+    invokeRecorder(saved.data());CoordinateAfterCapture(kWrapper,saved.data());
+    test(stack==beforeStack&&manager==oldManager);
+   }
+  }
+  test(g_wrapper_total==previousCalls+4&&g_wrapper_outcomes[1]==firstList+2&&g_wrapper_outcomes[2]==secondList+2);
+  std::cout<<"Keep original: wrapper entries="<<g_wrapper_total-previousCalls<<" receiver requests="<<observedCount<<"\n";
+  test(observedCount==2&&observed[0].owner==firstOwner&&observed[1].owner==secondOwner);
+  test(observed[0].model==observed[1].model&&observed[0].source==observed[1].source);
+  test(observed[0].revision==4&&observed[1].revision==4&&observed[0].frame==104&&observed[1].frame==104);
+  test(gateCommits==oldCommits&&ledger->suppressed==additiveSuppressed&&cohort->header.suppressed==cohortSuppressed);
+  // Miss the cohort offer, then disable delivery entirely as in B.
+  // The recorder still sees list entry. No receiver request is made.
+  for(bool disabled:{false,true}){
+   start(104);
+   g_native_gate_requested=!disabled;
+   g_replacement=nullptr;
+   pending.count=disabled?2:1; // active synthetic owner is the second
+   const auto prior=g_wrapper_total;
+   const auto primary=g_wrapper_outcomes[1],secondary=g_wrapper_outcomes[2];
+   for(DWORD caller:{0x0042e55du,0x0042e626u}){
+    stack[0]=caller;stack[1]=1;
+    const auto beforeStack=stack;
+    invokeRecorder(saved.data());CoordinateAfterCapture(kWrapper,saved.data());
+    test(stack==beforeStack&&manager==oldManager);
+   }
+   test(g_wrapper_total==prior+2&&g_wrapper_outcomes[1]==primary+1&&g_wrapper_outcomes[2]==secondary+1);
+   test(observedCount==2&&gateCommits==oldCommits);
+   test(!gate->header.stop&&!gate->header.partial&&gate->header.recovery.counts[2]==1);
+   g_replacement=ledger.get();g_native_gate_requested=true;
+  }
+  g_native_dispatch=&fakeGate;
+ }
  state->owner_id=firstOwner;state->ship=reinterpret_cast<DWORD>(ship.data());state->visual=reinterpret_cast<DWORD>(visual.data());g_native_cohort_mode=false;g_native_cohort=nullptr;
  // Additive gate commits the same image without zeroing either original list.
  const LONG previousSuppressed=ledger->suppressed;const auto previousAcquires=gateAcquires,previousCommits=gateCommits;
@@ -129,9 +187,10 @@ int main(){
   }else for(unsigned j=0;j+6<=128;++j)if(bytes[j]==0xff&&bytes[j+1]==0x25){end=true;break;}
   test(end);}
  // Changed/unknown later submissions remain native for this owner/frame only.
+ const LONG priorChanged=gate->header.recovery.counts[2];
  start(105);
  stack[0]=0x0042e55d;stack[1]=1;CoordinateAfterCapture(kWrapper,saved.data());test(stack[1]==0);
- stack[0]=0x11111111;stack[1]=1;CoordinateAfterCapture(kWrapper,saved.data());test(stack[1]==1&&!gate->header.partial&&!gate->header.stop&&gate->header.recovery.counts[2]==1);
+ stack[0]=0x11111111;stack[1]=1;CoordinateAfterCapture(kWrapper,saved.data());test(stack[1]==1&&!gate->header.partial&&!gate->header.stop&&gate->header.recovery.counts[2]==priorChanged+1);
  stack[0]=0x0042e626;stack[1]=1;CoordinateAfterCapture(kWrapper,saved.data());test(stack[1]==1); // no further suppression in damaged decision
  start(106);stack[0]=0x0042e55d;stack[1]=1;const auto recovered=gateCommits;
  CoordinateAfterCapture(kWrapper,saved.data());test(stack[1]==0&&gateCommits==recovered+1&&!gate->header.stop);

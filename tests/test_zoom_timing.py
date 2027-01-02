@@ -108,12 +108,15 @@ class ZoomTimingTests(unittest.TestCase):
             session.work=Path(tmp)
             session.performance=pm.Observer(session.work/'performance')
             session.metadata['performance_monitor']={}
-            session.service=SimpleNamespace(last=frame())
+            reader=SimpleNamespace(owner_slots={0:(7,31)},retired_epochs={})
+            session.service=SimpleNamespace(last=frame(),reader=reader)
             session.tactical_started=None
             with patch.object(BreakMaterialTrial, '_initialize', return_value=None):
                 session._initialize()
             self.assertTrue(session.performance.zoom)
             with patch.object(BreakMaterialTrial, 'enforce', return_value=None):
+                session.enforce()
+                reader.retired_epochs[7]=28
                 session.enforce()
             with patch.object(BreakMaterialTrial, '_stop_extensions', side_effect=RuntimeError('shutdown')):
                 with self.assertRaisesRegex(RuntimeError,'shutdown'):
@@ -121,6 +124,10 @@ class ZoomTimingTests(unittest.TestCase):
             self.assertEqual(list(read_poses(session.work/'zoom-poses.bin')),[frame()])
             report=json.loads((session.work/'zoom-poses.json').read_text())
             self.assertEqual(report['records'],1)
+            self.assertEqual(report['roster'],[
+                dict(kind='first intact',epoch=7,frame=27,offered=71234),
+                dict(kind='empty',last_epoch=7,retired_frame=28)])
+            self.assertFalse(report['roster_limit_reached'])
 
     @unittest.skipUnless(sys.platform=='win32','Windows performance child')
     def test_reads_gpu_class_for_own_pid_without_changing_it(self):

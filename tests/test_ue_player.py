@@ -48,6 +48,10 @@ class PlayerInputs(unittest.TestCase):
         self.assertNotIn('src/runtime/development_context.py',doc['modules'])
         for section, bad in [('modules','tests/test_ue_player.py'),('modules','../user.py'),
                              ('modules','tools/ue_wrapper/qualify_stream.py'),
+                             ('modules','tools/ue_wrapper/gameplay_mcp/server.py'),
+                             ('modules','tools/ue_wrapper/GAMEPLAY_MCP/feed.py'),
+                             ('renderer','Engine/Binaries/Win64/gameplay_mcp/route.exe'),
+                             ('renderer','Engine/ue-gameplay-mcp/bin/gpu.dll'),
                              ('renderer','SFCUEWrapper.pdb'),('renderer','../user.dll'),
                              ('art','photo.png'),('art','settings.json')]:
             with self.subTest(section=section,bad=bad), self.assertRaises(ValueError):

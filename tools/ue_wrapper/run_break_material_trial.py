@@ -71,8 +71,10 @@ class MissionTimingTrial(BreakMaterialTrial):
         self.metadata.update(capture_seconds=self.tactical_seconds,mission_timing=True)
         if self.zoom:
             from zoom_timing import INTERVAL, POSE_LIMIT, ZoomTrace
+            from pairing.native_control import RosterTrace
             self.performance.zoom=True
             self.zoom_trace=ZoomTrace()
+            self.zoom_roster=RosterTrace()
             self.metadata['performance_monitor'].update(interval_seconds=INTERVAL,zoom=True,
                 zoom_pose_limit=POSE_LIMIT,engine_scope='Cumulative Windows 3D time per active trial process')
         (self.work/'manifest.json').write_text(json.dumps(self.metadata,indent=2))
@@ -82,7 +84,11 @@ class MissionTimingTrial(BreakMaterialTrial):
             self.tactical_seconds=min(150,self.deadline-self.tactical_started-40)
         super().enforce()
         if self.zoom and self.service:
-            self.zoom_trace.observe(self.service.last)
+            # Same passive observations as B/C. Never request another frame or owner read.
+            reader=self.service.reader
+            scene=self.service.last
+            self.zoom_trace.observe(scene)
+            self.zoom_roster.observe(reader.owner_slots,reader.retired_epochs,scene)
 
     def _stop_extensions(self):
         try:
@@ -91,6 +97,7 @@ class MissionTimingTrial(BreakMaterialTrial):
             if hasattr(self,'zoom_trace'):
                 try:
                     report=self.zoom_trace.save(self.work/'zoom-poses.bin')
+                    report.update(roster=self.zoom_roster.rows,roster_limit_reached=self.zoom_roster.full)
                     (self.work/'zoom-poses.json').write_text(json.dumps(report,indent=2))
                 except OSError as exc:
                     print('Zoom trace unavailable:',exc,flush=True)

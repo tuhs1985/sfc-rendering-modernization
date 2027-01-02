@@ -1,6 +1,6 @@
 # Extreme zoom, GPU clocks and submission timing, December 30
 
-See the [single-mission regression diagnosis](#single-mission-regression) for the latest live and matched offline results.
+See the [single-mission regression diagnosis](#single-mission-regression) for the December 30 results and the [December 31 follow-up](2026-12-31-zoom-baseline.md#coverage-at-the-same-zoom) for the two-mission coverage comparison.
 
 ## Initial decision
 

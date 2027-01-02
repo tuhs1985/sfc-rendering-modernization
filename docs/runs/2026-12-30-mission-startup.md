@@ -1,5 +1,7 @@
 # Mission startup timing, December 30
 
+[December 31 follow-up](2026-12-31-zoom-baseline.md#mission-timing) verified both startup windows in a single live session. The close-up timeouts remain open.
+
 ## What changed
 
 The mission timing policy replaces the prior rolling 33.33–40 ms allowance for UE cohort replacement only. Every request in the first second has a fixed deadline of 50 ms from native frame start. At exactly one second the allowance becomes two 60 Hz periods (33.3334 ms at 10 MHz). These are maximum waits, never a minimum delay. No wake, retry or additional member can extend a frame. No change to Strict, additive, graphics quality, suppression, deadlines for other services or user configuration.

@@ -40,6 +40,8 @@ def validate(doc):
             raise ValueError('Missing or duplicate '+group)
         for name in entries:
             p = relative_name(name)
+            if any(part.rstrip(' .').casefold() in {'gameplay_mcp','ue-gameplay-mcp'} for part in p.parts):
+                raise ValueError('Development-only gameplay MCP input: '+name)
             if group=='modules':
                 ok = (p.suffix=='.py' and p.parts[0] in ('src','tools')
                       and not p.stem.startswith(('check_','qualify_','benchmark_','test_','development_'))

@@ -19,13 +19,17 @@ static const BYTE* damageRow=nullptr;
 static void simulatorDamage(DWORD index,sfc_damage::State& d){
  if(!damageRow)return;
  d.qualified=1;
- d.scalar=sfc_damage::bits(damageRow[index]==3?.9f:.5f);
+ d.scalar=sfc_damage::bits(damageRow[index]==3?.9f:damageRow[index]==2?.5f:damageRow[index]==1?.125f:0.f);
 }
 #include "simulator_source.h"
 static d3d9_game::Receiver* fixtureReceiver=nullptr;
 #include "ue_triangle_reference.h"
 #include "simulator_gate.h"
 #include "ue_bridge_cost_probe.h"
+#ifdef SFC_SIM_DUPLEX
+#include "paired_duplex.h"
+#include <cstdlib>
+#endif
 using Microsoft::WRL::ComPtr;
 static CommitProbe* measure=nullptr;
 static void simulatorBeforeSignal(){if(measure)measure->complete();}
@@ -53,6 +57,11 @@ int wmain(int argc,wchar_t** argv){
   // from each recorded viewport, without changing any playback deadlines.
   std::ifstream schedule(out.parent_path()/"break-sequence.txt");
   const bool breakup=bool(schedule);
+#ifdef SFC_SIM_DUPLEX
+  DuplexProbe duplex;
+  const bool pauseSource=GetEnvironmentVariableW(L"SFC_SIM_PAUSE_SOURCE",nullptr,0)!=0;
+  bool paused=false;
+#endif
   unsigned resizeAt=0, step=0, prewarm=0, projectionOnly=0;
   const unsigned fleet=expected==10?5u:3u;
   unsigned keepKfts=0;
@@ -76,7 +85,11 @@ int wmain(int argc,wchar_t** argv){
   if(!tiers.empty()){
    plan.seekg(0);
    need(bool(plan.read(reinterpret_cast<char*>(tiers.data()),std::streamsize(tiers.size()))),"Damage plan read");
+#ifdef SFC_SIM_DUPLEX
+   for(BYTE tier:tiers)need(tier<=3,"Invalid control tier");
+#else
    for(BYTE tier:tiers)need(tier==2||tier==3,"Invalid control tier");
+#endif
   }
   unsigned sample=0;
   std::array<sfc_damage::State,64> previous{};
@@ -84,9 +97,19 @@ int wmain(int argc,wchar_t** argv){
   const auto length=stream.tellg();
   need(length>=0 && length<=512*388 && length%388==0,"Motion length");
   std::vector<Pose> poses(static_cast<size_t>(length)/388);
+#ifdef SFC_SIM_DUPLEX
+  std::vector<Pose> second(poses.size());
+  need(!poses.empty() && expected==2 && !breakup,"Two complete source tracks required");
+  std::ifstream file(out.parent_path()/"second.bin",std::ios::binary);
+  need(file.read(reinterpret_cast<char*>(second.data()),length) && file.peek()==EOF,"Secondary track mismatch");
+#endif
   if(!poses.empty()){
    stream.seekg(0);
+#ifdef SFC_SIM_DUPLEX
+   need(bool(stream.read(reinterpret_cast<char*>(poses.data()),length)),"Motion data");
+#else
    need(expected==1 && stream.read(reinterpret_cast<char*>(poses.data()),length),"Motion data");
+#endif
    need(!poses.front().ms && poses.back().ms<=10000,"Motion time");
    for(size_t i=1;i<poses.size();++i)need(poses[i].ms>poses[i-1].ms,"Motion order");
   }
@@ -142,12 +165,25 @@ int wmain(int argc,wchar_t** argv){
    need(ms(start-boot)<58000,"Admission or trial timed out");
    const double elapsed=steady?ms(start-steady):-1.;
    if(elapsed>=duration)break;
+#ifdef SFC_SIM_DUPLEX
+   if(steady){
+#else
    if(!poses.empty()){
+#endif
     while(index+1<poses.size() && poses[index+1].ms<=elapsed)++index;
-    for(unsigned field:{8u,49u,66u,83u})
+    for(unsigned field:{8u,49u,66u,83u}){
      memcpy(source->rows[0].data()+field,poses[index].row.data()+field,(field==83?6:16)*sizeof(DWORD));
+#ifdef SFC_SIM_DUPLEX
+     need(poses[index].ms==second[index].ms,"Source time mismatch");
+     memcpy(source->rows[1].data()+field,second[index].row.data()+field,(field==83?6:16)*sizeof(DWORD));
+#endif
+    }
    }
+#ifdef SFC_SIM_DUPLEX
+   if(!tiers.empty())damageRow=tiers.data()+expected*(sample++%120);
+#else
    if(!tiers.empty())damageRow=steady?tiers.data()+expected*(sample++%120):medium.data();
+#endif
    const auto drawnBefore=InterlockedCompareExchange(&drawn,0,0);
    if(breakup){
     if(steady)++step;
@@ -183,6 +219,9 @@ int wmain(int argc,wchar_t** argv){
    if(measure){measure->finish();measure=nullptr;}
    receiver->step(fixture->target.Get());
    const auto finish=native_gate::now();
+#ifdef SFC_SIM_DUPLEX
+   duplex.publish(context.Get(),*fixture,frames,finish);
+#endif
    const auto& pending=source->cohort.pending;
    need(pending.count==expected,"Unexpected source owner count");
    unsigned changes=0,mediumCount=0,heavyCount=0;
@@ -214,6 +253,10 @@ int wmain(int argc,wchar_t** argv){
     for(unsigned i=0;i<fixture->frameOwnerCount;++i)std::cout<<" "<<fixture->frameOwners[i];
     std::cout<<"\n";
    }
+#ifdef SFC_SIM_DUPLEX
+   // Deliberate interruption between requests only. Never relax a gate.
+   if(pauseSource && !paused && elapsed>=300.){paused=true;Sleep(400);}
+#endif
    const auto target=start+freq/60;
    const auto now=native_gate::now();
    if(now<target){
@@ -226,16 +269,37 @@ int wmain(int argc,wchar_t** argv){
    if(!steady && eligible && native_gate::now()>=eligible+settle*freq)steady=native_gate::now();
   }
   log.close();
+#ifdef SFC_SIM_DUPLEX
+  duplex.save(out);
+#endif
   if(costs)probe.save(out);
+  auto writeResult=[&](bool departed){
+   need(steady && frames<3600 && fixture->verified && !gate.header.partial && !gate.header.invalid
+        && ledger.suppressed==LONG(fixture->draws),"Incomplete simulator verification");
+   std::ofstream report(out/"result.json");
+   report<<"{\"first_full_ms\":"<<first<<",\"seen_owners\":"<<fixture->seenOwnerCount
+         <<",\"verified\":"<<fixture->verified<<",\"requests\":"<<gate.header.requests
+         <<",\"warm_aa_bypass\":"<<warmBypass<<",\"steady_aa_bypass\":"<<steadyBypass
+         <<",\"frequency\":"<<freq<<",\"readback_excluded\":true";
+   if(departed)report<<",\"departure_without_stop\":true";
+   report<<"}";
+   report.close();
+   need(report.good(),"Simulator receipt failed");
+  };
   CloseHandle(timer);
+#ifdef SFC_SIM_DUPLEX
+  // Only the isolated two-channel fixture may simulate a disappearing source.
+  // Receiver::stop and its destructor otherwise signal graceful shutdown on
+  // the ship channel before the final-image consumer can observe process loss.
+  if(GetEnvironmentVariableW(L"SFC_SIM_DEPART_SOURCE",nullptr,0) &&
+     GetEnvironmentVariableW(L"SFC_PAIR_LINK",nullptr,0)){
+   writeResult(true);
+   std::cout.flush();
+   std::_Exit(0);
+  }
+#endif
   receiver->stop();fixtureReceiver=nullptr;receiver.reset();
-  need(steady && frames<3600 && fixture->verified && !gate.header.partial && !gate.header.invalid
-       && ledger.suppressed==LONG(fixture->draws),"Incomplete simulator verification");
-  std::ofstream report(out/"result.json");
-  report<<"{\"first_full_ms\":"<<first<<",\"seen_owners\":"<<fixture->seenOwnerCount
-        <<",\"verified\":"<<fixture->verified<<",\"requests\":"<<gate.header.requests
-        <<",\"warm_aa_bypass\":"<<warmBypass<<",\"steady_aa_bypass\":"<<steadyBypass
-        <<",\"frequency\":"<<freq<<",\"readback_excluded\":true}";
+  writeResult(false);
   return 0;
  }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
 }

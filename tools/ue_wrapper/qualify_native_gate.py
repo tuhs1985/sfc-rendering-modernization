@@ -12,6 +12,16 @@ import multi_scene as wire
 
 QUALIFICATION=ROOT/'artifacts/ue-foundation/native-insertion/qualification.json'
 
+def simulator_presentation(duplex,exe,fixture,output):
+    if not duplex:
+        return 'offscreen'
+    lab=ROOT/'artifacts/engine-pairing/duplex'
+    renderer=lab/'package/Windows/SFCUEWrapper/Binaries/Win64/SFCUEWrapper-Win64-Shipping.exe'
+    if (exe.resolve()!=renderer or fixture.resolve()!=lab/'bin/simulator.exe' or
+            not output.resolve().is_relative_to(lab/'runs')):
+        raise ValueError('Duplex presentation requires the isolated synthetic pair')
+    return 'synthetic-duplex'
+
 def qualification_files():
     files=list((ROOT/'src/rendering/ue').glob('*.h'))
     files += [ROOT/path for path in (
@@ -162,7 +172,8 @@ class FixtureFeed:
 
 def run(exe,scene,consumer,fixture,output,*,replacement=False,disconnect=False,lifetimes=False,cohort=False,missing_member=False,owners=2,secondary_scene=None,late_member=False,oracle=False,resize=False,cohort_lifetimes=False,trace_mode='off',passive_ms=0,pipeline_timing=False,ue_latency='default',compact_viewer=False,no_main_view=False,readiness_probe=False,main_view_baseline=False,admission_probe=False,native_admission_probe=False,viewport=False,unavailable_member=False,appearance_profile=None,appearance_live_check=False,comparison_check=False,damage_check=False,break_models=False,mapped_fixture=False,simulation=None):
     if simulation is not None and not (mapped_fixture and no_main_view and appearance_profile):
-        raise ValueError('Simulator requires isolated profiled offscreen streaming')
+        raise ValueError('Simulator requires isolated profiled streaming without a main scene view')
+    expected_presentation=simulator_presentation(getattr(simulation,'duplex_proof',False),exe,fixture,output)
     if mapped_fixture and not (break_models and cohort and replacement and appearance_profile):
         raise ValueError('Mapped loading fixture needs profiled streaming replacement cohort')
     if comparison_check and (not cohort or not replacement or not appearance_profile):raise ValueError("Comparison fixture requires profiled replacement cohort")
@@ -422,7 +433,7 @@ def run(exe,scene,consumer,fixture,output,*,replacement=False,disconnect=False,l
                 raise ValueError('Triangle coverage ran while disabled')
         if simulation is not None:
             simulation.stop()
-            if report['seen_owners']!=owners or report['service']['ue_presentation']!='offscreen':
+            if report['seen_owners']!=owners or report['service']['ue_presentation']!=expected_presentation:
                 raise ValueError('Incomplete simulator admission or wrong presentation')
             # Diagnostic trials never update player qualification receipts.
             return simulation.finish(output,report)
