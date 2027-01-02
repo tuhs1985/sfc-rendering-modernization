@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SFC · Independent UE replay</title>
+<style>
+:root{color-scheme:dark;--fg:#e3edf0;--ink:#0b1117;--line:#2b3844;--muted:#98adbc;--accent:#7aded1}
+*{box-sizing:border-box}body{margin:0 auto;max-width:2300px;padding:20px clamp(12px,2.5vw,48px);background:var(--ink);color:var(--fg);font:15px/1.45 system-ui}
+header,nav,section,.row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+h1{font-size:clamp(18px,2vw,28px);font-weight:520;letter-spacing:-.5px;margin:0}header{justify-content:space-between;margin-bottom:14px}
+code,label,#meta{font:13px/1.5 ui-monospace,Consolas,monospace;letter-spacing:.03em;color:var(--accent)}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:4px}
+main{display:grid;grid-template-columns:auto minmax(255px,22%);gap:20px}main>div{min-width:0}
+aside{display:flex;flex-direction:column;gap:13px}figure{margin:0;aspect-ratio:16/9;background:#000;border:1px solid var(--line);display:grid;place-items:center}
+figure img{width:100%;cursor:crosshair;display:block}
+button,select{background:#121e29;border:1px solid #344655;border-radius:5px;color:var(--fg);padding:7px 12px;font:inherit;cursor:pointer}
+button:disabled{cursor:default;opacity:.38}button:hover:enabled,select:hover{border-color:var(--accent)}
+button[aria-pressed=true]{background:var(--accent);color:#052321;border-color:var(--accent)}input{accent-color:var(--accent);flex:auto;min-width:130px}
+small,p,footer{margin:0;color:var(--muted);font-size:14px}b{font-weight:530;color:#f0c583}#where{min-width:7ch;text-align:center}
+nav{padding:10px 0;border-bottom:1px solid var(--line)}.row{justify-content:space-between}section{margin:9px 0}
+#lens{position:relative;overflow:hidden;aspect-ratio:1.44;background:#000;outline:1px solid var(--line)}
+#detail{position:absolute;width:1920px;height:1080px;max-width:none;image-rendering:pixelated;transform-origin:0 0}
+footer{border-top:1px solid var(--line);margin-top:16px;padding-top:12px}#objects{font-size:17px}
+@media(max-width:920px){main{grid-template-columns:1fr}#lens{max-width:450px}aside{gap:10px}}
+</style>
+<header><div><code>SFC &nbsp; / &nbsp; CONTACT–001 &nbsp; / &nbsp; OFFLINE</code><h1>Independent UE world replay</h1></div>
+<a href="#" id="original" target="_blank" rel="noopener">Open full resolution ↗</a></header>
+<main><div>
+<figure><img id="scene" alt="Recorded tactical view reconstructed in UE"></figure>
+<nav><button id="prev" aria-label="Previous view">←</button><input id="step" type="range" min="0" value="0" aria-label="View"><button id="next" aria-label="Next view">→</button><code id="where"></code></nav>
+<section id="jumps"><small>Go to</small>
+<button data-f="1400">FCA close pass</button><button data-f="5520">Before launch</button><button data-f="5521">One missile</button><button data-f="5536">Two missiles</button><button data-f="6199">Mission 2</button></section>
+</div>
+<aside>
+<div class="row"><label for="frame">Source frame</label><select id="frame"></select></div>
+<div id="meta"></div><div id="objects"></div>
+<div class="row" id="layers"><button data-m="0">Ships</button><button data-m="1">+ Missiles</button><button data-m="2">+ Sky</button></div>
+<p id="layer"></p>
+<div class="row"><label for="zoom">Detail</label><select id="zoom"><option value="2">2×</option><option value="4">4×</option><option value="8" selected>8×</option><option value="16">16×</option></select>
+<button id="focus">Recenter</button></div>
+<div id="lens"><img alt="" id="detail"></div>
+<p id="note"></p><small>Click the image to inspect any point. Use ← and → for the next recorded view.</small>
+</aside></main>
+<footer>Selected frames from two skirmishes. UE supplies the ships, missiles and sky. No SFC world image or depth was used. The sky and missile textures come from the matching local models. HUD, effects and damage state are absent from this replay. Positions in time are unevenly spaced.</footer>
+<script>
+'use strict'
+const {control,items,encounter=false}=__PROOF__
+const el=id=>document.getElementById(id),scene=el('scene'),detail=el('detail'),lens=el('lens'),frame=el('frame'),step=el('step')
+let i=0,mode=2,focus=[960,540]
+const find=n=>items.findIndex(x=>x.frame===+n)
+if(encounter){
+  document.querySelector('header code').textContent='SFC   /   CONTACT–003   /   OFFLINE'
+  document.querySelector('h1').textContent='Tactical replay · Layer comparison'
+  const links=el('jumps')
+  links.replaceChildren()
+  for(const [k,label] of [[2438,'Drone'],[2688,'Shield hit'],[2784,'Waypoints'],[2880,'Crossing'],[3168,'Two mines'],[3264,'Close pass'],[3360,'One mine'],[4224,'Fleet resize'],[4574,'Paused']]){
+    if(!items.some(v=>v.frame===k))continue
+    const b=document.createElement('button')
+    b.dataset.f=k
+    b.textContent=label
+    links.append(b)
+  }
+  for(const b of el('layers').children)b.textContent=['World','+ Grid & text','+ Effects'][b.dataset.m]
+  const targets=document.createElement('div')
+  targets.id='targets'
+  targets.className='row'
+  el('lens').before(targets)
+  document.querySelector('footer').textContent='One recorded skirmish. UE rendered the ships, mines, missiles and sky without native frame images or depth. The offline compositor adds the grid and sampled text. Effect textures and blending are candidates. The side panels, other HUD imagery and unsampled effects are missing. Mine labels identify positions within a single frame.'
+}
+items.forEach((x,k)=>frame.add(new Option(String(x.frame),String(k))))
+step.max=items.length-1
+function pan(){
+  const [x,y]=focus,s=Number(el('zoom').value)
+  detail.style.transform='translate('+Math.round(lens.clientWidth/2-s*x)+'px,'+Math.round(lens.clientHeight/2-s*y)+'px) scale('+s+')'
+}
+function center(){
+  const r=encounter?[items[i].details.find(d=>d.name==='FCA')?.box||items[i].details[0].box]:items[i].missiles.map(m=>m.box)
+  if(r.length){
+    focus=[0,1].map(j=>(Math.min(...r.map(b=>b[j]))+Math.max(...r.map(b=>b[j+2])))/2)
+    const width=Math.max(...r.map(b=>b[2]))-Math.min(...r.map(b=>b[0]))
+    const height=Math.max(...r.map(b=>b[3]))-Math.min(...r.map(b=>b[1]))
+    el('zoom').value=[8,4,2].find(s=>s*(width+4)<lens.clientWidth&&s*(height+4)<lens.clientHeight)||2
+  }else{
+    const [x,y,w,h]=items[i].camera
+    focus=[x+w/2,y+h/2]
+    el('zoom').value=2
+  }
+  pan()
+}
+function inspect(box,scale){
+  focus=[(box[0]+box[2])/2,(box[1]+box[3])/2]
+  el('zoom').value=scale
+  pan()
+}
+function showEncounter(v,m){
+  el('objects').textContent=v.visible.join('  ·  ')
+  const labels=['UE meshes and sky',v.lines+' grid lines and '+v.letters+' text glyphs',v.effects.join(' + ')+'   ·   '+v.changed.toLocaleString()+' pixels changed']
+  el('layer').textContent=labels[m]
+  const targets=el('targets')
+  targets.replaceChildren()
+  for(const t of v.details.concat(v.focus.length?[{name:'Effects',box:v.focus}]:[])){
+    const b=document.createElement('button')
+    b.textContent=t.name
+    b.onclick=()=>inspect(t.box,[16,8,4,2].find(z=>(t.box[2]-t.box[0]+6)*z<lens.clientWidth&&(t.box[3]-t.box[1]+6)*z<lens.clientHeight)||2)
+    targets.append(b)
+  }
+  el('note').textContent=(v.skipped?'Two XWP objects omitted. Their material is unresolved. ':'')+
+      (v.markers?'XWP markers use the model’s solid colours with UE lighting. Native shading is unverified. ':'')+
+      (v.frame===3168?'The observer missed the text here. ':'')+
+      (v.effects.length?'Switch layers to compare the same camera.':'No sampled effects in this view.')
+}
+function show(index,recenter=true){
+  i=Math.min(items.length-1,Math.max(0,Number(index)))
+  const v=items[i],m=encounter?Math.min(mode,v.layers.length-1):mode===2&&!v.sky?1:mode
+  const file='frame-'+String(v.frame).padStart(4,'0')+'.png'
+  const base=['../'+control+'/images/','images/','scenery/resolved/'][m]
+  el('original').href=scene.src=detail.src=encounter?v.layers[m]:base+file
+  step.value=frame.value=i
+  el('prev').disabled=!i
+  el('next').disabled=i===items.length-1
+  el('where').textContent=(i+1)+' / '+items.length
+  el('meta').textContent='Mission '+v.mission+'   ·   '+v.camera[2]+' × '+v.camera[3]
+  el('objects').textContent=v.visible.filter(x=>m||x!=='MISSILE').join('  ·  ')||'Empty view'
+  for(const b of el('layers').children){
+    b.disabled=encounter?+b.dataset.m>=v.layers.length:b.dataset.m==='2'&&!v.sky
+    b.setAttribute('aria-pressed',String(+b.dataset.m===m))
+  }
+  if(encounter){
+    showEncounter(v,m)
+    if(recenter){
+      const target=v.frame===4574?[996,516,1124,564]:v.details.find(d=>/Mine|Missile/.test(d.name))?.box
+      if(target)inspect(target,v.frame===4574?2:8)
+      else center()
+    }
+    return
+  }
+  el('layer').textContent=m===2?v.sky+' behind the foreground':m===0?'Control with ships alone':v.sky?'Foreground on black':'Sky pass unavailable for this sample.'
+  el('note').textContent=v.missiles.length?
+    'Missile detail. Compare Ships with + Missiles. '+v.missiles.map(o=>o.changed).join(' and ')+' pixels changed by more than one level in the measured boxes.':'No missile draw in this sample.'
+  if(recenter)center()
+}
+el('jumps').onclick=e=>{if(e.target.dataset.f)show(find(e.target.dataset.f))}
+el('layers').onclick=e=>{if(e.target.dataset.m){mode=+e.target.dataset.m;show(i,false)}}
+frame.onchange=()=>show(frame.value)
+step.oninput=()=>show(step.value)
+el('prev').onclick=()=>show(i-1)
+el('next').onclick=()=>show(i+1)
+el('focus').onclick=center
+el('zoom').onchange=pan
+scene.onclick=e=>{
+  const r=scene.getBoundingClientRect()
+  focus=[1920*(e.clientX-r.x)/r.width,1080*(e.clientY-r.y)/r.height]
+  pan()
+}
+window.onresize=pan
+window.onkeydown=e=>{
+  if(e.target.matches('select,input')||e.altKey||e.ctrlKey||!['ArrowRight','ArrowLeft'].includes(e.key))return
+  e.preventDefault()
+  show(i+(e.key==='ArrowLeft'?-1:1))
+}
+show(find(encounter?3264:1400))
+</script></html>

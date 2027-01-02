@@ -1,5 +1,9 @@
 # Repository map
 
+[Exclusive tactical rendering](runs/2027-01-02-exclusive-split.md) lives in `tools/ue_wrapper/exclusive/`. The private observer uses `contact_origins.py`, `contact_native.h`, `contact_world.h`, `world_presence.h`, `world_commands.py` and `review_contact.py`. The independent replay uses `world_split.py` for submission boundaries, `world_costs.py` and `world_zoom.py` for [matched GPU checks](runs/2027-01-02-exclusive-delivery.md), `world_delivery.py` for the camera and original paint interval, and `world_repair.py` for the [fixed Hydran control](runs/2027-01-02-exclusive-delivery.md#recorded-repair-with-a-controlled-camera). Local proofs stay in `artifacts/ue-exclusive/`. No player or inspector dependency.
+
+[Gameplay MCP](../tools/ue_wrapper/gameplay_mcp/README.md) owns the separate development replay client, supervised observation adapter and isolated tests in `tools/ue_wrapper/gameplay_mcp/`. Its private outputs live under `artifacts/ue-gameplay-mcp/`. It is excluded from player staging and independent of the art inspector and Unreal Editor tools. The [candidate checker](../tools/ue_wrapper/gameplay_mcp/review_work_source.py) runs only after an independent native review and never registers a source.
+
 Development Unreal MCP launch/client live only in tools/ue_wrapper/development_mcp.py
 and start_development_mcp.cmd. No normal-play import or permanent plugin enable;
 [procedure](UE_MCP.md). Local capture/connection receipts stay under artifacts.
@@ -26,6 +30,10 @@ shipped Remix coordinator. The profile remains in the existing settings director
 Start with [contributing](../CONTRIBUTING.md). This map describes current
 locations; the [migration roadmap](REPOSITORY_MIGRATION.md) proposes later work.
 Classification is not permission to move or delete files.
+
+[The connected OP observer](runs/2027-01-02-exclusive-contact-recovery.md) and its closed replay live in `tools/ue_wrapper/exclusive/`. Private builds, fixtures and receipts use `artifacts/ue-exclusive/operations/source/contact-002/` for v73. The original v72 files stay in `contact/` for replay. A requested native observation uses the normal test-copy evidence directory. No fixture, client or run data belongs in Git.
+
+[Exclusive UE world replay](runs/2027-01-02-exclusive-world.md) uses the same development directory, `tests/ue_exclusive_world.cpp` and private stage `artifacts/ue-exclusive/world/`. The current combined observer and receipts live under `artifacts/ue-exclusive/operations/source/contact-003/`. Keep source records, raw command samples, generated definitions, settings and images local.
 
 ## Git baseline — November 9, 2026
 
